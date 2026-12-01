@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\OdpStatus;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+
+class Odp extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'area_id',
+        'pon_id',
+        'name',
+        'code',
+        'address',
+        'location_hint',
+        'latitude',
+        'longitude',
+        'status',
+        'description',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => OdpStatus::class,
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
+        ];
+    }
+
+    public function area(): BelongsTo
+    {
+        return $this->belongsTo(Area::class);
+    }
+
+    public function pon(): BelongsTo
+    {
+        return $this->belongsTo(Pon::class);
+    }
+
+    public function ports(): HasMany
+    {
+        return $this->hasMany(OdpPort::class);
+    }
+
+    public function customers(): HasManyThrough
+    {
+        return $this->hasManyThrough(Customer::class, OdpPort::class);
+    }
+
+    public function capacityHistories(): HasMany
+    {
+        return $this->hasMany(OdpCapacityHistory::class);
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(OdpNote::class);
+    }
+
+    public function photos(): HasMany
+    {
+        return $this->hasMany(OdpPhoto::class);
+    }
+}

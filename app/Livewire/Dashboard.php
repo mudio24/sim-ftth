@@ -4,7 +4,6 @@ namespace App\Livewire;
 
 use App\Enums\CustomerStatus;
 use App\Enums\OdpPortStatus;
-use App\Enums\OdpStatus;
 use App\Models\ActivityLog;
 use App\Models\Area;
 use App\Models\Customer;
@@ -15,6 +14,7 @@ use App\Models\OdpPort;
 use App\Models\Olt;
 use App\Models\Pon;
 use App\Models\User;
+use App\Services\OdpCapacityService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -25,8 +25,6 @@ use Throwable;
 
 class Dashboard extends Component
 {
-    private const NEAR_FULL_THRESHOLD_PERCENT = 70;
-
     private const RECENT_ACTIVITY_LIMIT = 8;
 
     public ?string $loadError = null;
@@ -117,7 +115,7 @@ class Dashboard extends Component
         $damagedPorts = (int) ($portCounts[OdpPortStatus::Damaged->value] ?? 0);
         $totalPorts = $availablePorts + $occupiedPorts + $reservedPorts + $damagedPorts;
 
-        $capacitySummary = $this->loadCapacitySummary();
+        $capacitySummary = app(OdpCapacityService::class)->getDashboardSummary();
         $installationTrend = $this->loadInstallationTrend($totalCustomers);
 
         $userSummary = null;
@@ -193,61 +191,6 @@ class Dashboard extends Component
     }
 
     /**
-     * Ringkasan kapasitas ODP sementara berbasis status port fisik.
-     *
-     * Integrasi penuh (ambang konfigurasi, deteksi anomali data, dan snapshot historis)
-     * menunggu implementasi Service Kapasitas pada tahap berikutnya.
-     *
-     * @return array<string, int>
-     */
-    private function loadCapacitySummary(): array
-    {
-        $perOdpQuery = DB::table('odps')
-            ->leftJoin('odp_ports', 'odps.id', '=', 'odp_ports.odp_id')
-            ->groupBy('odps.id', 'odps.status')
-            ->selectRaw(
-                'odps.id, odps.status as odp_status, COUNT(odp_ports.id) as total_ports, '.
-                'SUM(CASE WHEN odp_ports.status = ? THEN 1 ELSE 0 END) as occupied_ports, '.
-                'SUM(CASE WHEN odp_ports.status = ? THEN 1 ELSE 0 END) as available_ports',
-                [
-                    OdpPortStatus::Occupied->value,
-                    OdpPortStatus::Available->value,
-                ]
-            );
-
-        $summary = DB::query()
-            ->fromSub($perOdpQuery, 'odp_stats')
-            ->selectRaw(
-                'SUM(CASE WHEN odp_status = ? THEN 1 ELSE 0 END) as maintenance_count, '.
-                'SUM(CASE WHEN odp_status = ? THEN 1 ELSE 0 END) as inactive_count, '.
-                'SUM(CASE WHEN odp_status = ? AND total_ports = 0 THEN 1 ELSE 0 END) as unconfigured_count, '.
-                'SUM(CASE WHEN odp_status = ? AND total_ports > 0 AND available_ports = 0 THEN 1 ELSE 0 END) as full_count, '.
-                'SUM(CASE WHEN odp_status = ? AND total_ports > 0 AND available_ports > 0 AND (occupied_ports * 100.0 / total_ports) >= ? THEN 1 ELSE 0 END) as near_full_count, '.
-                'SUM(CASE WHEN odp_status = ? AND total_ports > 0 AND available_ports > 0 AND (occupied_ports * 100.0 / total_ports) < ? THEN 1 ELSE 0 END) as available_count',
-                [
-                    OdpStatus::Maintenance->value,
-                    OdpStatus::Inactive->value,
-                    OdpStatus::Active->value,
-                    OdpStatus::Active->value,
-                    OdpStatus::Active->value,
-                    self::NEAR_FULL_THRESHOLD_PERCENT,
-                    OdpStatus::Active->value,
-                    self::NEAR_FULL_THRESHOLD_PERCENT,
-                ]
-            )
-            ->first();
-
-        return [
-            'available' => (int) ($summary?->available_count ?? 0),
-            'near_full' => (int) ($summary?->near_full_count ?? 0),
-            'full' => (int) ($summary?->full_count ?? 0),
-            'maintenance' => (int) ($summary?->maintenance_count ?? 0),
-            'inactive' => (int) ($summary?->inactive_count ?? 0),
-            'unconfigured' => (int) ($summary?->unconfigured_count ?? 0),
-        ];
-    }
-
-    /**
      * @return array{hasData: bool, labels: list<string>, counts: list<int>}
      */
     private function loadInstallationTrend(int $totalCustomers): array
@@ -316,6 +259,21 @@ class Dashboard extends Component
             'pon.updated' => 'Memperbarui PON',
             'pon.status_toggled' => 'Mengubah status PON',
             'pon.deleted' => 'Menghapus PON',
+            'odp.created' => 'Menambahkan ODP',
+            'odp.updated' => 'Memperbarui ODP',
+            'odp.status_changed' => 'Mengubah status ODP',
+            'odp.capacity_changed' => 'Mengubah kapasitas port ODP',
+            'odp.deleted' => 'Menghapus ODP',
+            'odp_port.status_changed' => 'Mengubah status port ODP',
+            'odp_note.created' => 'Menambahkan catatan ODP',
+            'odp_note.updated' => 'Memperbarui catatan ODP',
+            'odp_photo.uploaded' => 'Mengunggah foto ODP',
+            'odp_photo.deleted' => 'Menghapus foto ODP',
+            'customer.created' => 'Menambahkan pelanggan',
+            'customer.updated' => 'Memperbarui data pelanggan',
+            'customer.connected' => 'Menghubungkan pelanggan ke ODP',
+            'customer.moved' => 'Memindahkan port pelanggan',
+            'customer.disconnected' => 'Memutus koneksi pelanggan',
         ];
 
         $moduleLabels = [

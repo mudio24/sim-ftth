@@ -73,15 +73,6 @@ class FtthDatabaseTest extends TestCase
         $this->assertTrue($port->customer->is($customer));
     }
 
-    public function test_customer_code_must_be_unique(): void
-    {
-        Customer::factory()->create(['customer_code' => 'CUS-UNIQUE-001']);
-
-        $this->expectException(UniqueConstraintViolationException::class);
-
-        Customer::factory()->create(['customer_code' => 'CUS-UNIQUE-001']);
-    }
-
     public function test_port_number_must_be_unique_within_its_odp(): void
     {
         $odp = Odp::factory()->create();

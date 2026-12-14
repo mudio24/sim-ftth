@@ -19,7 +19,10 @@ class CustomerConnectionHistory extends Model
         'action',
         'old_status',
         'new_status',
+        'reason',
         'notes',
+        'started_at',
+        'ended_at',
         'created_at',
     ];
 
@@ -29,6 +32,8 @@ class CustomerConnectionHistory extends Model
             'action' => ConnectionHistoryAction::class,
             'old_status' => CustomerStatus::class,
             'new_status' => CustomerStatus::class,
+            'started_at' => 'datetime',
+            'ended_at' => 'datetime',
             'created_at' => 'datetime',
         ];
     }

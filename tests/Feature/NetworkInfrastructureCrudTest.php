@@ -131,8 +131,7 @@ class NetworkInfrastructureCrudTest extends TestCase
             ->set('model', 'G08')
             ->set('ipAddress', '10.10.10.2')
             ->set('address', 'Jl. Raya Pusaka No. 1')
-            ->set('latitude', '-6.3012345')
-            ->set('longitude', '107.7812345')
+            ->set('coordinates', '-6.3012345, 107.7812345')
             ->set('isActive', true)
             ->call('save')
             ->assertHasNoErrors();
@@ -212,28 +211,25 @@ class NetworkInfrastructureCrudTest extends TestCase
             ->set('areaId', (string) $area->id)
             ->set('name', 'OLT Geo Test')
             ->set('code', 'OLT-GEO-01')
-            ->set('latitude', '90.0001')
-            ->set('longitude', '180.0001')
+            ->set('coordinates', '90.0001, 180.0001')
             ->call('save')
-            ->assertHasErrors(['latitude', 'longitude']);
+            ->assertHasErrors(['coordinates']);
 
         Livewire::actingAs($admin)
             ->test(OltForm::class)
             ->set('areaId', (string) $area->id)
             ->set('name', 'OLT Geo Test 2')
             ->set('code', 'OLT-GEO-02')
-            ->set('latitude', '-91')
-            ->set('longitude', '-181')
+            ->set('coordinates', '-91, -181')
             ->call('save')
-            ->assertHasErrors(['latitude', 'longitude']);
+            ->assertHasErrors(['coordinates']);
 
         Livewire::actingAs($admin)
             ->test(OltForm::class)
             ->set('areaId', (string) $area->id)
             ->set('name', 'OLT Geo Valid')
             ->set('code', 'OLT-GEO-03')
-            ->set('latitude', '-90')
-            ->set('longitude', '180')
+            ->set('coordinates', '-90, 180')
             ->call('save')
             ->assertHasNoErrors();
     }

@@ -224,11 +224,12 @@ class DashboardAndLayoutTest extends TestCase
             ->assertSee('Pencarian')
             ->assertSee('Port ODP')
             ->assertSee('Peta jaringan')
+            ->assertSee('Data pelanggan')
+            ->assertSee('Riwayat koneksi')
             ->assertSee('Catatan &amp; foto ODP', false)
             ->assertDontSee('Manajemen pengguna')
             ->assertDontSee('Riwayat aktivitas')
             ->assertDontSee('Import/Export')
-            ->assertDontSee('Data pelanggan')
             ->assertDontSee('Monitoring kapasitas');
     }
 

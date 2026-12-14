@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Livewire\Odps;
+
+use App\Enums\OdpStatus;
+use App\Models\Odp;
+use App\Models\Pon;
+use App\Services\OdpService;
+use App\Support\CoordinateParser;
+use DomainException;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+class OdpForm extends Component
+{
+    #[Locked]
+    public ?int $odpId = null;
+
+    public string $ponId = '';
+
+    public string $name = '';
+
+    public string $code = '';
+
+    public string $address = '';
+
+    public string $locationHint = '';
+
+    public bool $useGps = false;
+
+    public string $coordinates = '';
+
+    public int $portCapacity = 8;
+
+    public string $status = 'active';
+
+    public string $description = '';
+
+    public ?string $capacityError = null;
+
+    public function mount(?Odp $odp = null): void
+    {
+        if ($odp && $odp->exists) {
+            Gate::authorize('update', $odp);
+            $this->odpId = $odp->id;
+            $this->ponId = (string) $odp->pon_id;
+            $this->name = $odp->name;
+            $this->code = $odp->code;
+            $this->address = (string) ($odp->address ?? '');
+            $this->locationHint = (string) ($odp->location_hint ?? '');
+            $this->coordinates = CoordinateParser::format($odp->latitude, $odp->longitude);
+            $this->useGps = $this->coordinates !== '';
+            $this->portCapacity = $odp->ports()->count();
+            $this->status = $odp->status->value;
+            $this->description = (string) ($odp->description ?? '');
+
+            return;
+        }
+
+        Gate::authorize('create', Odp::class);
+
+        $preselectedPon = request()->query('pon_id');
+        if ($preselectedPon !== null && Pon::query()->whereKey($preselectedPon)->exists()) {
+            $this->ponId = (string) $preselectedPon;
+        }
+    }
+
+    public function updatedUseGps(bool $value): void
+    {
+        if (! $value) {
+            $this->coordinates = '';
+        }
+    }
+
+    public function save(OdpService $service)
+    {
+        $existing = $this->odpId !== null ? Odp::query()->findOrFail($this->odpId) : null;
+        if ($existing) {
+            Gate::authorize('update', $existing);
+        } else {
+            Gate::authorize('create', Odp::class);
+        }
+
+        $this->capacityError = null;
+        $this->name = trim($this->name);
+        $this->code = mb_strtoupper(trim($this->code));
+        $address = trim($this->address);
+        $locationHint = trim($this->locationHint);
+        $description = trim($this->description);
+
+        $parsedCoordinates = CoordinateParser::parse(
+            $this->coordinates,
+            $this->useGps,
+            'Koordinat GPS wajib diisi saat lokasi GPS diaktifkan.'
+        );
+
+        $validated = Validator::make([
+            'pon_id' => $this->ponId !== '' ? (int) $this->ponId : null,
+            'name' => $this->name,
+            'code' => $this->code,
+            'address' => $address !== '' ? $address : null,
+            'location_hint' => $locationHint !== '' ? $locationHint : null,
+            'latitude' => $parsedCoordinates['latitude'],
+            'longitude' => $parsedCoordinates['longitude'],
+            'port_capacity' => $this->portCapacity,
+            'status' => $this->status,
+            'description' => $description !== '' ? $description : null,
+        ], [
+            'pon_id' => ['required', 'integer', Rule::exists('pons', 'id')],
+            'name' => ['required', 'string', 'max:255'],
+            'code' => [
+                'required',
+                'string',
+                'max:64',
+                Rule::unique('odps', 'code')->ignore($this->odpId),
+            ],
+            'address' => ['nullable', 'string', 'max:2000'],
+            'location_hint' => ['nullable', 'string', 'max:2000'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'port_capacity' => ['required', 'integer', 'min:0', 'max:128'],
+            'status' => ['required', Rule::in(array_map(fn (OdpStatus $s) => $s->value, OdpStatus::cases()))],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'pon_id.required' => 'PON induk wajib dipilih.',
+            'pon_id.exists' => 'PON induk tidak valid.',
+            'name.required' => 'Nama ODP wajib diisi.',
+            'code.required' => 'Kode ODP wajib diisi.',
+            'code.unique' => 'Kode ODP sudah digunakan.',
+            'port_capacity.min' => 'Kapasitas port minimal 0.',
+            'port_capacity.max' => 'Kapasitas port maksimal 128.',
+        ])->validate();
+
+        try {
+            $saved = $service->saveOdp(
+                $existing,
+                $validated,
+                (int) $validated['port_capacity'],
+                Auth::user()
+            );
+        } catch (DomainException $exception) {
+            $this->capacityError = $exception->getMessage();
+
+            return null;
+        }
+
+        session()->flash('status', $existing
+            ? 'Data ODP berhasil diperbarui.'
+            : 'ODP baru dan port berhasil dibuat.');
+
+        return redirect()->route('odps.show', $saved);
+    }
+
+    public function render()
+    {
+        if ($this->odpId !== null) {
+            Gate::authorize('update', Odp::query()->findOrFail($this->odpId));
+        } else {
+            Gate::authorize('create', Odp::class);
+        }
+
+        $pageTitle = $this->odpId === null ? 'Tambah ODP' : 'Edit ODP';
+
+        return view('livewire.odps.form', [
+            'editing' => $this->odpId !== null,
+            'pons' => Pon::query()
+                ->with(['olt:id,area_id,name,code', 'olt.area:id,name'])
+                ->orderBy('olt_id')
+                ->orderBy('pon_number')
+                ->get(['id', 'olt_id', 'pon_number', 'label']),
+            'statuses' => OdpStatus::cases(),
+        ])->layout('components.layouts.app', [
+            'title' => $pageTitle,
+            'pageTitle' => $pageTitle,
+            'breadcrumbs' => [
+                ['label' => 'Dashboard', 'url' => route('dashboard')],
+                ['label' => 'ODP', 'url' => route('odps.index')],
+                ['label' => $pageTitle],
+            ],
+        ]);
+    }
+}

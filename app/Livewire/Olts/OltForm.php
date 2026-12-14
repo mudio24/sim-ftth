@@ -5,6 +5,7 @@ namespace App\Livewire\Olts;
 use App\Models\Area;
 use App\Models\Olt;
 use App\Services\NetworkInfrastructureService;
+use App\Support\CoordinateParser;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
@@ -31,9 +32,7 @@ class OltForm extends Component
 
     public string $address = '';
 
-    public string $latitude = '';
-
-    public string $longitude = '';
+    public string $coordinates = '';
 
     public string $description = '';
 
@@ -51,8 +50,7 @@ class OltForm extends Component
             $this->model = (string) ($olt->model ?? '');
             $this->ipAddress = (string) ($olt->ip_address ?? '');
             $this->address = (string) ($olt->address ?? '');
-            $this->latitude = $olt->latitude !== null ? (string) $olt->latitude : '';
-            $this->longitude = $olt->longitude !== null ? (string) $olt->longitude : '';
+            $this->coordinates = CoordinateParser::format($olt->latitude, $olt->longitude);
             $this->description = (string) ($olt->description ?? '');
             $this->isActive = $olt->is_active;
 
@@ -82,9 +80,8 @@ class OltForm extends Component
         $model = trim($this->model);
         $ipAddress = trim($this->ipAddress);
         $address = trim($this->address);
-        $latitude = trim($this->latitude);
-        $longitude = trim($this->longitude);
         $description = trim($this->description);
+        $parsedCoordinates = CoordinateParser::parse($this->coordinates);
 
         $validated = Validator::make([
             'area_id' => $this->areaId !== '' ? (int) $this->areaId : null,
@@ -94,8 +91,8 @@ class OltForm extends Component
             'model' => $model !== '' ? $model : null,
             'ip_address' => $ipAddress !== '' ? $ipAddress : null,
             'address' => $address !== '' ? $address : null,
-            'latitude' => $latitude !== '' ? $latitude : null,
-            'longitude' => $longitude !== '' ? $longitude : null,
+            'latitude' => $parsedCoordinates['latitude'],
+            'longitude' => $parsedCoordinates['longitude'],
             'description' => $description !== '' ? $description : null,
             'is_active' => $this->isActive,
         ], [
@@ -122,10 +119,6 @@ class OltForm extends Component
             'code.required' => 'Kode OLT wajib diisi.',
             'code.unique' => 'Kode OLT sudah digunakan.',
             'ip_address.ip' => 'Format IP address tidak valid.',
-            'latitude.numeric' => 'Latitude harus berupa angka.',
-            'latitude.between' => 'Latitude harus berada di antara -90 sampai 90.',
-            'longitude.numeric' => 'Longitude harus berupa angka.',
-            'longitude.between' => 'Longitude harus berada di antara -180 sampai 180.',
         ])->validate();
 
         $saved = $service->saveOlt($existing, $validated, Auth::user());

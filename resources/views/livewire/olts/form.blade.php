@@ -63,19 +63,11 @@
             @error('address') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
         </div>
 
-        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div>
-                <label for="olt-latitude" class="block text-sm font-medium text-slate-700">Latitude (opsional)</label>
-                <input id="olt-latitude" type="text" inputmode="decimal" wire:model="latitude" placeholder="-6.200000" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
-                <p class="mt-1 text-xs text-slate-500">Rentang: -90 sampai 90</p>
-                @error('latitude') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
-            </div>
-            <div>
-                <label for="olt-longitude" class="block text-sm font-medium text-slate-700">Longitude (opsional)</label>
-                <input id="olt-longitude" type="text" inputmode="decimal" wire:model="longitude" placeholder="107.800000" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
-                <p class="mt-1 text-xs text-slate-500">Rentang: -180 sampai 180</p>
-                @error('longitude') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
-            </div>
+        <div>
+            <label for="olt-coordinates" class="block text-sm font-medium text-slate-700">Koordinat GPS (opsional)</label>
+            <input id="olt-coordinates" type="text" wire:model="coordinates" placeholder="-6.3012345, 107.7812345" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+            <p class="mt-1 text-xs text-slate-500">Tempel langsung hasil salinan Google Maps (format: <code class="font-mono">latitude, longitude</code> atau tautan Google Maps).</p>
+            @error('coordinates') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
         </div>
 
         <div>

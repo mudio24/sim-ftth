@@ -158,31 +158,60 @@
                                         <span>PON</span>
                                     </a>
                                 </li>
-                                @foreach (['ODP', 'Port ODP'] as $item)
-                                    <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400" aria-disabled="true">
-                                        <span>{{ $item }}</span>
-                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Tahap 2B</span>
-                                    </li>
-                                @endforeach
+                                <li>
+                                    <a
+                                        href="{{ route('odps.index') }}"
+                                        @click="mobileMenuOpen = false"
+                                        @class([
+                                            'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                                            'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports'),
+                                            'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports'),
+                                        ])
+                                    >
+                                        <span>ODP</span>
+                                    </a>
+                                </li>
+                                <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400" aria-disabled="true">
+                                    <span>Port ODP</span>
+                                    <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Via ODP</span>
+                                </li>
                             </ul>
                         </div>
                     @endcan
 
                     {{-- Pelanggan & Koneksi --}}
-                    @canany(['manage-customers', 'view-connection-history'])
+                    @canany(['manage-customers', 'view-network', 'view-connection-history'])
                         <div>
                             <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pelanggan</p>
                             <ul class="mt-2.5 space-y-1">
-                                @can('manage-customers')
-                                    <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400" aria-disabled="true">
-                                        <span>Data pelanggan</span>
-                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Tahap 2</span>
+                                @canany(['manage-customers', 'view-network'])
+                                    <li>
+                                        <a
+                                            href="{{ route('customers.index') }}"
+                                            @click="mobileMenuOpen = false"
+                                            @class([
+                                                'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                                                'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('customers.*'),
+                                                'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('customers.*'),
+                                            ])
+                                        >
+                                            <span>Data pelanggan</span>
+                                        </a>
                                     </li>
-                                @endcan
+                                @endcanany
                                 @can('view-connection-history')
-                                    <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400" aria-disabled="true">
-                                        <span>Riwayat koneksi</span>
-                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Tahap 2</span>
+                                    <li>
+                                        <a
+                                            href="{{ route('connection-histories.index') }}"
+                                            @click="mobileMenuOpen = false"
+                                            @class([
+                                                'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                                                'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('connection-histories.*'),
+                                                'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('connection-histories.*'),
+                                            ])
+                                        >
+                                            <span>Riwayat koneksi</span>
+                                        </a>
                                     </li>
                                 @endcan
                             </ul>
@@ -201,9 +230,18 @@
                                     </li>
                                 @endcan
                                 @can('view-network')
-                                    <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400" aria-disabled="true">
-                                        <span>Peta jaringan</span>
-                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Tahap 4</span>
+                                    <li>
+                                        <a
+                                            href="{{ route('odps.map') }}"
+                                            @click="mobileMenuOpen = false"
+                                            @class([
+                                                'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                                                'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('odps.map'),
+                                                'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('odps.map'),
+                                            ])
+                                        >
+                                            <span>Peta jaringan</span>
+                                        </a>
                                     </li>
                                 @endcan
                                 @canany(['manage-odp-notes', 'manage-odp-photos'])

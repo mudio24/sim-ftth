@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CustomerStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,10 +17,12 @@ class Customer extends Model
     protected $fillable = [
         'area_id',
         'odp_port_id',
-        'customer_code',
         'name',
         'phone',
+        'email',
         'address',
+        'latitude',
+        'longitude',
         'service_package',
         'status',
         'installed_at',
@@ -33,6 +36,8 @@ class Customer extends Model
         return [
             'status' => CustomerStatus::class,
             'installed_at' => 'date',
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
             'deleted_at' => 'datetime',
         ];
     }
@@ -50,5 +55,37 @@ class Customer extends Model
     public function connectionHistories(): HasMany
     {
         return $this->hasMany(CustomerConnectionHistory::class);
+    }
+
+    /**
+     * Pencarian pelanggan server-side yang dapat dipakai ulang oleh modul pencarian global.
+     * Mencakup kode, nama, telepon, alamat, kode/nama ODP, nama/kode OLT, nomor PON, dan nomor port.
+     */
+    public function scopeSearch(Builder $query, ?string $term): Builder
+    {
+        $raw = trim((string) $term);
+        if ($raw === '') {
+            return $query;
+        }
+
+        $like = '%'.$raw.'%';
+
+        return $query->where(function (Builder $sub) use ($raw, $like): void {
+            $sub->where('customers.name', 'like', $like)
+                ->orWhere('customers.phone', 'like', $like)
+                ->orWhere('customers.address', 'like', $like)
+                ->orWhereHas('odpPort.odp', function (Builder $odp) use ($like): void {
+                    $odp->where('code', 'like', $like)->orWhere('name', 'like', $like);
+                })
+                ->orWhereHas('odpPort.odp.pon.olt', function (Builder $olt) use ($like): void {
+                    $olt->where('name', 'like', $like)->orWhere('code', 'like', $like);
+                });
+
+            if (ctype_digit($raw)) {
+                $number = (int) $raw;
+                $sub->orWhereHas('odpPort', fn (Builder $port) => $port->where('port_number', $number))
+                    ->orWhereHas('odpPort.odp.pon', fn (Builder $pon) => $pon->where('pon_number', $number));
+            }
+        });
     }
 }

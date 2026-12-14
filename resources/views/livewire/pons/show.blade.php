@@ -86,7 +86,9 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($odps as $odp)
                         <tr>
-                            <td class="whitespace-nowrap px-6 py-3.5 font-semibold text-slate-900">{{ $odp->name }}</td>
+                            <td class="whitespace-nowrap px-6 py-3.5">
+                                <a href="{{ route('odps.show', $odp) }}" class="font-semibold text-sky-700 hover:text-sky-900">{{ $odp->name }}</a>
+                            </td>
                             <td class="whitespace-nowrap px-6 py-3.5 font-mono text-xs text-slate-700">{{ $odp->code }}</td>
                             <td class="whitespace-nowrap px-6 py-3.5 text-slate-600">{{ $odp->area?->name ?? '—' }}</td>
                             <td class="whitespace-nowrap px-6 py-3.5 font-semibold text-slate-800">{{ $odp->ports_count }}</td>

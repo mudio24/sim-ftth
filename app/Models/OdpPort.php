@@ -36,4 +36,9 @@ class OdpPort extends Model
     {
         return $this->hasOne(Customer::class);
     }
+
+    public function isUsableForCustomer(): bool
+    {
+        return $this->status === OdpPortStatus::Available;
+    }
 }

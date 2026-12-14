@@ -1,0 +1,180 @@
+<?php
+
+namespace App\Livewire\Customers;
+
+use App\Enums\CustomerStatus;
+use App\Models\Area;
+use App\Models\Customer;
+use App\Services\CustomerConnectionService;
+use App\Support\CoordinateParser;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+class CustomerForm extends Component
+{
+    #[Locked]
+    public ?int $customerId = null;
+
+    public string $areaId = '';
+
+    public string $name = '';
+
+    public string $phone = '';
+
+    public string $email = '';
+
+    public string $address = '';
+
+    public string $coordinates = '';
+
+    public string $servicePackage = '';
+
+    public string $status = 'pending';
+
+    public string $installedAt = '';
+
+    public string $onuSerialNumber = '';
+
+    public string $macAddress = '';
+
+    public string $notes = '';
+
+    public function mount(?Customer $customer = null): void
+    {
+        if ($customer && $customer->exists) {
+            Gate::authorize('update', $customer);
+            $this->customerId = $customer->id;
+            $this->areaId = (string) $customer->area_id;
+            $this->name = $customer->name;
+            $this->phone = (string) ($customer->phone ?? '');
+            $this->email = (string) ($customer->email ?? '');
+            $this->address = (string) ($customer->address ?? '');
+            $this->coordinates = CoordinateParser::format($customer->latitude, $customer->longitude);
+            $this->servicePackage = (string) ($customer->service_package ?? '');
+            $this->status = $customer->status->value;
+            $this->installedAt = $customer->installed_at?->format('Y-m-d') ?? '';
+            $this->onuSerialNumber = (string) ($customer->onu_serial_number ?? '');
+            $this->macAddress = (string) ($customer->mac_address ?? '');
+            $this->notes = (string) ($customer->notes ?? '');
+
+            return;
+        }
+
+        Gate::authorize('create', Customer::class);
+    }
+
+    public function save(CustomerConnectionService $service)
+    {
+        $existing = $this->customerId !== null ? Customer::query()->findOrFail($this->customerId) : null;
+        if ($existing) {
+            Gate::authorize('update', $existing);
+        } else {
+            Gate::authorize('create', Customer::class);
+        }
+
+        $this->name = trim($this->name);
+        $phone = trim($this->phone);
+        $email = mb_strtolower(trim($this->email));
+        $address = trim($this->address);
+        $servicePackage = trim($this->servicePackage);
+        $installedAt = trim($this->installedAt);
+        $onuSerial = trim($this->onuSerialNumber);
+        $macAddress = mb_strtoupper(trim($this->macAddress));
+        $notes = trim($this->notes);
+
+        $coordinateErrors = [];
+        try {
+            $parsedCoordinates = CoordinateParser::parse($this->coordinates);
+        } catch (ValidationException $exception) {
+            $coordinateErrors = $exception->errors();
+            $parsedCoordinates = ['latitude' => null, 'longitude' => null];
+        }
+
+        $validator = Validator::make([
+            'area_id' => $this->areaId !== '' ? (int) $this->areaId : null,
+            'name' => $this->name,
+            'phone' => $phone !== '' ? $phone : null,
+            'email' => $email !== '' ? $email : null,
+            'address' => $address !== '' ? $address : null,
+            'latitude' => $parsedCoordinates['latitude'],
+            'longitude' => $parsedCoordinates['longitude'],
+            'service_package' => $servicePackage !== '' ? $servicePackage : null,
+            'status' => $this->status,
+            'installed_at' => $installedAt !== '' ? $installedAt : null,
+            'onu_serial_number' => $onuSerial !== '' ? $onuSerial : null,
+            'mac_address' => $macAddress !== '' ? $macAddress : null,
+            'notes' => $notes !== '' ? $notes : null,
+        ], [
+            'area_id' => ['required', 'integer', Rule::exists('areas', 'id')],
+            'name' => ['required', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:32'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'address' => ['required', 'string', 'max:2000'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'service_package' => ['nullable', 'string', 'max:255'],
+            'status' => ['required', Rule::in(array_map(fn (CustomerStatus $s) => $s->value, CustomerStatus::cases()))],
+            'installed_at' => ['nullable', 'date'],
+            'onu_serial_number' => ['nullable', 'string', 'max:100'],
+            'mac_address' => ['nullable', 'string', 'max:17'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'area_id.required' => 'Wilayah wajib dipilih.',
+            'area_id.exists' => 'Wilayah yang dipilih tidak valid.',
+            'name.required' => 'Nama lengkap pelanggan wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'address.required' => 'Alamat pemasangan wajib diisi.',
+            'installed_at.date' => 'Format tanggal pemasangan tidak valid.',
+        ]);
+
+        if ($coordinateErrors !== []) {
+            $validator->after(function ($v) use ($coordinateErrors): void {
+                foreach ($coordinateErrors as $field => $messages) {
+                    foreach ($messages as $message) {
+                        $v->errors()->add($field, $message);
+                    }
+                }
+            });
+        }
+
+        $validated = $validator->validate();
+
+        $saved = $service->saveCustomer($existing, $validated, Auth::user());
+
+        session()->flash('status', $existing
+            ? 'Data pelanggan berhasil diperbarui.'
+            : 'Pelanggan baru berhasil ditambahkan.');
+
+        return redirect()->route('customers.show', $saved);
+    }
+
+    public function render()
+    {
+        if ($this->customerId !== null) {
+            Gate::authorize('update', Customer::query()->findOrFail($this->customerId));
+        } else {
+            Gate::authorize('create', Customer::class);
+        }
+
+        $pageTitle = $this->customerId === null ? 'Tambah pelanggan' : 'Edit pelanggan';
+
+        return view('livewire.customers.form', [
+            'editing' => $this->customerId !== null,
+            'areas' => Area::query()->orderBy('name')->get(['id', 'name', 'code', 'is_active']),
+            'statuses' => CustomerStatus::cases(),
+        ])->layout('components.layouts.app', [
+            'title' => $pageTitle,
+            'pageTitle' => $pageTitle,
+            'breadcrumbs' => [
+                ['label' => 'Dashboard', 'url' => route('dashboard')],
+                ['label' => 'Pelanggan', 'url' => route('customers.index')],
+                ['label' => $pageTitle],
+            ],
+        ]);
+    }
+}

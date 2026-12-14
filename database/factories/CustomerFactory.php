@@ -19,10 +19,9 @@ class CustomerFactory extends Factory
         return [
             'area_id' => Area::factory(),
             'odp_port_id' => null,
-            'customer_code' => 'CUS-'.fake()->unique()->bothify('????-####'),
             'name' => fake()->name(),
             'phone' => fake()->optional()->numerify('08##########'),
-            'address' => fake()->optional()->address(),
+            'address' => fake()->address(),
             'service_package' => fake()->optional()->words(2, true),
             'status' => CustomerStatus::Pending,
             'installed_at' => null,

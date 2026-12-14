@@ -204,8 +204,8 @@
                     <h2 class="text-base font-semibold text-slate-900">Ringkasan kapasitas ODP</h2>
                     <p class="mt-1 text-sm text-slate-500">Klasifikasi kondisi ODP berdasarkan status ODP dan ketersediaan port fisik.</p>
                 </div>
-                <span class="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-800">
-                    Integrasi sementara
+                <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+                    OdpCapacityService
                 </span>
             </div>
 
@@ -254,31 +254,31 @@
             <div class="mt-5 border-t border-slate-100 pt-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Status Port ODP ({{ $portSummary['total'] }} total port)</p>
-                    <p class="text-xs text-slate-500">Port reserved &amp; damaged tidak dihitung sebagai port tersedia</p>
+                    <p class="text-xs text-slate-500">Port cadangan &amp; rusak tidak dihitung sebagai port tersedia</p>
                 </div>
                 <div class="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                     <div class="rounded-lg bg-slate-50 px-3 py-2">
-                        <span class="text-xs text-slate-500">Available</span>
+                        <span class="text-xs text-slate-500">Tersedia</span>
                         <p class="mt-0.5 text-sm font-bold text-emerald-700">{{ $portSummary['available'] }}</p>
                     </div>
                     <div class="rounded-lg bg-slate-50 px-3 py-2">
-                        <span class="text-xs text-slate-500">Occupied</span>
+                        <span class="text-xs text-slate-500">Terpakai</span>
                         <p class="mt-0.5 text-sm font-bold text-sky-700">{{ $portSummary['occupied'] }}</p>
                     </div>
                     <div class="rounded-lg bg-slate-50 px-3 py-2">
-                        <span class="text-xs text-slate-500">Reserved</span>
+                        <span class="text-xs text-slate-500">Cadangan</span>
                         <p class="mt-0.5 text-sm font-bold text-amber-700">{{ $portSummary['reserved'] }}</p>
                     </div>
                     <div class="rounded-lg bg-slate-50 px-3 py-2">
-                        <span class="text-xs text-slate-500">Damaged</span>
+                        <span class="text-xs text-slate-500">Rusak</span>
                         <p class="mt-0.5 text-sm font-bold text-rose-700">{{ $portSummary['damaged'] }}</p>
                     </div>
                 </div>
             </div>
 
             <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs leading-5 text-slate-600">
-                <strong class="font-semibold text-slate-800">Catatan Service Kapasitas:</strong>
-                Perhitungan di atas menggunakan status port ODP (`available`, `occupied`, `reserved`, `damaged`). Ambang kapasitas terkonfigurasi, deteksi anomali pelanggan vs port, dan snapshot kapasitas historis akan disambungkan ke modul Service Kapasitas pada tahap berikutnya.
+                <strong class="font-semibold text-slate-800">Sumber perhitungan:</strong>
+                Ringkasan kapasitas dihitung melalui <code class="font-mono">OdpCapacityService</code> berbasis port fisik ODP (tersedia, terpakai, cadangan, rusak) dengan ambang hampir penuh {{ config('ftth.capacity.near_full_threshold_percent', 70) }}%.
             </div>
         </article>
 
@@ -299,6 +299,18 @@
                     </a>
                     <a href="{{ route('pons.index') }}" class="flex min-h-11 items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition hover:border-sky-300 hover:bg-sky-50/60 hover:text-sky-900">
                         <span>Data PON</span>
+                        <span class="text-xs font-medium text-sky-700">Buka &rarr;</span>
+                    </a>
+                    <a href="{{ route('odps.index') }}" class="flex min-h-11 items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition hover:border-sky-300 hover:bg-sky-50/60 hover:text-sky-900">
+                        <span>Data ODP</span>
+                        <span class="text-xs font-medium text-sky-700">Buka &rarr;</span>
+                    </a>
+                    <a href="{{ route('odps.map') }}" class="flex min-h-11 items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition hover:border-sky-300 hover:bg-sky-50/60 hover:text-sky-900">
+                        <span>Lihat peta jaringan</span>
+                        <span class="text-xs font-medium text-sky-700">Buka &rarr;</span>
+                    </a>
+                    <a href="{{ route('customers.index') }}" class="flex min-h-11 items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-800 transition hover:border-sky-300 hover:bg-sky-50/60 hover:text-sky-900">
+                        <span>Cari pelanggan</span>
                         <span class="text-xs font-medium text-sky-700">Buka &rarr;</span>
                     </a>
                 @endif
@@ -326,20 +338,6 @@
                 <div class="pt-2">
                     <p class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Modul tahap berikutnya</p>
                     <div class="space-y-2">
-                        <div class="flex min-h-10 items-center justify-between rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3.5 py-2 text-sm text-slate-500" aria-disabled="true">
-                            <span>Cari pelanggan</span>
-                            <span class="rounded-md bg-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-600">Tahap 2</span>
-                        </div>
-                        <div class="flex min-h-10 items-center justify-between rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3.5 py-2 text-sm text-slate-500" aria-disabled="true">
-                            <span>Cari ODP</span>
-                            <span class="rounded-md bg-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-600">Tahap 2</span>
-                        </div>
-                        @if ($capabilities['viewNetwork'])
-                            <div class="flex min-h-10 items-center justify-between rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3.5 py-2 text-sm text-slate-500" aria-disabled="true">
-                                <span>Lihat peta jaringan</span>
-                                <span class="rounded-md bg-slate-200/70 px-2 py-0.5 text-[11px] font-medium text-slate-600">Tahap 4</span>
-                            </div>
-                        @endif
                         @if ($capabilities['viewCapacity'])
                             <div class="flex min-h-10 items-center justify-between rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3.5 py-2 text-sm text-slate-500" aria-disabled="true">
                                 <span>Lihat ODP penuh</span>

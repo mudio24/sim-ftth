@@ -1,11 +1,22 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\OdpPhotoController;
 use App\Livewire\ActivityLogs;
 use App\Livewire\Areas\AreaForm;
 use App\Livewire\Areas\Index as AreaIndex;
 use App\Livewire\Areas\Show as AreaShow;
+use App\Livewire\ConnectionHistories;
+use App\Livewire\Customers\CustomerForm;
+use App\Livewire\Customers\Index as CustomerIndex;
+use App\Livewire\Customers\ManageConnection as CustomerManageConnection;
+use App\Livewire\Customers\Show as CustomerShow;
 use App\Livewire\Dashboard;
+use App\Livewire\Odps\Index as OdpIndex;
+use App\Livewire\Odps\ManagePorts as OdpManagePorts;
+use App\Livewire\Odps\Map as OdpMap;
+use App\Livewire\Odps\OdpForm;
+use App\Livewire\Odps\Show as OdpShow;
 use App\Livewire\Olts\Index as OltIndex;
 use App\Livewire\Olts\OltForm;
 use App\Livewire\Olts\Show as OltShow;
@@ -57,6 +68,28 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/{pon}', PonShow::class)->middleware('can:view-network')->name('show');
         Route::get('/{pon}/edit', PonForm::class)->middleware('can:manage-network')->name('edit');
     });
+
+    Route::prefix('odps')->name('odps.')->group(function () {
+        Route::get('/', OdpIndex::class)->middleware('can:view-network')->name('index');
+        Route::get('/create', OdpForm::class)->middleware('can:manage-network')->name('create');
+        Route::get('/map', OdpMap::class)->middleware('can:view-network')->name('map');
+        Route::get('/{odp}', OdpShow::class)->middleware('can:view-network')->name('show');
+        Route::get('/{odp}/edit', OdpForm::class)->middleware('can:manage-network')->name('edit');
+        Route::get('/{odp}/ports', OdpManagePorts::class)->middleware('can:view-network')->name('ports');
+        Route::get('/{odp}/photos/{photo}', [OdpPhotoController::class, 'show'])->middleware('can:view-network')->name('photos.show');
+    });
+
+    Route::prefix('customers')->name('customers.')->group(function () {
+        Route::get('/', CustomerIndex::class)->middleware('can:view-network')->name('index');
+        Route::get('/create', CustomerForm::class)->middleware('can:manage-customers')->name('create');
+        Route::get('/{customer}', CustomerShow::class)->middleware('can:view-network')->name('show');
+        Route::get('/{customer}/edit', CustomerForm::class)->middleware('can:manage-customers')->name('edit');
+        Route::get('/{customer}/connection', CustomerManageConnection::class)->middleware('can:manage-customers')->name('connection');
+    });
+
+    Route::get('/connection-histories', ConnectionHistories::class)
+        ->middleware('can:view-connection-history')
+        ->name('connection-histories.index');
 
     Route::middleware('can:manage-users')->prefix('users')->name('users.')->group(function () {
         Route::get('/', UserIndex::class)->name('index');

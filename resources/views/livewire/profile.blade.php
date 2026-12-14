@@ -46,7 +46,7 @@
         <div>
             <label for="new-password" class="block text-sm font-medium text-slate-700">Kata sandi baru</label>
             <input id="new-password" type="password" wire:model="newPassword" autocomplete="new-password" class="mt-2 block w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
-            <p class="mt-1 text-xs text-slate-500">Minimal 12 karakter, dengan huruf besar, huruf kecil, dan angka.</p>
+            <p class="mt-1 text-xs text-slate-500">Minimal 6 karakter, dengan huruf besar, huruf kecil, dan angka.</p>
             @error('password') <p class="mt-2 text-sm text-rose-700">{{ $message }}</p> @enderror
         </div>
         <div>

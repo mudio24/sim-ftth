@@ -72,7 +72,7 @@ class UserForm extends Component
             $rules['password'] = [
                 'required',
                 'confirmed',
-                Password::min(12)->letters()->mixedCase()->numbers(),
+                Password::min(6)->letters()->mixedCase()->numbers(),
             ];
         }
 
@@ -86,7 +86,7 @@ class UserForm extends Component
         ], $rules, [
             'email.unique' => 'Email sudah digunakan oleh pengguna lain.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
-            'password.min' => 'Kata sandi minimal 12 karakter.',
+            'password.min' => 'Kata sandi minimal 6 karakter.',
         ])->validate();
 
         $actor = Auth::user();

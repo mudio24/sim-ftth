@@ -75,11 +75,11 @@ class Profile extends Component
 
         $validated = Validator::make($input, [
             'current_password' => ['required', 'current_password:web'],
-            'password' => ['required', 'confirmed', Password::min(12)->letters()->mixedCase()->numbers()],
+            'password' => ['required', 'confirmed', Password::min(6)->letters()->mixedCase()->numbers()],
         ], [
             'current_password.current_password' => 'Kata sandi saat ini tidak cocok.',
             'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
-            'password.min' => 'Kata sandi baru minimal 12 karakter.',
+            'password.min' => 'Kata sandi baru minimal 6 karakter.',
         ])->validate();
 
         DB::transaction(function () use ($user, $validated): void {

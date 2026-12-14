@@ -37,7 +37,7 @@ class CreateAdminUser extends Command
 
         $name = trim($this->ask('Nama administrator'));
         $email = Str::lower(trim($this->ask('Email administrator')));
-        $password = $this->secret('Kata sandi (minimal 12 karakter)');
+        $password = $this->secret('Kata sandi (minimal 6 karakter)');
         $passwordConfirmation = $this->secret('Ulangi kata sandi');
 
         $validator = Validator::make([
@@ -48,7 +48,7 @@ class CreateAdminUser extends Command
         ], [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::min(12)->letters()->mixedCase()->numbers()],
+            'password' => ['required', 'confirmed', Password::min(6)->letters()->mixedCase()->numbers()],
         ]);
 
         if ($validator->fails()) {

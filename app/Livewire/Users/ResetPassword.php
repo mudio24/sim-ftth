@@ -43,11 +43,11 @@ class ResetPassword extends Component
             'password' => [
                 'required',
                 'confirmed',
-                Password::min(12)->letters()->mixedCase()->numbers(),
+                Password::min(6)->letters()->mixedCase()->numbers(),
             ],
         ], [
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
-            'password.min' => 'Kata sandi minimal 12 karakter.',
+            'password.min' => 'Kata sandi minimal 6 karakter.',
         ])->validate();
 
         $target = DB::transaction(function () use ($validated): User {

@@ -101,7 +101,14 @@ class Profile extends Component
 
         return view('livewire.profile', [
             'roles' => $user->getRoleNames(),
-        ])->layout('components.layouts.app', ['title' => 'Profil']);
+        ])->layout('components.layouts.app', [
+            'title' => 'Profil',
+            'pageTitle' => 'Profil pengguna',
+            'breadcrumbs' => [
+                ['label' => 'Dashboard', 'url' => route('dashboard')],
+                ['label' => 'Profil'],
+            ],
+        ]);
     }
 
     private function activeUser(): User

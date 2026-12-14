@@ -35,6 +35,13 @@ class Index extends Component
             ->paginate(15);
 
         return view('livewire.users.index', compact('users'))
-            ->layout('components.layouts.app', ['title' => 'Manajemen Pengguna']);
+            ->layout('components.layouts.app', [
+                'title' => 'Manajemen Pengguna',
+                'pageTitle' => 'Manajemen pengguna',
+                'breadcrumbs' => [
+                    ['label' => 'Dashboard', 'url' => route('dashboard')],
+                    ['label' => 'Manajemen pengguna'],
+                ],
+            ]);
     }
 }

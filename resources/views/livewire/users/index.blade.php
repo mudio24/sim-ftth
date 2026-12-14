@@ -1,12 +1,17 @@
 <section>
-    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <p class="text-sm font-semibold text-sky-700">Administrasi</p>
-            <h1 class="mt-2 text-2xl font-bold tracking-tight">Manajemen pengguna</h1>
-            <p class="mt-2 text-sm text-slate-600">Kelola akun, role, dan status akses.</p>
-        </div>
-        <a href="{{ route('users.create') }}" class="rounded-xl bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-800">Tambah pengguna</a>
-    </div>
+    <x-page-header
+        eyebrow="Administrasi"
+        title="Manajemen pengguna"
+        description="Kelola akun, role, dan status akses."
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Manajemen pengguna'],
+        ]"
+    >
+        <x-slot:actions>
+            <a href="{{ route('users.create') }}" class="inline-flex min-h-10 items-center rounded-xl bg-sky-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-sky-800">Tambah pengguna</a>
+        </x-slot:actions>
+    </x-page-header>
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="border-b border-slate-200 p-4">

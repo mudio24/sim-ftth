@@ -24,6 +24,14 @@ class Show extends Component
         $user = User::query()->with('roles')->findOrFail($this->userId);
 
         return view('livewire.users.show', compact('user'))
-            ->layout('components.layouts.app', ['title' => 'Detail Pengguna']);
+            ->layout('components.layouts.app', [
+                'title' => 'Detail Pengguna',
+                'pageTitle' => 'Detail pengguna',
+                'breadcrumbs' => [
+                    ['label' => 'Dashboard', 'url' => route('dashboard')],
+                    ['label' => 'Manajemen pengguna', 'url' => route('users.index')],
+                    ['label' => $user->name],
+                ],
+            ]);
     }
 }

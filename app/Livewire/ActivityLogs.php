@@ -40,6 +40,13 @@ class ActivityLogs extends Component
             ->paginate(20);
 
         return view('livewire.activity-logs', compact('logs'))
-            ->layout('components.layouts.app', ['title' => 'Activity Log']);
+            ->layout('components.layouts.app', [
+                'title' => 'Riwayat Aktivitas',
+                'pageTitle' => 'Activity log',
+                'breadcrumbs' => [
+                    ['label' => 'Dashboard', 'url' => route('dashboard')],
+                    ['label' => 'Riwayat aktivitas'],
+                ],
+            ]);
     }
 }

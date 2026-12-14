@@ -1,16 +1,22 @@
 <section class="mx-auto max-w-3xl">
-    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <a href="{{ route('users.index') }}" class="text-sm font-semibold text-sky-700 hover:text-sky-900">&larr; Kembali ke pengguna</a>
-            <h1 class="mt-4 text-2xl font-bold tracking-tight">Detail pengguna</h1>
-        </div>
-        <div class="flex flex-wrap gap-2">
-            <a href="{{ route('users.edit', $user) }}" class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">Edit</a>
+    <x-page-header
+        eyebrow="Manajemen Pengguna"
+        title="Detail pengguna"
+        :description="$user->email"
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Manajemen pengguna', 'url' => route('users.index')],
+            ['label' => $user->name],
+        ]"
+    >
+        <x-slot:actions>
+            <a href="{{ route('users.index') }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">&larr; Kembali ke pengguna</a>
+            <a href="{{ route('users.edit', $user) }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Edit</a>
             @if (! auth()->user()->is($user))
-                <a href="{{ route('users.reset-password', $user) }}" class="rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-700">Reset kata sandi</a>
+                <a href="{{ route('users.reset-password', $user) }}" class="inline-flex min-h-10 items-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">Reset kata sandi</a>
             @endif
-        </div>
-    </div>
+        </x-slot:actions>
+    </x-page-header>
 
     <dl class="grid gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 sm:grid-cols-2">
         <div class="bg-white p-5"><dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Nama</dt><dd class="mt-2 font-semibold text-slate-900">{{ $user->name }}</dd></div>

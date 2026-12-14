@@ -1,9 +1,13 @@
 <section>
-    <div class="mb-6">
-        <p class="text-sm font-semibold text-sky-700">Audit</p>
-        <h1 class="mt-2 text-2xl font-bold tracking-tight">Activity log</h1>
-        <p class="mt-2 text-sm text-slate-600">Riwayat tindakan pengguna pada aplikasi.</p>
-    </div>
+    <x-page-header
+        eyebrow="Audit"
+        title="Activity log"
+        description="Riwayat tindakan pengguna pada aplikasi."
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Riwayat aktivitas'],
+        ]"
+    />
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div class="border-b border-slate-200 p-4">

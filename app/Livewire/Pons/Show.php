@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Livewire\Pons;
+
+use App\Models\Pon;
+use App\Services\NetworkInfrastructureService;
+use DomainException;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+class Show extends Component
+{
+    use WithPagination;
+
+    #[Locked]
+    public int $ponId;
+
+    public bool $confirmingDelete = false;
+
+    public ?string $errorMessage = null;
+
+    public function mount(Pon $pon): void
+    {
+        Gate::authorize('view', $pon);
+        $this->ponId = $pon->id;
+    }
+
+    public function toggleStatus(NetworkInfrastructureService $service): void
+    {
+        $pon = Pon::query()->findOrFail($this->ponId);
+        Gate::authorize('update', $pon);
+
+        $updated = $service->togglePonStatus($pon, Auth::user());
+        $this->errorMessage = null;
+
+        $this->dispatch('toast', type: 'success', message: $updated->is_active
+            ? "PON {$updated->pon_number} diaktifkan."
+            : "PON {$updated->pon_number} dinonaktifkan.");
+    }
+
+    public function confirmDelete(): void
+    {
+        $pon = Pon::query()->findOrFail($this->ponId);
+        Gate::authorize('delete', $pon);
+        $this->confirmingDelete = true;
+        $this->errorMessage = null;
+    }
+
+    public function cancelDelete(): void
+    {
+        $this->confirmingDelete = false;
+    }
+
+    public function deleteConfirmed(NetworkInfrastructureService $service)
+    {
+        $pon = Pon::query()->findOrFail($this->ponId);
+        Gate::authorize('delete', $pon);
+
+        try {
+            $ponNumber = $pon->pon_number;
+            $service->deletePon($pon, Auth::user());
+            session()->flash('status', "PON {$ponNumber} berhasil dihapus.");
+
+            return redirect()->route('pons.index');
+        } catch (DomainException $exception) {
+            $this->confirmingDelete = false;
+            $this->errorMessage = $exception->getMessage();
+            $this->dispatch('toast', type: 'error', message: $exception->getMessage());
+
+            return null;
+        }
+    }
+
+    public function render()
+    {
+        $pon = Pon::query()
+            ->with(['olt:id,area_id,name,code,is_active', 'olt.area:id,name,code'])
+            ->withCount('odps')
+            ->findOrFail($this->ponId);
+
+        Gate::authorize('view', $pon);
+
+        $odps = $pon->odps()
+            ->with('area:id,name')
+            ->withCount('ports')
+            ->orderBy('name')
+            ->paginate(10);
+
+        $displayTitle = 'PON '.$pon->pon_number.($pon->label ? ' — '.$pon->label : '');
+
+        return view('livewire.pons.show', [
+            'pon' => $pon,
+            'odps' => $odps,
+            'canManage' => Gate::allows('update', $pon),
+            'displayTitle' => $displayTitle,
+        ])->layout('components.layouts.app', [
+            'title' => 'Detail PON',
+            'pageTitle' => $displayTitle,
+            'breadcrumbs' => [
+                ['label' => 'Dashboard', 'url' => route('dashboard')],
+                ['label' => 'PON', 'url' => route('pons.index')],
+                ['label' => $displayTitle],
+            ],
+        ]);
+    }
+}

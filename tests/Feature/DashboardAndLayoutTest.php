@@ -1,0 +1,329 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\CustomerStatus;
+use App\Enums\OdpPortStatus;
+use App\Enums\OdpStatus;
+use App\Livewire\ActivityLogs;
+use App\Livewire\Dashboard;
+use App\Livewire\Profile;
+use App\Livewire\Users\Index as UserIndex;
+use App\Models\ActivityLog;
+use App\Models\Area;
+use App\Models\Customer;
+use App\Models\Odp;
+use App\Models\OdpPort;
+use App\Models\Olt;
+use App\Models\Pon;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+class DashboardAndLayoutTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(RoleSeeder::class);
+        $this->withoutVite();
+    }
+
+    public function test_dashboard_requires_authenticated_active_user(): void
+    {
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
+
+        $inactive = $this->createUser('operator', false);
+        $this->actingAs($inactive)
+            ->get(route('dashboard'))
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_admin_operator_and_technician_can_access_dashboard(): void
+    {
+        $admin = $this->createUser('admin');
+        $operator = $this->createUser('operator');
+        $technician = $this->createUser('teknisi');
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Mode Administrator')
+            ->assertSee('Aktivitas terbaru');
+
+        $this->actingAs($operator)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Mode Operator')
+            ->assertSee('Ringkasan data jaringan &amp; pelanggan', false)
+            ->assertDontSee('Aktivitas terbaru');
+
+        $this->actingAs($technician)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Mode Teknisi Lapangan')
+            ->assertSee('Informasi lapangan &amp; port ODP', false)
+            ->assertDontSee('Aktivitas terbaru');
+    }
+
+    public function test_dashboard_displays_zero_and_empty_states_when_database_is_empty(): void
+    {
+        $admin = $this->createUser('admin');
+
+        Livewire::actingAs($admin)
+            ->test(Dashboard::class)
+            ->assertOk()
+            ->assertViewHas('stats', [
+                'totalAreas' => 0,
+                'totalOlts' => 0,
+                'totalPons' => 0,
+                'totalOdps' => 0,
+                'totalCustomers' => 0,
+                'activeCustomers' => 0,
+                'fullOdps' => 0,
+                'nearFullOdps' => 0,
+            ])
+            ->assertSee('Belum ada data jaringan maupun pelanggan')
+            ->assertSee('Belum ada data ODP')
+            ->assertSee('Belum ada data pelanggan')
+            ->assertSee('Belum ada data historis instalasi')
+            ->assertSee('Belum ada aktivitas tercatat');
+    }
+
+    public function test_dashboard_statistics_and_capacity_summary_come_from_database(): void
+    {
+        $admin = $this->createUser('admin');
+
+        $area1 = Area::factory()->create();
+        $area2 = Area::factory()->create();
+
+        $olt1 = Olt::factory()->for($area1)->create();
+        $olt2 = Olt::factory()->for($area2)->create();
+
+        $pon1 = Pon::factory()->for($olt1)->create(['pon_number' => 1]);
+        $pon2 = Pon::factory()->for($olt1)->create(['pon_number' => 2]);
+        $pon3 = Pon::factory()->for($olt2)->create(['pon_number' => 1]);
+
+        // ODP 1: Available (1 occupied, 3 available -> 25%)
+        $odpAvailable = Odp::factory()->for($pon1)->create(['area_id' => $area1->id, 'status' => OdpStatus::Active]);
+        $portAvailOcc = OdpPort::factory()->for($odpAvailable)->create(['port_number' => 1, 'status' => OdpPortStatus::Occupied]);
+        OdpPort::factory()->for($odpAvailable)->create(['port_number' => 2, 'status' => OdpPortStatus::Available]);
+        OdpPort::factory()->for($odpAvailable)->create(['port_number' => 3, 'status' => OdpPortStatus::Available]);
+        OdpPort::factory()->for($odpAvailable)->create(['port_number' => 4, 'status' => OdpPortStatus::Available]);
+
+        // ODP 2: Near full (3 occupied, 1 available -> 75%)
+        $odpNearFull = Odp::factory()->for($pon2)->create(['area_id' => $area1->id, 'status' => OdpStatus::Active]);
+        $portNearOcc1 = OdpPort::factory()->for($odpNearFull)->create(['port_number' => 1, 'status' => OdpPortStatus::Occupied]);
+        $portNearOcc2 = OdpPort::factory()->for($odpNearFull)->create(['port_number' => 2, 'status' => OdpPortStatus::Occupied]);
+        $portNearOcc3 = OdpPort::factory()->for($odpNearFull)->create(['port_number' => 3, 'status' => OdpPortStatus::Occupied]);
+        OdpPort::factory()->for($odpNearFull)->create(['port_number' => 4, 'status' => OdpPortStatus::Available]);
+
+        // ODP 3: Full even with only 1 occupied because remaining ports are reserved & damaged (0 available!)
+        $odpFull = Odp::factory()->for($pon3)->create(['area_id' => $area2->id, 'status' => OdpStatus::Active]);
+        $portFullOcc = OdpPort::factory()->for($odpFull)->create(['port_number' => 1, 'status' => OdpPortStatus::Occupied]);
+        OdpPort::factory()->for($odpFull)->create(['port_number' => 2, 'status' => OdpPortStatus::Reserved]);
+        OdpPort::factory()->for($odpFull)->create(['port_number' => 3, 'status' => OdpPortStatus::Damaged]);
+        OdpPort::factory()->for($odpFull)->create(['port_number' => 4, 'status' => OdpPortStatus::Reserved]);
+
+        // ODP 4: Maintenance
+        $odpMaintenance = Odp::factory()->for($pon3)->create(['area_id' => $area2->id, 'status' => OdpStatus::Maintenance]);
+        OdpPort::factory()->for($odpMaintenance)->create(['port_number' => 1, 'status' => OdpPortStatus::Available]);
+
+        // Customers: 3 active, 1 isolated, 1 pending, plus 1 soft-deleted (excluded from totals)
+        Customer::factory()->for($area1)->for($portAvailOcc, 'odpPort')->create([
+            'status' => CustomerStatus::Active,
+            'installed_at' => now()->subMonth(),
+        ]);
+        Customer::factory()->for($area1)->for($portNearOcc1, 'odpPort')->create([
+            'status' => CustomerStatus::Active,
+            'installed_at' => now(),
+        ]);
+        Customer::factory()->for($area2)->for($portFullOcc, 'odpPort')->create([
+            'status' => CustomerStatus::Active,
+            'installed_at' => now(),
+        ]);
+        Customer::factory()->for($area1)->for($portNearOcc2, 'odpPort')->create([
+            'status' => CustomerStatus::Isolated,
+        ]);
+        Customer::factory()->for($area2)->for($portNearOcc3, 'odpPort')->create([
+            'status' => CustomerStatus::Pending,
+        ]);
+        $deletedCustomer = Customer::factory()->for($area1)->create([
+            'status' => CustomerStatus::Active,
+        ]);
+        $deletedCustomer->delete();
+
+        Livewire::actingAs($admin)
+            ->test(Dashboard::class)
+            ->assertOk()
+            ->assertViewHas('stats', [
+                'totalAreas' => 2,
+                'totalOlts' => 2,
+                'totalPons' => 3,
+                'totalOdps' => 4,
+                'totalCustomers' => 5,
+                'activeCustomers' => 3,
+                'fullOdps' => 1,
+                'nearFullOdps' => 1,
+            ])
+            ->assertViewHas('capacitySummary', [
+                'available' => 1,
+                'near_full' => 1,
+                'full' => 1,
+                'maintenance' => 1,
+                'inactive' => 0,
+                'unconfigured' => 0,
+            ])
+            ->assertViewHas('portSummary', [
+                'total' => 13,
+                'available' => 5,
+                'occupied' => 5,
+                'reserved' => 2,
+                'damaged' => 1,
+            ])
+            ->assertViewHas('installationTrend', fn (array $trend): bool => $trend['hasData'] === true && array_sum($trend['counts']) === 3);
+    }
+
+    public function test_sidebar_menu_adapts_to_user_role(): void
+    {
+        $admin = $this->createUser('admin');
+        $operator = $this->createUser('operator');
+        $technician = $this->createUser('teknisi');
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Manajemen pengguna')
+            ->assertSee('Riwayat aktivitas')
+            ->assertSee('Import/Export')
+            ->assertSee('Pengaturan')
+            ->assertSee('Data pelanggan')
+            ->assertSee('Monitoring kapasitas');
+
+        $this->actingAs($operator)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Data pelanggan')
+            ->assertSee('Monitoring kapasitas')
+            ->assertSee('Peta jaringan')
+            ->assertDontSee('Manajemen pengguna')
+            ->assertDontSee('Riwayat aktivitas')
+            ->assertDontSee('Import/Export')
+            ->assertDontSee('Pengaturan');
+
+        $this->actingAs($technician)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Pencarian')
+            ->assertSee('Port ODP')
+            ->assertSee('Peta jaringan')
+            ->assertSee('Catatan &amp; foto ODP', false)
+            ->assertDontSee('Manajemen pengguna')
+            ->assertDontSee('Riwayat aktivitas')
+            ->assertDontSee('Import/Export')
+            ->assertDontSee('Data pelanggan')
+            ->assertDontSee('Monitoring kapasitas');
+    }
+
+    public function test_users_cannot_access_forbidden_pages(): void
+    {
+        $operator = $this->createUser('operator');
+        $technician = $this->createUser('teknisi');
+
+        foreach ([$operator, $technician] as $user) {
+            $this->actingAs($user)->get(route('users.index'))->assertForbidden();
+            $this->actingAs($user)->get(route('users.create'))->assertForbidden();
+            $this->actingAs($user)->get(route('activity-logs.index'))->assertForbidden();
+        }
+
+        Role::findOrCreate('tanpa-akses', 'web');
+        $noDashboardUser = $this->createUser('tanpa-akses');
+
+        $this->actingAs($noDashboardUser)->get(route('dashboard'))->assertForbidden();
+    }
+
+    public function test_activity_section_only_exposes_permitted_non_sensitive_information(): void
+    {
+        $admin = $this->createUser('admin', true, ['name' => 'Admin Audit', 'email' => 'secret-admin@example.test']);
+        $operator = $this->createUser('operator');
+        $technician = $this->createUser('teknisi');
+
+        for ($i = 1; $i <= 10; $i++) {
+            ActivityLog::create([
+                'user_id' => $admin->id,
+                'action' => $i === 10 ? 'user.created' : 'auth.login',
+                'subject_type' => User::class,
+                'subject_id' => $admin->id,
+                'properties' => ['password' => 'TopSecretPass'.$i, 'token' => 'tok-'.$i],
+                'ip_address' => '10.99.88.'.$i,
+                'user_agent' => 'SecretBrowser/'.$i,
+                'created_at' => now()->subMinutes(15 - $i),
+            ]);
+        }
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Admin Audit')
+            ->assertSee('Menambahkan pengguna')
+            ->assertSee('Manajemen Pengguna')
+            ->assertDontSee('10.99.88.10')
+            ->assertDontSee('SecretBrowser/10')
+            ->assertDontSee('TopSecretPass10')
+            ->assertDontSee('tok-10')
+            ->assertDontSee('secret-admin@example.test');
+
+        Livewire::actingAs($admin)
+            ->test(Dashboard::class)
+            ->assertViewHas('recentActivities', fn ($activities): bool => $activities->count() === 8);
+
+        foreach ([$operator, $technician] as $nonAdmin) {
+            Livewire::actingAs($nonAdmin)
+                ->test(Dashboard::class)
+                ->assertViewHas('recentActivities', fn ($activities): bool => $activities->isEmpty())
+                ->assertDontSee('Admin Audit')
+                ->assertDontSee('Menambahkan pengguna');
+        }
+    }
+
+    public function test_livewire_components_render_without_error_with_finalized_layout(): void
+    {
+        $admin = $this->createUser('admin');
+        $operator = $this->createUser('operator');
+        $technician = $this->createUser('teknisi');
+
+        Livewire::actingAs($admin)
+            ->test(Dashboard::class)
+            ->assertOk()
+            ->call('refreshDashboard')
+            ->assertOk();
+
+        Livewire::actingAs($operator)->test(Dashboard::class)->assertOk();
+        Livewire::actingAs($technician)->test(Dashboard::class)->assertOk();
+        Livewire::actingAs($admin)->test(Profile::class)->assertOk();
+        Livewire::actingAs($admin)->test(ActivityLogs::class)->assertOk();
+        Livewire::actingAs($admin)->test(UserIndex::class)->assertOk();
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function createUser(string $role, bool $isActive = true, array $attributes = []): User
+    {
+        $user = User::factory()->create([
+            'password' => Hash::make('StrongPass123!'),
+            'is_active' => $isActive,
+            ...$attributes,
+        ]);
+        $user->assignRole($role);
+
+        return $user;
+    }
+}

@@ -85,6 +85,15 @@ class ResetPassword extends Component
         abort_if($user->is(Auth::user()), 403);
 
         return view('livewire.users.reset-password', compact('user'))
-            ->layout('components.layouts.app', ['title' => 'Reset Kata Sandi']);
+            ->layout('components.layouts.app', [
+                'title' => 'Reset Kata Sandi',
+                'pageTitle' => 'Reset kata sandi',
+                'breadcrumbs' => [
+                    ['label' => 'Dashboard', 'url' => route('dashboard')],
+                    ['label' => 'Manajemen pengguna', 'url' => route('users.index')],
+                    ['label' => $user->name, 'url' => route('users.show', $user)],
+                    ['label' => 'Reset kata sandi'],
+                ],
+            ]);
     }
 }

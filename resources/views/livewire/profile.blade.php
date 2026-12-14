@@ -1,9 +1,13 @@
 <section class="mx-auto max-w-3xl space-y-6">
-    <div>
-        <p class="text-sm font-semibold text-sky-700">Akun</p>
-        <h1 class="mt-2 text-2xl font-bold tracking-tight">Profil pengguna</h1>
-        <p class="mt-2 text-sm text-slate-600">Perbarui informasi profil dan kata sandi akun Anda.</p>
-    </div>
+    <x-page-header
+        eyebrow="Akun"
+        title="Profil pengguna"
+        description="Perbarui informasi profil dan kata sandi akun Anda."
+        :breadcrumbs="[
+            ['label' => 'Dashboard', 'url' => route('dashboard')],
+            ['label' => 'Profil'],
+        ]"
+    />
 
     <form wire:submit="saveProfile" class="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 class="text-base font-semibold">Informasi profil</h2>

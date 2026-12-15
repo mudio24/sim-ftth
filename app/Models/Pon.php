@@ -15,6 +15,8 @@ class Pon extends Model
         'olt_id',
         'pon_number',
         'label',
+        'sfp_type',
+        'sfp_tx_power_dbm',
         'description',
         'is_active',
     ];
@@ -23,6 +25,7 @@ class Pon extends Model
     {
         return [
             'pon_number' => 'integer',
+            'sfp_tx_power_dbm' => 'decimal:2',
             'is_active' => 'boolean',
         ];
     }
@@ -35,5 +38,10 @@ class Pon extends Model
     public function odps(): HasMany
     {
         return $this->hasMany(Odp::class);
+    }
+
+    public function opticalPowerHistories(): HasMany
+    {
+        return $this->hasMany(OpticalPowerHistory::class)->latest('measured_at')->latest('id');
     }
 }

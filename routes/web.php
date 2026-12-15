@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\ImportExportController;
 use App\Http\Controllers\OdpPhotoController;
 use App\Livewire\ActivityLogs;
 use App\Livewire\Areas\AreaForm;
@@ -12,6 +13,9 @@ use App\Livewire\Customers\Index as CustomerIndex;
 use App\Livewire\Customers\ManageConnection as CustomerManageConnection;
 use App\Livewire\Customers\Show as CustomerShow;
 use App\Livewire\Dashboard;
+use App\Livewire\ImportExport\ImportWizard;
+use App\Livewire\ImportExport\Index as ImportExportIndex;
+use App\Livewire\ImportExport\ShowBatch as ImportExportShowBatch;
 use App\Livewire\Odps\Index as OdpIndex;
 use App\Livewire\Odps\ManagePorts as OdpManagePorts;
 use App\Livewire\Odps\Map as OdpMap;
@@ -90,6 +94,15 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/connection-histories', ConnectionHistories::class)
         ->middleware('can:view-connection-history')
         ->name('connection-histories.index');
+
+    Route::middleware('can:import-export')->prefix('import-export')->name('import-export.')->group(function () {
+        Route::get('/', ImportExportIndex::class)->name('index');
+        Route::get('/import', ImportWizard::class)->name('import');
+        Route::get('/templates/{entity}', [ImportExportController::class, 'downloadTemplate'])->name('template');
+        Route::get('/export/{entity}', [ImportExportController::class, 'export'])->name('export');
+        Route::get('/batches/{batch}', ImportExportShowBatch::class)->name('batches.show');
+        Route::get('/batches/{batch}/errors', [ImportExportController::class, 'downloadErrors'])->name('batches.errors');
+    });
 
     Route::middleware('can:manage-users')->prefix('users')->name('users.')->group(function () {
         Route::get('/', UserIndex::class)->name('index');

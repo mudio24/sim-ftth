@@ -38,6 +38,16 @@ class OdpForm extends Component
 
     public string $status = 'active';
 
+    public string $inPowerDbm = '';
+
+    public string $outPowerDbm = '';
+
+    public bool $hasAdditionalSplitter = false;
+
+    public string $additionalSplitterRatio = '';
+
+    public string $additionalSplitterNotes = '';
+
     public string $description = '';
 
     public ?string $capacityError = null;
@@ -56,6 +66,11 @@ class OdpForm extends Component
             $this->useGps = $this->coordinates !== '';
             $this->portCapacity = $odp->ports()->count();
             $this->status = $odp->status->value;
+            $this->inPowerDbm = $odp->in_power_dbm !== null ? (string) $odp->in_power_dbm : '';
+            $this->outPowerDbm = $odp->out_power_dbm !== null ? (string) $odp->out_power_dbm : '';
+            $this->hasAdditionalSplitter = (bool) $odp->has_additional_splitter;
+            $this->additionalSplitterRatio = (string) ($odp->additional_splitter_ratio ?? '');
+            $this->additionalSplitterNotes = (string) ($odp->additional_splitter_notes ?? '');
             $this->description = (string) ($odp->description ?? '');
 
             return;
@@ -90,6 +105,10 @@ class OdpForm extends Component
         $this->code = mb_strtoupper(trim($this->code));
         $address = trim($this->address);
         $locationHint = trim($this->locationHint);
+        $inPower = str_replace(',', '.', trim($this->inPowerDbm));
+        $outPower = str_replace(',', '.', trim($this->outPowerDbm));
+        $splitterRatio = $this->hasAdditionalSplitter ? trim($this->additionalSplitterRatio) : '';
+        $splitterNotes = $this->hasAdditionalSplitter ? trim($this->additionalSplitterNotes) : '';
         $description = trim($this->description);
 
         $parsedCoordinates = CoordinateParser::parse(
@@ -108,6 +127,11 @@ class OdpForm extends Component
             'longitude' => $parsedCoordinates['longitude'],
             'port_capacity' => $this->portCapacity,
             'status' => $this->status,
+            'in_power_dbm' => $inPower !== '' ? $inPower : null,
+            'out_power_dbm' => $outPower !== '' ? $outPower : null,
+            'has_additional_splitter' => $this->hasAdditionalSplitter,
+            'additional_splitter_ratio' => $splitterRatio !== '' ? $splitterRatio : null,
+            'additional_splitter_notes' => $splitterNotes !== '' ? $splitterNotes : null,
             'description' => $description !== '' ? $description : null,
         ], [
             'pon_id' => ['required', 'integer', Rule::exists('pons', 'id')],
@@ -124,6 +148,11 @@ class OdpForm extends Component
             'longitude' => ['nullable', 'numeric', 'between:-180,180'],
             'port_capacity' => ['required', 'integer', 'min:0', 'max:128'],
             'status' => ['required', Rule::in(array_map(fn (OdpStatus $s) => $s->value, OdpStatus::cases()))],
+            'in_power_dbm' => ['nullable', 'numeric', 'between:-60,20'],
+            'out_power_dbm' => ['nullable', 'numeric', 'between:-60,20'],
+            'has_additional_splitter' => ['required', 'boolean'],
+            'additional_splitter_ratio' => ['nullable', 'string', 'max:32'],
+            'additional_splitter_notes' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
         ], [
             'pon_id.required' => 'PON induk wajib dipilih.',

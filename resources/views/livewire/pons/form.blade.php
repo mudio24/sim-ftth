@@ -40,6 +40,29 @@
             </div>
         </div>
 
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+                <label for="pon-sfp-type" class="block text-sm font-medium text-slate-700">Tipe SFP OLT (opsional)</label>
+                <input id="pon-sfp-type" type="text" list="sfp-type-options" wire:model="sfpType" placeholder="Contoh: GPON C++, EPON PX20+++" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                <datalist id="sfp-type-options">
+                    <option value="GPON B+">
+                    <option value="GPON C+">
+                    <option value="GPON C++">
+                    <option value="EPON PX20+">
+                    <option value="EPON PX20++">
+                    <option value="EPON PX20+++">
+                </datalist>
+                <p class="mt-1 text-xs text-slate-500">Menentukan jenis modul SFP yang terpasang pada port PON ini.</p>
+                @error('sfp_type') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="pon-sfp-tx" class="block text-sm font-medium text-slate-700">Output SFP OLT / TX (dBm)</label>
+                <input id="pon-sfp-tx" type="text" inputmode="decimal" wire:model="sfpTxPowerDbm" placeholder="Contoh: 5.50" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                <p class="mt-1 text-xs text-slate-500">Nilai redaman awal keluar dari SFP OLT untuk menghitung total redaman ke pelanggan.</p>
+                @error('sfp_tx_power_dbm') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+            </div>
+        </div>
+
         <div>
             <label for="pon-description" class="block text-sm font-medium text-slate-700">Deskripsi</label>
             <textarea id="pon-description" rows="3" wire:model="description" placeholder="Keterangan jalur distribusi PON..." class="mt-2 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100"></textarea>

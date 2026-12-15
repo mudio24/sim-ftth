@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Models\Area;
 use App\Models\Customer;
+use App\Models\ImportBatch;
 use App\Models\Odp;
 use App\Models\OdpNote;
 use App\Models\OdpPhoto;
@@ -13,6 +14,7 @@ use App\Models\Pon;
 use App\Models\User;
 use App\Policies\AreaPolicy;
 use App\Policies\CustomerPolicy;
+use App\Policies\ImportBatchPolicy;
 use App\Policies\OdpNotePolicy;
 use App\Policies\OdpPhotoPolicy;
 use App\Policies\OdpPolicy;
@@ -44,6 +46,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(OdpNote::class, OdpNotePolicy::class);
         Gate::policy(OdpPhoto::class, OdpPhotoPolicy::class);
         Gate::policy(Customer::class, CustomerPolicy::class);
+        Gate::policy(ImportBatch::class, ImportBatchPolicy::class);
 
         Gate::define('manage-users', fn (User $user): bool => $user->is_active && $user->hasPermissionTo('manage-users'));
         Gate::define('manage-roles', fn (User $user): bool => $user->is_active && $user->hasPermissionTo('manage-roles'));

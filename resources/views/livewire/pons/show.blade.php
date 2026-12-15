@@ -53,10 +53,17 @@
             <dd class="mt-2"><x-status-badge :active="$pon->is_active" /></dd>
         </div>
         <div class="bg-white p-5">
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Modul SFP OLT &amp; Output TX</dt>
+            <dd class="mt-2 font-semibold text-slate-900">{{ $pon->sfp_type ?: 'Belum ditentukan' }}</dd>
+            <dd class="mt-0.5 font-mono text-xs text-slate-600">
+                Out SFP: {{ $pon->sfp_tx_power_dbm !== null ? $pon->sfp_tx_power_dbm.' dBm' : 'Belum diisi' }}
+            </dd>
+        </div>
+        <div class="bg-white p-5">
             <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Jumlah ODP terhubung</dt>
             <dd class="mt-2 text-lg font-bold text-slate-900">{{ $pon->odps_count }}</dd>
         </div>
-        <div class="bg-white p-5 sm:col-span-2">
+        <div class="bg-white p-5">
             <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Deskripsi</dt>
             <dd class="mt-2 text-sm leading-6 text-slate-700">{{ $pon->description ?: 'Tidak ada deskripsi.' }}</dd>
         </div>
@@ -106,6 +113,47 @@
         @if ($odps->hasPages())
             <div class="border-t border-slate-200 px-6 py-4">{{ $odps->links() }}</div>
         @endif
+    </article>
+
+    <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div class="border-b border-slate-200 px-6 py-4">
+            <h2 class="text-base font-semibold text-slate-900">Riwayat Redaman Optik PON Ini</h2>
+            <p class="mt-0.5 text-xs text-slate-500">Pelacakan nilai redaman dari Out SFP PON hingga ODP dan pelanggan.</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+                <thead class="bg-slate-50 uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th class="px-5 py-3 font-semibold">Waktu</th>
+                        <th class="px-5 py-3 font-semibold">ODP</th>
+                        <th class="px-5 py-3 font-semibold">Pelanggan</th>
+                        <th class="px-5 py-3 font-semibold">SFP / Out OLT</th>
+                        <th class="px-5 py-3 font-semibold">IN ODP</th>
+                        <th class="px-5 py-3 font-semibold">OUT ODP</th>
+                        <th class="px-5 py-3 font-semibold">RX Pelanggan</th>
+                        <th class="px-5 py-3 font-semibold">Total Loss</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse ($opticalHistories as $optical)
+                        <tr>
+                            <td class="whitespace-nowrap px-5 py-3 text-slate-600">{{ $optical->measured_at?->format('d M Y H:i') ?? '—' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 text-slate-700">{{ $optical->odp?->name ?? '—' }}</td>
+                            <td class="px-5 py-3 font-medium text-slate-900">{{ $optical->customer?->name ?? '—' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->sfp_type ?: '—' }} {{ $optical->olt_tx_dbm !== null ? '('.$optical->olt_tx_dbm.' dBm)' : '' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->odp_in_dbm !== null ? $optical->odp_in_dbm.' dBm' : '—' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->odp_out_dbm !== null ? $optical->odp_out_dbm.' dBm' : '—' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono font-semibold text-slate-900">{{ $optical->customer_rx_dbm !== null ? $optical->customer_rx_dbm.' dBm' : '—' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-600">{{ $optical->total_loss_db !== null ? $optical->total_loss_db.' dB' : '—' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="px-5 py-6 text-center text-sm text-slate-500">Belum ada riwayat pengukuran redaman pada PON ini.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </article>
 
     <x-confirm-modal

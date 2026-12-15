@@ -274,6 +274,9 @@ class Dashboard extends Component
             'customer.connected' => 'Menghubungkan pelanggan ke ODP',
             'customer.moved' => 'Memindahkan port pelanggan',
             'customer.disconnected' => 'Memutus koneksi pelanggan',
+            'import.executed' => 'Menjalankan import Excel',
+            'export.downloaded' => 'Mengunduh export Excel',
+            'optical.recorded' => 'Mencatat redaman optik',
         ];
 
         $moduleLabels = [
@@ -286,6 +289,8 @@ class Dashboard extends Component
             'odp' => 'ODP',
             'customer' => 'Pelanggan',
             'import' => 'Import/Export',
+            'export' => 'Import/Export',
+            'optical' => 'Monitoring Optik',
         ];
 
         $prefix = strstr($log->action, '.', true) ?: $log->action;

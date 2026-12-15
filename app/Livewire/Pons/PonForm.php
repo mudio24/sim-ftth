@@ -23,6 +23,10 @@ class PonForm extends Component
 
     public string $label = '';
 
+    public string $sfpType = '';
+
+    public string $sfpTxPowerDbm = '';
+
     public string $description = '';
 
     public bool $isActive = true;
@@ -35,6 +39,8 @@ class PonForm extends Component
             $this->oltId = (string) $pon->olt_id;
             $this->ponNumber = (string) $pon->pon_number;
             $this->label = (string) ($pon->label ?? '');
+            $this->sfpType = (string) ($pon->sfp_type ?? '');
+            $this->sfpTxPowerDbm = $pon->sfp_tx_power_dbm !== null ? (string) $pon->sfp_tx_power_dbm : '';
             $this->description = (string) ($pon->description ?? '');
             $this->isActive = $pon->is_active;
 
@@ -61,12 +67,16 @@ class PonForm extends Component
         $oltId = $this->oltId !== '' ? (int) $this->oltId : null;
         $ponNumber = trim($this->ponNumber);
         $label = trim($this->label);
+        $sfpType = trim($this->sfpType);
+        $sfpTx = str_replace(',', '.', trim($this->sfpTxPowerDbm));
         $description = trim($this->description);
 
         $validated = Validator::make([
             'olt_id' => $oltId,
             'pon_number' => $ponNumber !== '' ? $ponNumber : null,
             'label' => $label !== '' ? $label : null,
+            'sfp_type' => $sfpType !== '' ? $sfpType : null,
+            'sfp_tx_power_dbm' => $sfpTx !== '' ? $sfpTx : null,
             'description' => $description !== '' ? $description : null,
             'is_active' => $this->isActive,
         ], [
@@ -81,6 +91,8 @@ class PonForm extends Component
                     ->ignore($this->ponId),
             ],
             'label' => ['nullable', 'string', 'max:255'],
+            'sfp_type' => ['nullable', 'string', 'max:64'],
+            'sfp_tx_power_dbm' => ['nullable', 'numeric', 'between:-30,30'],
             'description' => ['nullable', 'string', 'max:2000'],
             'is_active' => ['required', 'boolean'],
         ], [
@@ -90,6 +102,8 @@ class PonForm extends Component
             'pon_number.integer' => 'Nomor PON harus berupa bilangan bulat.',
             'pon_number.min' => 'Nomor PON minimal 1.',
             'pon_number.unique' => 'Nomor PON sudah terdaftar pada OLT yang dipilih.',
+            'sfp_tx_power_dbm.numeric' => 'Output SFP (dBm) harus berupa angka.',
+            'sfp_tx_power_dbm.between' => 'Output SFP (dBm) harus antara -30 sampai 30 dBm.',
         ])->validate();
 
         $validated['pon_number'] = (int) $validated['pon_number'];

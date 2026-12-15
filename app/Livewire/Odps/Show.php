@@ -175,13 +175,14 @@ class Show extends Component
     {
         $odp = Odp::query()
             ->with([
-                'pon:id,olt_id,pon_number,label',
+                'pon:id,olt_id,pon_number,label,sfp_type,sfp_tx_power_dbm',
                 'pon.olt:id,area_id,name,code',
                 'pon.olt.area:id,name,code',
                 'ports' => fn ($query) => $query->orderBy('port_number'),
                 'notes' => fn ($query) => $query->with('user:id,name')->latest(),
                 'photos' => fn ($query) => $query->with('uploadedBy:id,name')->latest(),
                 'capacityHistories' => fn ($query) => $query->with('recordedBy:id,name')->latest('recorded_at')->limit(5),
+                'opticalPowerHistories' => fn ($query) => $query->with(['customer:id,name', 'recordedBy:id,name'])->limit(15),
             ])
             ->findOrFail($this->odpId);
 

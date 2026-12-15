@@ -95,6 +95,19 @@
             </div>
         </div>
 
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+                <label for="customer-onu-type" class="block text-sm font-medium text-slate-700">Tipe ONU / ONT (opsional)</label>
+                <input id="customer-onu-type" type="text" wire:model="onuType" placeholder="Contoh: ZTE F663, GM-220s, FIBERNUT" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                @error('onu_type') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="customer-rx-power" class="block text-sm font-medium text-slate-700">Redaman Terima / RX ONU (dBm, opsional)</label>
+                <input id="customer-rx-power" type="text" inputmode="decimal" wire:model="rxPowerDbm" placeholder="-21.30" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                @error('rx_power_dbm') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+            </div>
+        </div>
+
         <div>
             <label for="customer-notes" class="block text-sm font-medium text-slate-700">Catatan</label>
             <textarea id="customer-notes" rows="2" wire:model="notes" placeholder="Catatan teknis atau keterangan tambahan..." class="mt-2 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100"></textarea>

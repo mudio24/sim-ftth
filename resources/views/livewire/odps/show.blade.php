@@ -92,6 +92,33 @@
                 @endif
             </div>
             <div class="bg-white p-5 sm:col-span-2">
+                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Splitter Tambahan &amp; Redaman Optik</dt>
+                <dd class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                    @if ($odp->has_additional_splitter)
+                        <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 ring-inset">
+                            Memakai Splitter Tambahan {{ $odp->additional_splitter_ratio ? '('.$odp->additional_splitter_ratio.')' : '' }}
+                        </span>
+                    @else
+                        <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                            Tanpa splitter tambahan
+                        </span>
+                    @endif
+                    @if ($odp->pon?->sfp_type || $odp->pon?->sfp_tx_power_dbm !== null)
+                        <span class="text-xs text-slate-600">
+                            SFP PON: <strong>{{ $odp->pon->sfp_type ?: '—' }}</strong>
+                            ({{ $odp->pon->sfp_tx_power_dbm !== null ? $odp->pon->sfp_tx_power_dbm.' dBm' : 'TX belum diisi' }})
+                        </span>
+                    @endif
+                </dd>
+                @if ($odp->additional_splitter_notes)
+                    <dd class="mt-1 text-xs text-amber-900">{{ $odp->additional_splitter_notes }}</dd>
+                @endif
+                <dd class="mt-2 flex flex-wrap gap-4 font-mono text-xs text-slate-700">
+                    <span>IN ODP: <strong>{{ $odp->in_power_dbm !== null ? $odp->in_power_dbm.' dBm' : '—' }}</strong></span>
+                    <span>OUT ODP: <strong>{{ $odp->out_power_dbm !== null ? $odp->out_power_dbm.' dBm' : '—' }}</strong></span>
+                </dd>
+            </div>
+            <div class="bg-white p-5 sm:col-span-2">
                 <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Deskripsi &amp; Pemakaian</dt>
                 <dd class="mt-2 text-sm text-slate-700">{{ $odp->description ?: 'Tidak ada deskripsi.' }}</dd>
                 <dd class="mt-2 text-xs text-slate-500">Persentase penggunaan: <strong>{{ $capacity['utilization_percentage'] }}%</strong></dd>
@@ -252,6 +279,46 @@
             </div>
         </article>
     </div>
+
+    {{-- Optical Power History --}}
+    <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div class="border-b border-slate-200 px-6 py-4">
+            <h2 class="text-base font-semibold text-slate-900">Riwayat Redaman Optik ODP &amp; Pelanggan</h2>
+            <p class="mt-0.5 text-xs text-slate-500">Jejak redaman mulai dari Out SFP OLT → In ODP → Out ODP → RX Pelanggan.</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+                <thead class="bg-slate-50 uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th class="px-5 py-3 font-semibold">Waktu</th>
+                        <th class="px-5 py-3 font-semibold">Pelanggan</th>
+                        <th class="px-5 py-3 font-semibold">SFP / Out OLT</th>
+                        <th class="px-5 py-3 font-semibold">IN ODP</th>
+                        <th class="px-5 py-3 font-semibold">OUT ODP</th>
+                        <th class="px-5 py-3 font-semibold">RX Pelanggan</th>
+                        <th class="px-5 py-3 font-semibold">Total Loss</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse ($odp->opticalPowerHistories as $optical)
+                        <tr>
+                            <td class="whitespace-nowrap px-5 py-3 text-slate-600">{{ $optical->measured_at?->format('d M Y H:i') ?? '—' }}</td>
+                            <td class="px-5 py-3 font-medium text-slate-900">{{ $optical->customer?->name ?? 'Level ODP' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->sfp_type ?: '—' }} {{ $optical->olt_tx_dbm !== null ? '('.$optical->olt_tx_dbm.' dBm)' : '' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->odp_in_dbm !== null ? $optical->odp_in_dbm.' dBm' : '—' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->odp_out_dbm !== null ? $optical->odp_out_dbm.' dBm' : '—' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono font-semibold text-slate-900">{{ $optical->customer_rx_dbm !== null ? $optical->customer_rx_dbm.' dBm' : '—' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-600">{{ $optical->total_loss_db !== null ? $optical->total_loss_db.' dB' : '—' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-5 py-6 text-center text-sm text-slate-500">Belum ada catatan riwayat redaman optik pada ODP ini.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </article>
 
     <x-confirm-modal
         :open="$confirmingDelete"

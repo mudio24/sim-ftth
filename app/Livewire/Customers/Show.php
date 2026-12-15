@@ -5,6 +5,7 @@ namespace App\Livewire\Customers;
 use App\Enums\CustomerStatus;
 use App\Models\Customer;
 use App\Services\CustomerConnectionService;
+use App\Services\OpticalPowerService;
 use DomainException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -26,6 +27,18 @@ class Show extends Component
     public string $disconnectReason = '';
 
     public string $disconnectNotes = '';
+
+    public bool $showOpticalModal = false;
+
+    public string $opticalOltTx = '';
+
+    public string $opticalOdpIn = '';
+
+    public string $opticalOdpOut = '';
+
+    public string $opticalCustomerRx = '';
+
+    public string $opticalNotes = '';
 
     public ?string $errorMessage = null;
 
@@ -82,16 +95,75 @@ class Show extends Component
         }
     }
 
+    public function openOpticalModal(): void
+    {
+        $customer = Customer::query()
+            ->with(['odpPort.odp.pon'])
+            ->findOrFail($this->customerId);
+        Gate::authorize('update', $customer);
+
+        $odp = $customer->odpPort?->odp;
+        $pon = $odp?->pon;
+
+        $this->opticalOltTx = $pon?->sfp_tx_power_dbm !== null ? (string) $pon->sfp_tx_power_dbm : '';
+        $this->opticalOdpIn = $odp?->in_power_dbm !== null ? (string) $odp->in_power_dbm : '';
+        $this->opticalOdpOut = $odp?->out_power_dbm !== null ? (string) $odp->out_power_dbm : '';
+        $this->opticalCustomerRx = $customer->rx_power_dbm !== null ? (string) $customer->rx_power_dbm : '';
+        $this->opticalNotes = '';
+        $this->showOpticalModal = true;
+    }
+
+    public function closeOpticalModal(): void
+    {
+        $this->showOpticalModal = false;
+    }
+
+    public function saveOpticalMeasurement(OpticalPowerService $opticalService): void
+    {
+        $customer = Customer::query()->with(['odpPort.odp.pon'])->findOrFail($this->customerId);
+        Gate::authorize('update', $customer);
+
+        $validated = validator([
+            'opticalOltTx' => $this->opticalOltTx !== '' ? str_replace(',', '.', trim($this->opticalOltTx)) : null,
+            'opticalOdpIn' => $this->opticalOdpIn !== '' ? str_replace(',', '.', trim($this->opticalOdpIn)) : null,
+            'opticalOdpOut' => $this->opticalOdpOut !== '' ? str_replace(',', '.', trim($this->opticalOdpOut)) : null,
+            'opticalCustomerRx' => $this->opticalCustomerRx !== '' ? str_replace(',', '.', trim($this->opticalCustomerRx)) : null,
+            'opticalNotes' => trim($this->opticalNotes) !== '' ? trim($this->opticalNotes) : null,
+        ], [
+            'opticalOltTx' => ['nullable', 'numeric', 'between:-30,30'],
+            'opticalOdpIn' => ['nullable', 'numeric', 'between:-60,20'],
+            'opticalOdpOut' => ['nullable', 'numeric', 'between:-60,20'],
+            'opticalCustomerRx' => ['required', 'numeric', 'between:-60,10'],
+            'opticalNotes' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'opticalCustomerRx.required' => 'Nilai redaman RX pelanggan (dBm) wajib diisi.',
+        ])->validate();
+
+        $opticalService->recordMeasurement([
+            'customer_id' => $customer->id,
+            'olt_tx_dbm' => $validated['opticalOltTx'],
+            'odp_in_dbm' => $validated['opticalOdpIn'],
+            'odp_out_dbm' => $validated['opticalOdpOut'],
+            'customer_rx_dbm' => $validated['opticalCustomerRx'],
+            'notes' => $validated['opticalNotes'],
+            'source' => 'manual',
+        ], Auth::user());
+
+        $this->showOpticalModal = false;
+        $this->dispatch('toast', type: 'success', message: 'Riwayat redaman optik berhasil dicatat.');
+    }
+
     public function render()
     {
         $customer = Customer::query()
             ->with([
                 'area:id,name,code',
                 'odpPort:id,odp_id,port_number,status',
-                'odpPort.odp:id,pon_id,name,code,latitude,longitude',
-                'odpPort.odp.pon:id,olt_id,pon_number,label',
+                'odpPort.odp:id,pon_id,name,code,latitude,longitude,in_power_dbm,out_power_dbm,has_additional_splitter,additional_splitter_ratio',
+                'odpPort.odp.pon:id,olt_id,pon_number,label,sfp_type,sfp_tx_power_dbm',
                 'odpPort.odp.pon.olt:id,area_id,name,code',
                 'odpPort.odp.pon.olt.area:id,name,code',
+                'opticalPowerHistories' => fn ($query) => $query->with('recordedBy:id,name')->limit(15),
             ])
             ->findOrFail($this->customerId);
 

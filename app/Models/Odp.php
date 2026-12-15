@@ -23,6 +23,11 @@ class Odp extends Model
         'latitude',
         'longitude',
         'status',
+        'in_power_dbm',
+        'out_power_dbm',
+        'has_additional_splitter',
+        'additional_splitter_ratio',
+        'additional_splitter_notes',
         'description',
     ];
 
@@ -32,6 +37,9 @@ class Odp extends Model
             'status' => OdpStatus::class,
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
+            'in_power_dbm' => 'decimal:2',
+            'out_power_dbm' => 'decimal:2',
+            'has_additional_splitter' => 'boolean',
         ];
     }
 
@@ -68,5 +76,10 @@ class Odp extends Model
     public function photos(): HasMany
     {
         return $this->hasMany(OdpPhoto::class);
+    }
+
+    public function opticalPowerHistories(): HasMany
+    {
+        return $this->hasMany(OpticalPowerHistory::class)->latest('measured_at')->latest('id');
     }
 }

@@ -260,9 +260,21 @@
                             <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Sistem &amp; Administrasi</p>
                             <ul class="mt-2.5 space-y-1">
                                 @can('import-export')
-                                    <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400" aria-disabled="true">
-                                        <span>Import/Export</span>
-                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Tahap 3</span>
+                                    <li>
+                                        <a
+                                            href="{{ route('import-export.index') }}"
+                                            @click="mobileMenuOpen = false"
+                                            @class([
+                                                'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                                                'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('import-export.*'),
+                                                'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('import-export.*'),
+                                            ])
+                                        >
+                                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 10l5-5m0 0l5 5m-5-5v12" />
+                                            </svg>
+                                            <span>Import/Export</span>
+                                        </a>
                                     </li>
                                 @endcan
                                 @can('view-activity-logs')

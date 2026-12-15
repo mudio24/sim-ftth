@@ -89,11 +89,17 @@ class Show extends Component
             ->orderBy('name')
             ->paginate(10);
 
+        $opticalHistories = $pon->opticalPowerHistories()
+            ->with(['odp:id,name,code', 'customer:id,name', 'recordedBy:id,name'])
+            ->limit(15)
+            ->get();
+
         $displayTitle = 'PON '.$pon->pon_number.($pon->label ? ' — '.$pon->label : '');
 
         return view('livewire.pons.show', [
             'pon' => $pon,
             'odps' => $odps,
+            'opticalHistories' => $opticalHistories,
             'canManage' => Gate::allows('update', $pon),
             'displayTitle' => $displayTitle,
         ])->layout('components.layouts.app', [

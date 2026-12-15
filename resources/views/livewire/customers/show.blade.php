@@ -84,8 +84,10 @@
             <div class="bg-white p-5 sm:col-span-2">
                 <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Perangkat ONU &amp; Catatan</dt>
                 <dd class="mt-2 text-xs text-slate-600">
+                    Tipe ONU: <span class="font-semibold text-slate-800">{{ $customer->onu_type ?: '—' }}</span> &middot;
                     SN ONU: <span class="font-mono font-semibold text-slate-800">{{ $customer->onu_serial_number ?: '—' }}</span> &middot;
-                    MAC: <span class="font-mono font-semibold text-slate-800">{{ $customer->mac_address ?: '—' }}</span>
+                    MAC: <span class="font-mono font-semibold text-slate-800">{{ $customer->mac_address ?: '—' }}</span> &middot;
+                    RX ONU: <span class="font-mono font-semibold text-slate-900">{{ $customer->rx_power_dbm !== null ? $customer->rx_power_dbm.' dBm' : '—' }}</span>
                 </dd>
                 <dd class="mt-1.5 text-sm text-slate-700">{{ $customer->notes ?: 'Tidak ada catatan.' }}</dd>
             </div>
@@ -138,13 +140,24 @@
                             @endif
                         </dd>
                     </div>
-                    <div class="flex items-center justify-between pb-1">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                         <dt class="text-slate-500">Nomor Port</dt>
                         <dd class="font-semibold text-slate-900">
                             @if ($customer->odpPort)
                                 Port {{ $customer->odpPort->port_number }}
                             @else
                                 —
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="flex items-center justify-between pb-1">
+                        <dt class="text-slate-500">SFP PON &amp; Redaman ODP</dt>
+                        <dd class="font-mono text-xs font-semibold text-slate-800">
+                            {{ $pon?->sfp_type ?: 'SFP —' }}
+                            ({{ $pon?->sfp_tx_power_dbm !== null ? $pon->sfp_tx_power_dbm.' dBm' : 'TX —' }})
+                            @if ($odp)
+                                · IN {{ $odp->in_power_dbm !== null ? $odp->in_power_dbm : '—' }}
+                                / OUT {{ $odp->out_power_dbm !== null ? $odp->out_power_dbm : '—' }}
                             @endif
                         </dd>
                     </div>
@@ -237,6 +250,94 @@
             <div class="border-t border-slate-200 px-5 py-4">{{ $histories->links() }}</div>
         @endif
     </article>
+
+    {{-- Riwayat Redaman Optik End-to-End --}}
+    <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
+            <div>
+                <h2 class="text-base font-semibold text-slate-900">Riwayat Redaman Optik (Out SFP OLT &rarr; Pelanggan)</h2>
+                <p class="mt-0.5 text-xs text-slate-500">Jejak pengukuran daya optik mulai dari modul SFP OLT, input/output ODP, hingga RX pelanggan.</p>
+            </div>
+            @if ($canManage)
+                <button type="button" wire:click="openOpticalModal" class="inline-flex min-h-9 items-center rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-100">
+                    + Catat Redaman
+                </button>
+            @endif
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+                <thead class="bg-slate-50 uppercase tracking-wide text-slate-500">
+                    <tr>
+                        <th class="px-5 py-3 font-semibold">Waktu</th>
+                        <th class="px-5 py-3 font-semibold">SFP / Out OLT</th>
+                        <th class="px-5 py-3 font-semibold">IN ODP</th>
+                        <th class="px-5 py-3 font-semibold">OUT ODP</th>
+                        <th class="px-5 py-3 font-semibold">RX Pelanggan</th>
+                        <th class="px-5 py-3 font-semibold">Total Loss</th>
+                        <th class="px-5 py-3 font-semibold">Tipe ONU &amp; Catatan</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse ($customer->opticalPowerHistories as $optical)
+                        <tr wire:key="optical-{{ $optical->id }}">
+                            <td class="whitespace-nowrap px-5 py-3 text-slate-600">{{ $optical->measured_at?->format('d M Y H:i') ?? '—' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->sfp_type ?: '—' }} {{ $optical->olt_tx_dbm !== null ? '('.$optical->olt_tx_dbm.' dBm)' : '' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->odp_in_dbm !== null ? $optical->odp_in_dbm.' dBm' : '—' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->odp_out_dbm !== null ? $optical->odp_out_dbm.' dBm' : '—' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono font-semibold text-slate-900">{{ $optical->customer_rx_dbm !== null ? $optical->customer_rx_dbm.' dBm' : '—' }}</td>
+                            <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-600">{{ $optical->total_loss_db !== null ? $optical->total_loss_db.' dB' : '—' }}</td>
+                            <td class="px-5 py-3 text-slate-700">
+                                <span class="font-medium">{{ $optical->onu_type ?: '—' }}</span>
+                                @if ($optical->notes)
+                                    <p class="mt-0.5 text-slate-500">{{ $optical->notes }}</p>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-5 py-8 text-center text-sm text-slate-500">Belum ada riwayat pengukuran redaman untuk pelanggan ini.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    @if ($showOpticalModal)
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[1px]" role="dialog" aria-modal="true">
+            <form wire:submit="saveOpticalMeasurement" class="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+                <h2 class="text-lg font-bold text-slate-900">Catat Redaman Optik</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="opt-tx" class="block text-xs font-medium text-slate-700">Out SFP OLT (dBm)</label>
+                        <input id="opt-tx" type="text" inputmode="decimal" wire:model="opticalOltTx" placeholder="5.50" class="mt-1 block min-h-10 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm">
+                    </div>
+                    <div>
+                        <label for="opt-in" class="block text-xs font-medium text-slate-700">IN ODP (dBm)</label>
+                        <input id="opt-in" type="text" inputmode="decimal" wire:model="opticalOdpIn" placeholder="-15.20" class="mt-1 block min-h-10 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm">
+                    </div>
+                    <div>
+                        <label for="opt-out" class="block text-xs font-medium text-slate-700">OUT ODP (dBm)</label>
+                        <input id="opt-out" type="text" inputmode="decimal" wire:model="opticalOdpOut" placeholder="-18.50" class="mt-1 block min-h-10 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm">
+                    </div>
+                    <div>
+                        <label for="opt-rx" class="block text-xs font-medium text-slate-700">RX Pelanggan (dBm) *</label>
+                        <input id="opt-rx" type="text" inputmode="decimal" wire:model="opticalCustomerRx" placeholder="-21.30" class="mt-1 block min-h-10 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm">
+                        @error('opticalCustomerRx') <p class="mt-1 text-xs text-rose-700">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+                <div>
+                    <label for="opt-notes" class="block text-xs font-medium text-slate-700">Catatan pengukuran</label>
+                    <textarea id="opt-notes" rows="2" wire:model="opticalNotes" class="mt-1 block w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"></textarea>
+                </div>
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" wire:click="closeOpticalModal" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+                    <button type="submit" wire:loading.attr="disabled" class="inline-flex min-h-10 items-center rounded-xl bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800">Simpan</button>
+                </div>
+            </form>
+        </div>
+    @endif
 
     {{-- Disconnect Modal --}}
     @if ($showDisconnectModal)

@@ -40,6 +40,10 @@ class CustomerForm extends Component
 
     public string $onuSerialNumber = '';
 
+    public string $onuType = '';
+
+    public string $rxPowerDbm = '';
+
     public string $macAddress = '';
 
     public string $notes = '';
@@ -59,6 +63,8 @@ class CustomerForm extends Component
             $this->status = $customer->status->value;
             $this->installedAt = $customer->installed_at?->format('Y-m-d') ?? '';
             $this->onuSerialNumber = (string) ($customer->onu_serial_number ?? '');
+            $this->onuType = (string) ($customer->onu_type ?? '');
+            $this->rxPowerDbm = $customer->rx_power_dbm !== null ? (string) $customer->rx_power_dbm : '';
             $this->macAddress = (string) ($customer->mac_address ?? '');
             $this->notes = (string) ($customer->notes ?? '');
 
@@ -84,6 +90,8 @@ class CustomerForm extends Component
         $servicePackage = trim($this->servicePackage);
         $installedAt = trim($this->installedAt);
         $onuSerial = trim($this->onuSerialNumber);
+        $onuType = trim($this->onuType);
+        $rxPower = str_replace(',', '.', trim($this->rxPowerDbm));
         $macAddress = mb_strtoupper(trim($this->macAddress));
         $notes = trim($this->notes);
 
@@ -107,6 +115,8 @@ class CustomerForm extends Component
             'status' => $this->status,
             'installed_at' => $installedAt !== '' ? $installedAt : null,
             'onu_serial_number' => $onuSerial !== '' ? $onuSerial : null,
+            'onu_type' => $onuType !== '' ? $onuType : null,
+            'rx_power_dbm' => $rxPower !== '' ? $rxPower : null,
             'mac_address' => $macAddress !== '' ? $macAddress : null,
             'notes' => $notes !== '' ? $notes : null,
         ], [
@@ -121,6 +131,8 @@ class CustomerForm extends Component
             'status' => ['required', Rule::in(array_map(fn (CustomerStatus $s) => $s->value, CustomerStatus::cases()))],
             'installed_at' => ['nullable', 'date'],
             'onu_serial_number' => ['nullable', 'string', 'max:100'],
+            'onu_type' => ['nullable', 'string', 'max:100'],
+            'rx_power_dbm' => ['nullable', 'numeric', 'between:-60,10'],
             'mac_address' => ['nullable', 'string', 'max:17'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ], [

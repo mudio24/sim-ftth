@@ -120,6 +120,11 @@
                             <td class="whitespace-nowrap px-5 py-4 text-xs">
                                 <p class="font-semibold text-slate-900">{{ $cap['available_ports'] }} / {{ $cap['total_ports'] }} tersedia</p>
                                 <p class="mt-0.5 text-slate-500">Pemakaian {{ $cap['utilization_percentage'] }}%</p>
+                                @if ($odp->has_additional_splitter)
+                                    <span class="mt-1 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200 ring-inset">
+                                        Splitter {{ $odp->additional_splitter_ratio ?: 'Tambahan' }}
+                                    </span>
+                                @endif
                             </td>
                             <td class="whitespace-nowrap px-5 py-4">
                                 <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $capTone }}">

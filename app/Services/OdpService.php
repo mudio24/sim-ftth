@@ -57,6 +57,11 @@ class OdpService
                 'latitude' => $data['latitude'],
                 'longitude' => $data['longitude'],
                 'status' => $data['status'],
+                'in_power_dbm' => $data['in_power_dbm'] ?? ($isNew ? null : $target->in_power_dbm),
+                'out_power_dbm' => $data['out_power_dbm'] ?? ($isNew ? null : $target->out_power_dbm),
+                'has_additional_splitter' => (bool) ($data['has_additional_splitter'] ?? false),
+                'additional_splitter_ratio' => $data['additional_splitter_ratio'] ?? null,
+                'additional_splitter_notes' => $data['additional_splitter_notes'] ?? null,
                 'description' => $data['description'],
             ]);
             $target->save();

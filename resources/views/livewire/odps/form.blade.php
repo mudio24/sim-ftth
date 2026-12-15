@@ -112,6 +112,54 @@
             </div>
         </div>
 
+        <div class="space-y-4 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-semibold text-slate-900">Splitter Tambahan &amp; Redaman Optik ODP</h2>
+                    <p class="text-xs text-slate-500">Aktifkan opsi splitter tambahan apabila ODP mengalami penuh slot dan dipasang splitter pasif tambahan.</p>
+                </div>
+                <label class="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-slate-700">
+                    <input type="checkbox" wire:model.live="hasAdditionalSplitter" class="h-4 w-4 rounded border-slate-300 text-sky-700 focus:ring-sky-600">
+                    <span>Menggunakan splitter tambahan</span>
+                </label>
+            </div>
+
+            @if ($hasAdditionalSplitter)
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="odp-splitter-ratio" class="block text-sm font-medium text-slate-700">Rasio splitter tambahan</label>
+                        <select id="odp-splitter-ratio" wire:model="additionalSplitterRatio" class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                            <option value="">Pilih rasio splitter</option>
+                            <option value="1:2">1:2</option>
+                            <option value="1:4">1:4</option>
+                            <option value="1:8">1:8</option>
+                            <option value="1:16">1:16</option>
+                            <option value="Lainnya">Lainnya</option>
+                        </select>
+                        @error('additional_splitter_ratio') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="odp-splitter-notes" class="block text-sm font-medium text-slate-700">Catatan splitter tambahan</label>
+                        <input id="odp-splitter-notes" type="text" wire:model="additionalSplitterNotes" placeholder="Misal: Splitter 1:4 di port 8 karena penuh" class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                        @error('additional_splitter_notes') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+            @endif
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                    <label for="odp-in-power" class="block text-sm font-medium text-slate-700">Redaman Input / IN ODP (dBm, opsional)</label>
+                    <input id="odp-in-power" type="text" inputmode="decimal" wire:model="inPowerDbm" placeholder="-15.20" class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                    @error('in_power_dbm') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label for="odp-out-power" class="block text-sm font-medium text-slate-700">Redaman Output / OUT ODP (dBm, opsional)</label>
+                    <input id="odp-out-power" type="text" inputmode="decimal" wire:model="outPowerDbm" placeholder="-18.50" class="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                    @error('out_power_dbm') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+                </div>
+            </div>
+        </div>
+
         <div>
             <label for="odp-description" class="block text-sm font-medium text-slate-700">Deskripsi</label>
             <textarea id="odp-description" rows="2" wire:model="description" placeholder="Catatan teknis tambahan..." class="mt-2 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100"></textarea>

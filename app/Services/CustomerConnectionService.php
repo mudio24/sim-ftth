@@ -66,6 +66,8 @@ class CustomerConnectionService
                 'service_package' => $data['service_package'],
                 'installed_at' => $data['installed_at'],
                 'onu_serial_number' => $data['onu_serial_number'],
+                'onu_type' => $data['onu_type'] ?? ($isNew ? null : $target->onu_type),
+                'rx_power_dbm' => $data['rx_power_dbm'] ?? ($isNew ? null : $target->rx_power_dbm),
                 'mac_address' => $data['mac_address'],
                 'notes' => $data['notes'],
             ]);

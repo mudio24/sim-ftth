@@ -27,6 +27,8 @@ class Customer extends Model
         'status',
         'installed_at',
         'onu_serial_number',
+        'onu_type',
+        'rx_power_dbm',
         'mac_address',
         'notes',
     ];
@@ -38,6 +40,7 @@ class Customer extends Model
             'installed_at' => 'date',
             'latitude' => 'decimal:7',
             'longitude' => 'decimal:7',
+            'rx_power_dbm' => 'decimal:2',
             'deleted_at' => 'datetime',
         ];
     }
@@ -55,6 +58,11 @@ class Customer extends Model
     public function connectionHistories(): HasMany
     {
         return $this->hasMany(CustomerConnectionHistory::class);
+    }
+
+    public function opticalPowerHistories(): HasMany
+    {
+        return $this->hasMany(OpticalPowerHistory::class)->latest('measured_at')->latest('id');
     }
 
     /**

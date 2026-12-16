@@ -13,7 +13,9 @@ use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class UserForm extends Component
 {
@@ -24,9 +26,20 @@ class UserForm extends Component
 
     public string $email = '';
 
+    public string $username = '';
+
+    public string $phone = '';
+
     public string $role = 'teknisi';
 
     public bool $isActive = true;
+
+    public bool $useCustomPermissions = false;
+
+    /**
+     * @var list<string>
+     */
+    public array $selectedPermissions = [];
 
     public string $password = '';
 
@@ -37,14 +50,65 @@ class UserForm extends Component
         Gate::authorize('manage-users');
 
         if (! $user || ! $user->exists) {
+            $this->loadTemplatePermissions($this->role);
+
             return;
         }
 
         $this->userId = $user->id;
         $this->name = $user->name;
         $this->email = $user->email;
+        $this->username = (string) ($user->username ?? '');
+        $this->phone = (string) ($user->phone ?? '');
         $this->role = $user->getRoleNames()->first() ?? 'teknisi';
         $this->isActive = $user->is_active;
+        $this->useCustomPermissions = (bool) $user->use_custom_permissions;
+
+        if ($this->useCustomPermissions) {
+            $this->selectedPermissions = $user->permissions()->pluck('name')->values()->all();
+        } else {
+            $this->loadTemplatePermissions($this->role);
+        }
+    }
+
+    public function updatedRole(string $value): void
+    {
+        if (! $this->useCustomPermissions) {
+            $this->loadTemplatePermissions($value);
+        }
+    }
+
+    public function updatedUseCustomPermissions(bool $value): void
+    {
+        if (! $value) {
+            $this->loadTemplatePermissions($this->role);
+        } elseif ($this->selectedPermissions === []) {
+            $this->loadTemplatePermissions($this->role);
+        }
+    }
+
+    public function applyRoleTemplate(): void
+    {
+        Gate::authorize('manage-users');
+        $this->loadTemplatePermissions($this->role);
+    }
+
+    public function selectAllPermissions(): void
+    {
+        Gate::authorize('manage-users');
+        $this->useCustomPermissions = true;
+        $this->selectedPermissions = Permission::query()
+            ->where('guard_name', 'web')
+            ->orderBy('name')
+            ->pluck('name')
+            ->all();
+    }
+
+    public function clearPermissions(): void
+    {
+        Gate::authorize('manage-users');
+        $this->useCustomPermissions = true;
+        $this->selectedPermissions = [];
     }
 
     public function save()
@@ -53,9 +117,15 @@ class UserForm extends Component
 
         $password = $this->password;
         $passwordConfirmation = $this->passwordConfirmation;
-        $this->reset(['password', 'passwordConfirmation']);
 
         $email = mb_strtolower(trim($this->email));
+        $username = User::normalizeUsername($this->username);
+        $phone = User::normalizePhone($this->phone);
+        $selectedPermissions = array_values(array_unique(array_filter(
+            $this->selectedPermissions,
+            static fn ($item): bool => is_string($item) && $item !== ''
+        )));
+
         $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => [
@@ -64,30 +134,66 @@ class UserForm extends Component
                 'max:255',
                 Rule::unique('users', 'email')->ignore($this->userId),
             ],
+            'username' => [
+                'nullable',
+                'string',
+                'min:3',
+                'max:50',
+                'regex:/^[a-z0-9._-]+$/',
+                Rule::unique('users', 'username')->ignore($this->userId),
+            ],
+            'phone' => [
+                'nullable',
+                'string',
+                'min:6',
+                'max:25',
+                'regex:/^[0-9]+$/',
+                Rule::unique('users', 'phone')->ignore($this->userId),
+            ],
             'role' => ['required', 'string', Rule::exists('roles', 'name')->where('guard_name', 'web')],
             'is_active' => ['required', 'boolean'],
+            'use_custom_permissions' => ['required', 'boolean'],
+            'permissions' => ['array'],
+            'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('guard_name', 'web')],
         ];
 
-        if ($this->userId === null || $password !== '') {
+        if ($this->userId === null || $password !== '' || $passwordConfirmation !== '') {
             $rules['password'] = [
                 'required',
+                'string',
                 'confirmed',
-                Password::min(6)->letters()->mixedCase()->numbers(),
+                Password::min(6),
             ];
         }
 
         $validated = Validator::make([
             'name' => $this->name,
             'email' => $email,
+            'username' => $username,
+            'phone' => $phone,
             'role' => $this->role,
             'is_active' => $this->isActive,
+            'use_custom_permissions' => $this->useCustomPermissions,
+            'permissions' => $selectedPermissions,
             'password' => $password,
             'password_confirmation' => $passwordConfirmation,
         ], $rules, [
+            'name.required' => 'Nama wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
             'email.unique' => 'Email sudah digunakan oleh pengguna lain.',
+            'username.min' => 'Username minimal 3 karakter.',
+            'username.regex' => 'Username hanya boleh berisi huruf, angka, titik (.), garis bawah (_), atau tanda hubung (-).',
+            'username.unique' => 'Username sudah digunakan oleh pengguna lain.',
+            'phone.min' => 'Nomor telepon minimal 6 digit.',
+            'phone.regex' => 'Nomor telepon hanya boleh berisi angka.',
+            'phone.unique' => 'Nomor telepon sudah digunakan oleh pengguna lain.',
+            'password.required' => 'Kata sandi wajib diisi.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'password.min' => 'Kata sandi minimal 6 karakter.',
         ])->validate();
+
+        $this->reset(['password', 'passwordConfirmation']);
 
         $actor = Auth::user();
 
@@ -106,10 +212,19 @@ class UserForm extends Component
 
             $currentRoles = $user->getRoleNames();
 
-            if ($isSelf && ($currentRoles->count() !== 1 || ! $currentRoles->contains($this->role))) {
+            if ($isSelf && ($currentRoles->count() !== 1 || ! $currentRoles->contains($validated['role']))) {
                 throw ValidationException::withMessages([
                     'role' => 'Anda tidak dapat mengubah role akun sendiri.',
                 ]);
+            }
+
+            if ($isSelf && $validated['use_custom_permissions']) {
+                $missingSelfPerms = array_diff(['manage-users', 'manage-roles'], $validated['permissions']);
+                if ($missingSelfPerms !== []) {
+                    throw ValidationException::withMessages([
+                        'permissions' => 'Anda tidak dapat mencabut hak akses Manajemen Pengguna/Role dari akun sendiri.',
+                    ]);
+                }
             }
 
             $isDroppingActiveAdmin = $user->exists
@@ -132,10 +247,36 @@ class UserForm extends Component
                 }
             }
 
+            if ($user->exists && $user->hasPermissionTo('manage-users')) {
+                $willStillHaveManageUsers = $validated['is_active'] && (
+                    $validated['use_custom_permissions']
+                        ? in_array('manage-users', $validated['permissions'], true)
+                        : Role::findByName($validated['role'], 'web')->hasPermissionTo('manage-users')
+                );
+
+                if (! $willStillHaveManageUsers) {
+                    $otherManagers = User::query()
+                        ->where('is_active', true)
+                        ->where('id', '!=', $user->id)
+                        ->get()
+                        ->filter(fn (User $other): bool => $other->hasPermissionTo('manage-users'))
+                        ->count();
+
+                    if ($otherManagers === 0) {
+                        throw ValidationException::withMessages([
+                            'permissions' => 'Minimal harus ada satu pengguna aktif dengan hak akses Manajemen Pengguna.',
+                        ]);
+                    }
+                }
+            }
+
             $emailChanged = $user->exists && $user->email !== $validated['email'];
             $user->name = $validated['name'];
             $user->email = $validated['email'];
+            $user->username = $validated['username'];
+            $user->phone = $validated['phone'];
             $user->is_active = $validated['is_active'];
+            $user->use_custom_permissions = $validated['use_custom_permissions'];
 
             if ($emailChanged) {
                 $user->email_verified_at = null;
@@ -148,6 +289,14 @@ class UserForm extends Component
             $user->save();
             $user->syncRoles([$validated['role']]);
 
+            if ($validated['use_custom_permissions']) {
+                $user->syncPermissions($validated['permissions']);
+            } else {
+                $user->syncPermissions([]);
+            }
+
+            app(PermissionRegistrar::class)->forgetCachedPermissions();
+
             ActivityLog::create([
                 'user_id' => $actor->id,
                 'action' => $isNew ? 'user.created' : 'user.updated',
@@ -156,6 +305,8 @@ class UserForm extends Component
                 'properties' => [
                     'role' => $validated['role'],
                     'is_active' => $validated['is_active'],
+                    'use_custom_permissions' => $validated['use_custom_permissions'],
+                    'permissions_count' => $validated['use_custom_permissions'] ? count($validated['permissions']) : null,
                 ],
             ]);
 
@@ -181,6 +332,7 @@ class UserForm extends Component
 
         return view('livewire.users.form', [
             'roles' => Role::query()->where('guard_name', 'web')->orderBy('name')->get(),
+            'permissionGroups' => User::permissionGroups(),
             'editing' => $this->userId !== null,
         ])->layout('components.layouts.app', [
             'title' => $this->userId === null ? 'Tambah Pengguna' : 'Edit Pengguna',
@@ -191,6 +343,14 @@ class UserForm extends Component
                 ['label' => $pageTitle],
             ],
         ]);
+    }
+
+    private function loadTemplatePermissions(string $roleName): void
+    {
+        $roleModel = Role::query()->where('name', $roleName)->where('guard_name', 'web')->first();
+        $this->selectedPermissions = $roleModel
+            ? $roleModel->permissions()->pluck('name')->values()->all()
+            : [];
     }
 
     private function invalidateSessions(User $user): void

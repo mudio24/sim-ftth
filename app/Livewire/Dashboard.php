@@ -31,17 +31,25 @@ class Dashboard extends Component
 
     public string $lastRefreshedAt = '';
 
+    public bool $autoRefresh = true;
+
     public function mount(): void
     {
         Gate::authorize('view-dashboard');
-        $this->lastRefreshedAt = now()->format('d M Y, H:i');
+        $this->lastRefreshedAt = now()->format('d M Y, H:i:s');
     }
 
     public function refreshDashboard(): void
     {
         Gate::authorize('view-dashboard');
         $this->loadError = null;
-        $this->lastRefreshedAt = now()->format('d M Y, H:i');
+        $this->lastRefreshedAt = now()->format('d M Y, H:i:s');
+    }
+
+    public function toggleAutoRefresh(): void
+    {
+        Gate::authorize('view-dashboard');
+        $this->autoRefresh = ! $this->autoRefresh;
     }
 
     public function render()
@@ -115,8 +123,77 @@ class Dashboard extends Component
         $damagedPorts = (int) ($portCounts[OdpPortStatus::Damaged->value] ?? 0);
         $totalPorts = $availablePorts + $occupiedPorts + $reservedPorts + $damagedPorts;
 
-        $capacitySummary = app(OdpCapacityService::class)->getDashboardSummary();
+        $capacityService = app(OdpCapacityService::class);
+        $capacitySummary = $capacityService->getDashboardSummary();
         $installationTrend = $this->loadInstallationTrend($totalCustomers);
+
+        $opticalAgg = Customer::query()
+            ->selectRaw('
+                SUM(CASE WHEN rx_power_dbm IS NOT NULL AND rx_power_dbm >= -24 THEN 1 ELSE 0 END) as optimal,
+                SUM(CASE WHEN rx_power_dbm IS NOT NULL AND rx_power_dbm < -24 AND rx_power_dbm >= -27 THEN 1 ELSE 0 END) as warning,
+                SUM(CASE WHEN rx_power_dbm IS NOT NULL AND rx_power_dbm < -27 THEN 1 ELSE 0 END) as critical,
+                SUM(CASE WHEN rx_power_dbm IS NULL THEN 1 ELSE 0 END) as unmeasured
+            ')
+            ->first();
+
+        $opticalHealth = [
+            'optimal' => (int) ($opticalAgg?->optimal ?? 0),
+            'warning' => (int) ($opticalAgg?->warning ?? 0),
+            'critical' => (int) ($opticalAgg?->critical ?? 0),
+            'unmeasured' => (int) ($opticalAgg?->unmeasured ?? 0),
+            'measured_total' => (int) ($opticalAgg?->optimal ?? 0) + (int) ($opticalAgg?->warning ?? 0) + (int) ($opticalAgg?->critical ?? 0),
+        ];
+
+        $splitterOdpsCount = Odp::query()->where('has_additional_splitter', true)->count();
+
+        $priorityOdps = collect();
+        if ($totalOdps > 0 && $capabilities['viewNetwork']) {
+            $allOdps = Odp::query()
+                ->select(['id', 'pon_id', 'code', 'name', 'status', 'has_additional_splitter', 'additional_splitter_ratio'])
+                ->with(['pon:id,olt_id,pon_number', 'pon.olt:id,area_id,name', 'pon.olt.area:id,code,name'])
+                ->get();
+
+            $caps = $capacityService->calculateForOdps($allOdps);
+
+            $priorityOdps = $allOdps
+                ->map(function (Odp $odp) use ($caps): array {
+                    $cap = $caps[$odp->id];
+
+                    return [
+                        'id' => $odp->id,
+                        'code' => $odp->code,
+                        'name' => $odp->name,
+                        'area_code' => $odp->pon?->olt?->area?->code ?? '—',
+                        'classification' => $cap['classification'],
+                        'label' => $cap['label'],
+                        'utilization' => (float) $cap['utilization_percentage'],
+                        'available_ports' => $cap['available_ports'],
+                        'total_ports' => $cap['total_ports'],
+                        'has_splitter' => (bool) $odp->has_additional_splitter,
+                        'splitter_ratio' => $odp->additional_splitter_ratio,
+                        'ports_url' => route('odps.ports', $odp),
+                    ];
+                })
+                ->filter(fn (array $row): bool => in_array($row['classification'], ['full', 'near_full'], true))
+                ->sortByDesc(fn (array $row): float => ($row['classification'] === 'full' ? 1000 : 0) + $row['utilization'])
+                ->take(6)
+                ->values();
+        }
+
+        $areaDistribution = Area::query()
+            ->select(['id', 'code', 'name'])
+            ->withCount('customers')
+            ->orderByDesc('customers_count')
+            ->limit(8)
+            ->get()
+            ->map(fn (Area $area): array => [
+                'label' => $area->code,
+                'name' => $area->name,
+                'count' => (int) $area->customers_count,
+            ])
+            ->filter(fn (array $row): bool => $row['count'] > 0)
+            ->values()
+            ->all();
 
         $userSummary = null;
         if ($capabilities['manageUsers']) {
@@ -182,6 +259,10 @@ class Dashboard extends Component
                 'damaged' => $damagedPorts,
             ],
             'capacitySummary' => $capacitySummary,
+            'opticalHealth' => $opticalHealth,
+            'splitterOdpsCount' => $splitterOdpsCount,
+            'priorityOdps' => $priorityOdps,
+            'areaDistribution' => $areaDistribution,
             'installationTrend' => $installationTrend,
             'userSummary' => $userSummary,
             'recentActivities' => $recentActivities,
@@ -345,6 +426,16 @@ class Dashboard extends Component
                 'inactive' => 0,
                 'unconfigured' => 0,
             ],
+            'opticalHealth' => [
+                'optimal' => 0,
+                'warning' => 0,
+                'critical' => 0,
+                'unmeasured' => 0,
+                'measured_total' => 0,
+            ],
+            'splitterOdpsCount' => 0,
+            'priorityOdps' => new Collection,
+            'areaDistribution' => [],
             'installationTrend' => [
                 'hasData' => false,
                 'labels' => [],

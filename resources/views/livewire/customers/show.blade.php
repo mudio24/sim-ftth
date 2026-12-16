@@ -76,8 +76,21 @@
                     <dd class="mt-2 flex flex-wrap items-center gap-3 text-xs">
                         <span class="font-mono text-slate-500">{{ $customer->latitude }}, {{ $customer->longitude }}</span>
                         <a href="https://www.google.com/maps?q={{ $customer->latitude }},{{ $customer->longitude }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-sky-700 hover:text-sky-900">
-                            Buka lokasi pelanggan &nearr;
+                            Buka di Google Maps &nearr;
                         </a>
+                        <a href="{{ route('odps.map', ['search' => $customer->name]) }}" class="font-semibold text-slate-600 hover:text-slate-900">
+                            Lihat di Peta Jaringan &rarr;
+                        </a>
+                    </dd>
+                    <dd class="mt-3">
+                        <div
+                            data-odp-detail-map
+                            data-lat="{{ $customer->latitude }}"
+                            data-lng="{{ $customer->longitude }}"
+                            data-code="Pelanggan"
+                            data-name="{{ $customer->name }}"
+                            class="h-52 w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100"
+                        ></div>
                     </dd>
                 @endif
             </div>
@@ -87,7 +100,7 @@
                     Tipe ONU: <span class="font-semibold text-slate-800">{{ $customer->onu_type ?: '—' }}</span> &middot;
                     SN ONU: <span class="font-mono font-semibold text-slate-800">{{ $customer->onu_serial_number ?: '—' }}</span> &middot;
                     MAC: <span class="font-mono font-semibold text-slate-800">{{ $customer->mac_address ?: '—' }}</span> &middot;
-                    RX ONU: <span class="font-mono font-semibold text-slate-900">{{ $customer->rx_power_dbm !== null ? $customer->rx_power_dbm.' dBm' : '—' }}</span>
+                    RX ONU: <x-optical-badge :value="$customer->rx_power_dbm" label="RX ONU" />
                 </dd>
                 <dd class="mt-1.5 text-sm text-slate-700">{{ $customer->notes ?: 'Tidak ada catatan.' }}</dd>
             </div>

@@ -95,27 +95,27 @@
                 <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Splitter Tambahan &amp; Redaman Optik</dt>
                 <dd class="mt-2 flex flex-wrap items-center gap-2 text-sm">
                     @if ($odp->has_additional_splitter)
-                        <span class="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 ring-inset">
+                        <span class="noc-box-amber inline-flex items-center rounded-full px-3 py-0.5 font-mono text-xs font-bold">
                             Memakai Splitter Tambahan {{ $odp->additional_splitter_ratio ? '('.$odp->additional_splitter_ratio.')' : '' }}
                         </span>
                     @else
-                        <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                        <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-400">
                             Tanpa splitter tambahan
                         </span>
                     @endif
                     @if ($odp->pon?->sfp_type || $odp->pon?->sfp_tx_power_dbm !== null)
-                        <span class="text-xs text-slate-600">
+                        <span class="text-xs text-slate-600 dark:text-slate-300">
                             SFP PON: <strong>{{ $odp->pon->sfp_type ?: '—' }}</strong>
                             ({{ $odp->pon->sfp_tx_power_dbm !== null ? $odp->pon->sfp_tx_power_dbm.' dBm' : 'TX belum diisi' }})
                         </span>
                     @endif
                 </dd>
                 @if ($odp->additional_splitter_notes)
-                    <dd class="mt-1 text-xs text-amber-900">{{ $odp->additional_splitter_notes }}</dd>
+                    <dd class="mt-1.5 text-xs text-amber-800 dark:text-amber-300">{{ $odp->additional_splitter_notes }}</dd>
                 @endif
-                <dd class="mt-2 flex flex-wrap gap-4 font-mono text-xs text-slate-700">
-                    <span>IN ODP: <strong>{{ $odp->in_power_dbm !== null ? $odp->in_power_dbm.' dBm' : '—' }}</strong></span>
-                    <span>OUT ODP: <strong>{{ $odp->out_power_dbm !== null ? $odp->out_power_dbm.' dBm' : '—' }}</strong></span>
+                <dd class="mt-2.5 flex flex-wrap items-center gap-3 text-xs text-slate-700 dark:text-slate-300">
+                    <span class="inline-flex items-center gap-1.5 font-semibold">IN ODP: <x-optical-badge :value="$odp->in_power_dbm" label="IN ODP" /></span>
+                    <span class="inline-flex items-center gap-1.5 font-semibold">OUT ODP: <x-optical-badge :value="$odp->out_power_dbm" label="OUT ODP" /></span>
                 </dd>
             </div>
             <div class="bg-white p-5 sm:col-span-2">

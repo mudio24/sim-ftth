@@ -1,6 +1,8 @@
 @import 'tailwindcss';
 @import 'leaflet/dist/leaflet.css';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source "../**/*.blade.php";
@@ -9,8 +11,381 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 [x-cloak] {
     display: none !important;
+}
+
+@layer components {
+    /* Primary NOC Gradient Box — Blue to Cyan */
+    .noc-box-blue {
+        @apply bg-gradient-to-br from-blue-600 via-sky-600 to-cyan-500 text-white shadow-lg shadow-blue-900/25 dark:from-blue-600 dark:via-sky-500 dark:to-cyan-500 dark:shadow-cyan-950/50;
+    }
+
+    /* Alert / Capacity NOC Gradient Box — Orange to Yellow */
+    .noc-box-amber {
+        @apply bg-gradient-to-br from-orange-500 via-amber-500 to-yellow-400 text-slate-950 shadow-lg shadow-orange-900/20 dark:from-orange-500 dark:via-amber-400 dark:to-yellow-300 dark:shadow-orange-950/50;
+    }
+
+    /* High-contrast Orange-Amber Gradient for white-text badges / CTAs */
+    .noc-box-orange {
+        @apply bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 text-white shadow-md shadow-orange-900/25;
+    }
+
+    /* Elevated surface card matching NOC IPAM dark navy surface & clean minimalist light */
+    .noc-card {
+        @apply rounded-2xl border border-slate-200/90 bg-white shadow-xs transition-colors dark:border-[#1e2d45] dark:bg-[#0f1729]/95 dark:shadow-none;
+    }
+
+    /* Smooth ambient canvas — minimalist light & deep dark-blue gradient (no grid) */
+    .noc-grid-canvas {
+        background-image:
+            radial-gradient(circle at 12% 0%, rgba(14, 165, 233, 0.08), transparent 36%),
+            radial-gradient(circle at 88% 8%, rgba(249, 115, 22, 0.07), transparent 32%);
+    }
+
+    html.dark .noc-grid-canvas {
+        background-color: #061024;
+        background-image:
+            radial-gradient(circle at 14% 0%, rgba(14, 165, 233, 0.16), transparent 42%),
+            radial-gradient(circle at 86% 6%, rgba(249, 115, 22, 0.1), transparent 38%),
+            linear-gradient(150deg, #050b18 0%, #07142d 50%, #0a1d40 100%);
+        background-attachment: fixed;
+    }
+
+    /* Top accent bars for clean minimalist cards */
+    .noc-stripe-blue {
+        @apply bg-gradient-to-r from-blue-600 via-sky-500 to-cyan-400;
+    }
+
+    .noc-stripe-amber {
+        @apply bg-gradient-to-r from-orange-500 via-amber-400 to-yellow-300;
+    }
+
+    .noc-stripe-mixed {
+        @apply bg-gradient-to-r from-blue-600 via-cyan-400 to-amber-400;
+    }
+
+    /* Animated pulse ring for critical ODP markers on Leaflet */
+    .ftth-pulse-ring {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+    }
+
+    .ftth-pulse-ring::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 9999px;
+        background: var(--pulse-color, rgba(249, 115, 22, 0.55));
+        animation: ftth-marker-pulse 1.9s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+
+    .ftth-pulse-dot {
+        position: relative;
+        width: 13px;
+        height: 13px;
+        border-radius: 9999px;
+        border: 2px solid #ffffff;
+        background: var(--dot-color, #ea580c);
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.55);
+    }
+
+    @keyframes ftth-marker-pulse {
+        0% {
+            transform: scale(0.75);
+            opacity: 0.9;
+        }
+        100% {
+            transform: scale(1.85);
+            opacity: 0;
+        }
+    }
+}
+
+/*
+ * Unlayered dark-mode harmonization (NOC IPAM palette) for legacy CRUD views
+ * whose markup does not yet include explicit dark:* utilities.
+ * In Tailwind v4, unlayered styles override @layer utilities, so :not(...) guards
+ * ensure explicit dark:* classes and Blue/Orange gradient boxes always stay intact.
+ */
+html.dark {
+    color-scheme: dark;
+}
+
+html.dark ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+html.dark ::-webkit-scrollbar-track {
+    background: #071022;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+    background: #23334e;
+    border-radius: 9999px;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+    background: #334a6e;
+}
+
+/* Surfaces & cards */
+html.dark main .bg-white:not([class*='dark:bg-']):not([class*='noc-box']):not([class*='bg-gradient']),
+html.dark main .bg-white\/95:not([class*='dark:bg-']),
+html.dark main .bg-white\/90:not([class*='dark:bg-']) {
+    background-color: #0f1729;
+}
+
+html.dark main thead.bg-slate-50:not([class*='dark:bg-']),
+html.dark main .bg-slate-50:not([class*='dark:bg-']):not([class*='noc-box']):not([class*='bg-gradient']),
+html.dark main .bg-slate-50\/70:not([class*='dark:bg-']),
+html.dark main .bg-slate-50\/60:not([class*='dark:bg-']),
+html.dark main .bg-slate-50\/80:not([class*='dark:bg-']) {
+    background-color: #0a1020;
+}
+
+html.dark main .bg-slate-100:not([class*='dark:bg-']):not([class*='noc-box']):not([class*='bg-gradient']),
+html.dark main .bg-slate-100\/80:not([class*='dark:bg-']) {
+    background-color: #132038;
+}
+
+html.dark main .bg-slate-200:not([class*='dark:bg-']):not([class*='noc-box']):not([class*='bg-gradient']) {
+    background-color: #1a2942;
+}
+
+/* Hover states on rows & buttons */
+html.dark main .hover\:bg-slate-50:hover:not([class*='dark:hover:bg-']),
+html.dark main .hover\:bg-slate-50\/70:hover:not([class*='dark:hover:bg-']),
+html.dark main .hover\:bg-slate-100:hover:not([class*='dark:hover:bg-']) {
+    background-color: rgba(14, 165, 233, 0.08);
+}
+
+html.dark main .hover\:bg-sky-50:hover:not([class*='dark:hover:bg-']) {
+    background-color: rgba(14, 165, 233, 0.14);
+}
+
+html.dark main .hover\:bg-rose-50:hover:not([class*='dark:hover:bg-']) {
+    background-color: rgba(244, 63, 94, 0.16);
+}
+
+/* Borders & dividers */
+html.dark main .border-slate-200:not([class*='dark:border-']),
+html.dark main .border-slate-200\/80:not([class*='dark:border-']),
+html.dark main .border-slate-200\/90:not([class*='dark:border-']) {
+    border-color: #1e2d45;
+}
+
+html.dark main .border-slate-300:not([class*='dark:border-']) {
+    border-color: #283b59;
+}
+
+html.dark main .border-slate-100:not([class*='dark:border-']) {
+    border-color: #172338;
+}
+
+html.dark main .divide-slate-200:not([class*='dark:divide-']) > :not(:first-child),
+html.dark main .divide-slate-200\/70:not([class*='dark:divide-']) > :not(:first-child),
+html.dark main .divide-slate-100:not([class*='dark:divide-']) > :not(:first-child) {
+    border-color: #18253a;
+}
+
+/* Typography */
+html.dark main .text-slate-950:not([class*='dark:text-']):not([class*='noc-box']),
+html.dark main .text-slate-900:not([class*='dark:text-']):not([class*='noc-box']) {
+    color: #f1f5f9;
+}
+
+html.dark main .text-slate-800:not([class*='dark:text-']):not([class*='noc-box']) {
+    color: #e2e8f0;
+}
+
+html.dark main .text-slate-700:not([class*='dark:text-']):not([class*='noc-box']) {
+    color: #cbd5e1;
+}
+
+html.dark main .text-slate-600:not([class*='dark:text-']):not([class*='noc-box']),
+html.dark main .text-slate-500:not([class*='dark:text-']):not([class*='noc-box']) {
+    color: #94a3b8;
+}
+
+html.dark main .text-slate-400:not([class*='dark:text-']):not([class*='noc-box']) {
+    color: #64748b;
+}
+
+/* Accent & status badges (translucent dark style like NOC IPAM) */
+html.dark main .bg-sky-50:not([class*='dark:bg-']),
+html.dark main .bg-sky-50\/60:not([class*='dark:bg-']),
+html.dark main .bg-sky-50\/70:not([class*='dark:bg-']),
+html.dark main .bg-sky-50\/40:not([class*='dark:bg-']) {
+    background-color: rgba(14, 165, 233, 0.14);
+}
+
+html.dark main .text-sky-700:not([class*='dark:text-']) {
+    color: #38bdf8;
+}
+
+html.dark main .text-sky-800:not([class*='dark:text-']),
+html.dark main .text-sky-900:not([class*='dark:text-']) {
+    color: #7dd3fc;
+}
+
+html.dark main .border-sky-200:not([class*='dark:border-']),
+html.dark main .border-sky-300:not([class*='dark:border-']) {
+    border-color: rgba(56, 189, 248, 0.32);
+}
+
+html.dark main .bg-emerald-50:not([class*='dark:bg-']),
+html.dark main .bg-emerald-50\/60:not([class*='dark:bg-']),
+html.dark main .bg-emerald-50\/70:not([class*='dark:bg-']) {
+    background-color: rgba(16, 185, 129, 0.14);
+}
+
+html.dark main .text-emerald-700:not([class*='dark:text-']),
+html.dark main .text-emerald-800:not([class*='dark:text-']),
+html.dark main .text-emerald-900:not([class*='dark:text-']),
+html.dark main .text-emerald-950:not([class*='dark:text-']) {
+    color: #6ee7b7;
+}
+
+html.dark main .border-emerald-200:not([class*='dark:border-']),
+html.dark main .border-emerald-300:not([class*='dark:border-']) {
+    border-color: rgba(52, 211, 153, 0.32);
+}
+
+html.dark main .bg-amber-50:not([class*='dark:bg-']),
+html.dark main .bg-amber-50\/60:not([class*='dark:bg-']),
+html.dark main .bg-amber-50\/70:not([class*='dark:bg-']) {
+    background-color: rgba(245, 158, 11, 0.16);
+}
+
+html.dark main .text-amber-700:not([class*='dark:text-']),
+html.dark main .text-amber-800:not([class*='dark:text-']),
+html.dark main .text-amber-900:not([class*='dark:text-']),
+html.dark main .text-amber-950:not([class*='dark:text-']) {
+    color: #fcd34d;
+}
+
+html.dark main .border-amber-200:not([class*='dark:border-']),
+html.dark main .border-amber-300:not([class*='dark:border-']) {
+    border-color: rgba(251, 191, 36, 0.36);
+}
+
+html.dark main .bg-rose-50:not([class*='dark:bg-']),
+html.dark main .bg-rose-50\/60:not([class*='dark:bg-']),
+html.dark main .bg-rose-50\/70:not([class*='dark:bg-']) {
+    background-color: rgba(244, 63, 94, 0.15);
+}
+
+html.dark main .text-rose-700:not([class*='dark:text-']),
+html.dark main .text-rose-800:not([class*='dark:text-']),
+html.dark main .text-rose-900:not([class*='dark:text-']),
+html.dark main .text-rose-950:not([class*='dark:text-']) {
+    color: #fda4af;
+}
+
+html.dark main .border-rose-200:not([class*='dark:border-']),
+html.dark main .border-rose-300:not([class*='dark:border-']) {
+    border-color: rgba(251, 113, 133, 0.36);
+}
+
+/* Form controls (inputs, selects, textareas) matching NOC IPAM dark inputs */
+html.dark main input:not([type='checkbox']):not([type='radio']):not([class*='dark:bg-']),
+html.dark main select:not([class*='dark:bg-']),
+html.dark main textarea:not([class*='dark:bg-']) {
+    background-color: #080f1e;
+    color: #e2e8f0;
+    border-color: #24344d;
+}
+
+html.dark main select option {
+    background-color: #0b1326;
+    color: #e2e8f0;
+}
+
+html.dark main input::placeholder,
+html.dark main textarea::placeholder {
+    color: #64748b;
+}
+
+html.dark main input:not([type='checkbox']):not([type='radio']):focus,
+html.dark main select:focus,
+html.dark main textarea:focus {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+}
+
+/* Action buttons & table dropdown popovers inside main */
+html.dark main button.bg-white:not([class*='dark:bg-']):not([class*='noc-box']),
+html.dark main a.bg-white:not([class*='dark:bg-']):not([class*='noc-box']) {
+    background-color: #111c32;
+    border-color: #263956;
+    color: #e2e8f0;
+}
+
+html.dark main button.bg-white:hover:not([class*='dark:hover:bg-']):not([class*='noc-box']),
+html.dark main a.bg-white:hover:not([class*='dark:hover:bg-']):not([class*='noc-box']) {
+    background-color: #182744;
+    border-color: #38bdf8;
+    color: #ffffff;
+}
+
+/* Pagination links (Laravel Tailwind pagination) */
+html.dark main nav[aria-label='Pagination Navigation'] span.bg-white,
+html.dark main nav[aria-label='Pagination Navigation'] a.bg-white {
+    background-color: #0f1729;
+    border-color: #1e2d45;
+    color: #cbd5e1;
+}
+
+html.dark main nav[aria-label='Pagination Navigation'] a.bg-white:hover {
+    background-color: #172642;
+    color: #38bdf8;
+}
+
+/* Ensure solid gradient boxes always keep high-contrast text */
+html.dark .noc-box-amber,
+html.dark .noc-box-amber * {
+    color: #020617;
+}
+
+html.dark .noc-box-blue,
+html.dark .noc-box-orange {
+    color: #ffffff;
+}
+
+/* Dark Leaflet Popup & Controls styling */
+html.dark .leaflet-popup-content-wrapper,
+html.dark .leaflet-popup-tip {
+    background: #0f1729;
+    color: #e2e8f0;
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.72);
+}
+
+html.dark .leaflet-control-zoom a {
+    background-color: #0f1729;
+    color: #e2e8f0;
+    border-color: #24344d;
+}
+
+html.dark .leaflet-control-zoom a:hover {
+    background-color: #182744;
+    color: #38bdf8;
+}
+
+html.dark .leaflet-control-attribution {
+    background: rgba(10, 16, 32, 0.86);
+    color: #94a3b8;
+}
+
+html.dark .leaflet-control-attribution a {
+    color: #38bdf8;
 }

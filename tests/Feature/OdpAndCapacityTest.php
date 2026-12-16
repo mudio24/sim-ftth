@@ -444,6 +444,92 @@ class OdpAndCapacityTest extends TestCase
             ->assertSee($withoutGps->name);
     }
 
+    public function test_network_map_displays_both_odps_and_customers_with_layer_and_status_filters(): void
+    {
+        $technician = $this->createUser('teknisi');
+        $pon = Pon::factory()->create();
+        $area = $pon->olt->area;
+
+        $odp = Odp::factory()->for($pon)->create([
+            'area_id' => $area->id,
+            'name' => 'ODP Peta Gabungan',
+            'code' => 'ODP-NET-01',
+            'latitude' => '-6.2200000',
+            'longitude' => '107.8200000',
+        ]);
+        $port = OdpPort::factory()->for($odp)->create([
+            'port_number' => 1,
+            'status' => OdpPortStatus::Occupied,
+        ]);
+
+        $activeCustomerWithGps = Customer::factory()->for($area)->for($port, 'odpPort')->create([
+            'name' => 'Pelanggan Aktif GPS',
+            'status' => CustomerStatus::Active,
+            'latitude' => '-6.2210000',
+            'longitude' => '107.8210000',
+            'rx_power_dbm' => '-19.40',
+        ]);
+        $pendingCustomerWithGps = Customer::factory()->for($area)->create([
+            'odp_port_id' => null,
+            'name' => 'Pelanggan Pending GPS',
+            'status' => CustomerStatus::Pending,
+            'latitude' => '-6.2220000',
+            'longitude' => '107.8220000',
+        ]);
+        Customer::factory()->for($area)->create([
+            'odp_port_id' => null,
+            'name' => 'Pelanggan Tanpa GPS',
+            'status' => CustomerStatus::Pending,
+            'latitude' => null,
+            'longitude' => null,
+        ]);
+
+        // Default layer "all": shows both ODP and 2 GPS customers (excluding non-GPS customer)
+        Livewire::actingAs($technician)
+            ->test(OdpMap::class)
+            ->assertOk()
+            ->assertViewHas('markers', fn (array $m): bool => count($m) === 1 && $m[0]['code'] === 'ODP-NET-01')
+            ->assertViewHas('customerMarkers', function (array $cm) use ($activeCustomerWithGps): bool {
+                $names = array_column($cm, 'name');
+                $activeRow = collect($cm)->firstWhere('id', $activeCustomerWithGps->id);
+
+                return count($cm) === 2
+                    && in_array('Pelanggan Aktif GPS', $names, true)
+                    && in_array('Pelanggan Pending GPS', $names, true)
+                    && $activeRow !== null
+                    && $activeRow['odp_code'] === 'ODP-NET-01'
+                    && $activeRow['port_number'] === 1
+                    && $activeRow['odp_lat'] === -6.22;
+            })
+            ->assertViewHas('customersWithoutCoordinatesCount', 1)
+            // Switch to customers-only layer + filter status = active
+            ->set('layerFilter', 'customers')
+            ->set('customerStatusFilter', 'active')
+            ->assertViewHas('markers', fn (array $m): bool => count($m) === 0)
+            ->assertViewHas('customerMarkers', fn (array $cm): bool => count($cm) === 1 && $cm[0]['name'] === 'Pelanggan Aktif GPS')
+            // Switch to odps-only layer
+            ->set('layerFilter', 'odps')
+            ->assertViewHas('markers', fn (array $m): bool => count($m) === 1)
+            ->assertViewHas('customerMarkers', fn (array $cm): bool => count($cm) === 0);
+
+        // Customer detail page renders Leaflet map container when GPS coordinates exist
+        $this->actingAs($technician)
+            ->get(route('customers.show', $activeCustomerWithGps))
+            ->assertOk()
+            ->assertSee('data-odp-detail-map', false);
+
+        // Quick NOC filters: onlyWithSplitter and onlyCriticalRx
+        $odp->update(['has_additional_splitter' => true, 'additional_splitter_ratio' => '1:8']);
+        $pendingCustomerWithGps->update(['rx_power_dbm' => '-28.50']);
+
+        Livewire::actingAs($technician)
+            ->test(OdpMap::class)
+            ->set('onlyWithSplitter', true)
+            ->set('onlyCriticalRx', true)
+            ->assertViewHas('markers', fn (array $m): bool => count($m) === 1 && $m[0]['has_splitter'] === true)
+            ->assertViewHas('customerMarkers', fn (array $cm): bool => count($cm) === 1 && $cm[0]['name'] === 'Pelanggan Pending GPS');
+    }
+
     private function createUser(string $role): User
     {
         $user = User::factory()->create([

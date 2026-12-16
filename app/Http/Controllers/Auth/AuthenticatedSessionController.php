@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,18 +26,20 @@ class AuthenticatedSessionController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $rawIdentifier = (string) ($request->input('email') ?? $request->input('login') ?? '');
+        $request->merge(['email' => trim($rawIdentifier)]);
+
         $validated = $request->validate([
-            'email' => ['required', 'email', 'max:255'],
+            'email' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
             'remember' => ['sometimes', 'boolean'],
         ], [
-            'email.required' => 'Email wajib diisi.',
-            'email.email' => 'Format email tidak valid.',
+            'email.required' => 'Email, username, atau nomor telepon wajib diisi.',
             'password.required' => 'Kata sandi wajib diisi.',
         ]);
 
-        $email = Str::lower($validated['email']);
-        $key = $this->throttleKey($email, $request->ip());
+        $identifier = Str::lower(trim($validated['email']));
+        $key = $this->throttleKey($identifier, $request->ip());
 
         if (RateLimiter::tooManyAttempts($key, self::MAX_LOGIN_ATTEMPTS)) {
             throw ValidationException::withMessages([
@@ -44,15 +47,17 @@ class AuthenticatedSessionController extends Controller
             ]);
         }
 
-        if (! Auth::attempt([
-            'email' => $email,
+        $candidate = User::findForLogin($validated['email']);
+
+        if (! $candidate || ! Auth::attempt([
+            'id' => $candidate->id,
             'password' => $validated['password'],
             'is_active' => true,
         ], $request->boolean('remember'))) {
             RateLimiter::hit($key, self::LOGIN_DECAY_SECONDS);
 
             throw ValidationException::withMessages([
-                'email' => 'Email atau kata sandi tidak cocok.',
+                'email' => 'Email, username, nomor telepon, atau kata sandi tidak cocok.',
             ]);
         }
 
@@ -92,8 +97,8 @@ class AuthenticatedSessionController extends Controller
         return redirect()->route('login');
     }
 
-    private function throttleKey(string $email, string $ip): string
+    private function throttleKey(string $identifier, ?string $ip): string
     {
-        return 'login:'.hash('sha256', Str::lower($email).'|'.$ip);
+        return 'login:'.hash('sha256', Str::lower($identifier).'|'.(string) $ip);
     }
 }

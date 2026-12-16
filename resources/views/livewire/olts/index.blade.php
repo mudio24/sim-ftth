@@ -10,7 +10,7 @@
     >
         @if ($canManage)
             <x-slot:actions>
-                <a href="{{ route('olts.create') }}" class="inline-flex min-h-10 items-center justify-center rounded-xl bg-sky-700 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-sky-800">
+                <a href="{{ route('olts.create') }}" class="noc-box-blue inline-flex min-h-10 items-center justify-center rounded-xl px-4 py-2 text-sm font-bold transition hover:brightness-110">
                     + Tambah OLT
                 </a>
             </x-slot:actions>
@@ -23,91 +23,96 @@
         </div>
     @endif
 
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-        {{-- Search & Filters --}}
-        <div class="flex flex-col gap-3 border-b border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between">
-            <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                <div class="w-full sm:max-w-xs">
-                    <label for="olt-search" class="sr-only">Cari OLT</label>
-                    <input
-                        id="olt-search"
-                        type="search"
-                        wire:model.live.debounce.300ms="search"
-                        placeholder="Cari nama, kode, wilayah, alamat..."
-                        class="block min-h-10 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100"
-                    >
+    <x-window-panel
+        title="Manajemen OLT"
+        code="olts.tbl"
+        :paginator="$olts"
+        unit="OLT"
+    >
+        <x-slot:toolbar>
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                    <div class="w-full sm:max-w-xs">
+                        <label for="olt-search" class="sr-only">Cari OLT</label>
+                        <input
+                            id="olt-search"
+                            type="search"
+                            wire:model.live.debounce.300ms="search"
+                            placeholder="Cari nama, kode, wilayah, alamat..."
+                            class="block min-h-10 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-sky-600 focus:outline-none"
+                        >
+                    </div>
+                    <div class="w-full sm:w-52">
+                        <label for="olt-area-filter" class="sr-only">Filter wilayah</label>
+                        <select
+                            id="olt-area-filter"
+                            wire:model.live="areaId"
+                            class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+                        >
+                            <option value="">Semua wilayah</option>
+                            @foreach ($areas as $area)
+                                <option value="{{ $area->id }}">{{ $area->name }} ({{ $area->code }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="w-full sm:w-44">
+                        <label for="olt-status-filter" class="sr-only">Filter status</label>
+                        <select
+                            id="olt-status-filter"
+                            wire:model.live="status"
+                            class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+                        >
+                            <option value="all">Semua status</option>
+                            <option value="active">Aktif</option>
+                            <option value="inactive">Nonaktif</option>
+                        </select>
+                    </div>
                 </div>
-                <div class="w-full sm:w-52">
-                    <label for="olt-area-filter" class="sr-only">Filter wilayah</label>
-                    <select
-                        id="olt-area-filter"
-                        wire:model.live="areaId"
-                        class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100"
-                    >
-                        <option value="">Semua wilayah</option>
-                        @foreach ($areas as $area)
-                            <option value="{{ $area->id }}">{{ $area->name }} ({{ $area->code }})</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="w-full sm:w-44">
-                    <label for="olt-status-filter" class="sr-only">Filter status</label>
-                    <select
-                        id="olt-status-filter"
-                        wire:model.live="status"
-                        class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100"
-                    >
-                        <option value="all">Semua status</option>
-                        <option value="active">Aktif</option>
-                        <option value="inactive">Nonaktif</option>
-                    </select>
-                </div>
+                <div wire:loading.delay class="text-xs font-medium text-sky-700">Memuat data...</div>
             </div>
-            <div wire:loading.delay class="text-xs font-medium text-sky-700">Memuat data...</div>
-        </div>
+        </x-slot:toolbar>
 
-        {{-- Desktop Table --}}
-        <div class="hidden overflow-x-auto md:block">
+        <x-slot:table>
             <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                    <tr>
-                        <th class="px-5 py-3 font-semibold">OLT</th>
-                        <th class="px-5 py-3 font-semibold">Wilayah</th>
-                        <th class="px-5 py-3 font-semibold">Perangkat / IP</th>
-                        <th class="px-5 py-3 font-semibold">Jumlah PON</th>
-                        <th class="px-5 py-3 font-semibold">Status</th>
-                        <th class="px-5 py-3 text-right font-semibold">Aksi</th>
+                <thead class="sticky top-0 z-10 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 shadow-[0_1px_0_0_rgba(148,163,184,0.2)]">
+                    <tr class="divide-x divide-slate-200/70">
+                        <th class="px-4 py-3 font-semibold">OLT</th>
+                        <th class="px-4 py-3 font-semibold">Wilayah</th>
+                        <th class="px-4 py-3 font-semibold">Perangkat / IP</th>
+                        <th class="px-4 py-3 font-semibold">Jumlah PON</th>
+                        <th class="px-4 py-3 font-semibold">Status</th>
+                        <th class="px-4 py-3 text-right font-semibold">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($olts as $olt)
-                        <tr wire:key="olt-row-{{ $olt->id }}" class="hover:bg-slate-50/70">
-                            <td class="px-5 py-4">
+                        <tr wire:key="olt-row-{{ $olt->id }}" class="divide-x divide-slate-100 hover:bg-slate-50/70">
+                            <td class="px-4 py-3.5">
                                 <a href="{{ route('olts.show', $olt) }}" class="font-semibold text-slate-900 hover:text-sky-700">{{ $olt->name }}</a>
                                 <p class="mt-0.5 font-mono text-xs text-slate-500">{{ $olt->code }}</p>
                             </td>
-                            <td class="whitespace-nowrap px-5 py-4 text-slate-700">
+                            <td class="whitespace-nowrap px-4 py-3.5 text-slate-700">
                                 @if ($olt->area)
                                     <a href="{{ route('areas.show', $olt->area) }}" class="font-medium hover:text-sky-700">{{ $olt->area->name }}</a>
                                 @else
                                     —
                                 @endif
                             </td>
-                            <td class="px-5 py-4 text-xs text-slate-600">
+                            <td class="px-4 py-3.5 text-xs text-slate-600">
                                 <p class="font-medium text-slate-800">{{ trim(($olt->brand ?? '').' '.($olt->model ?? '')) ?: '—' }}</p>
                                 @if ($olt->ip_address)
                                     <p class="mt-0.5 font-mono text-slate-500">{{ $olt->ip_address }}</p>
                                 @endif
                             </td>
-                            <td class="whitespace-nowrap px-5 py-4 font-semibold text-slate-900">{{ $olt->pons_count }} PON</td>
-                            <td class="whitespace-nowrap px-5 py-4"><x-status-badge :active="$olt->is_active" /></td>
-                            <td class="whitespace-nowrap px-5 py-4 text-right">
+                            <td class="whitespace-nowrap px-4 py-3.5 font-mono font-semibold text-slate-900">{{ $olt->pons_count }} PON</td>
+                            <td class="whitespace-nowrap px-4 py-3.5"><x-status-badge :active="$olt->is_active" /></td>
+                            <td class="whitespace-nowrap px-4 py-3.5 text-right">
                                 <div x-data="{ open: false }" class="relative inline-block text-left">
                                     <button
                                         type="button"
                                         @click="open = !open"
                                         @click.outside="open = false"
-                                        class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                                        class="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                                     >
                                         Aksi
                                         <span aria-hidden="true">&#9662;</span>
@@ -152,48 +157,48 @@
                     @endforelse
                 </tbody>
             </table>
-        </div>
+        </x-slot:table>
 
-        {{-- Mobile Card List --}}
-        <div class="divide-y divide-slate-100 md:hidden">
-            @forelse ($olts as $olt)
-                <article wire:key="olt-card-{{ $olt->id }}" class="space-y-3 p-4">
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <a href="{{ route('olts.show', $olt) }}" class="block truncate text-sm font-bold text-slate-900 hover:text-sky-700">{{ $olt->name }}</a>
-                            <p class="mt-0.5 font-mono text-xs text-slate-500">{{ $olt->code }}</p>
+        <x-slot:grid>
+            <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+                @forelse ($olts as $olt)
+                    <article wire:key="olt-card-{{ $olt->id }}" class="overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 transition hover:border-sky-400">
+                        <div class="noc-stripe-blue h-1 w-full"></div>
+                        <div class="space-y-3 p-4">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <a href="{{ route('olts.show', $olt) }}" class="block truncate text-sm font-bold text-slate-900 hover:text-sky-700">{{ $olt->name }}</a>
+                                    <p class="mt-0.5 font-mono text-xs text-slate-500">{{ $olt->code }}</p>
+                                </div>
+                                <x-status-badge :active="$olt->is_active" />
+                            </div>
+                            <div class="text-xs text-slate-600">
+                                <p>Wilayah: <span class="font-semibold text-slate-800">{{ $olt->area?->name ?? '—' }}</span></p>
+                                <p class="mt-0.5 font-mono">{{ $olt->pons_count }} PON @if ($olt->ip_address) &middot; IP {{ $olt->ip_address }} @endif</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <a href="{{ route('olts.show', $olt) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Detail</a>
+                                @if ($canManage)
+                                    <a href="{{ route('olts.edit', $olt) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Edit</a>
+                                    <button type="button" wire:click="toggleStatus({{ $olt->id }})" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">
+                                        {{ $olt->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                    </button>
+                                    <button type="button" wire:click="confirmDelete({{ $olt->id }})" class="inline-flex min-h-8 items-center rounded-lg border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
+                                        Hapus
+                                    </button>
+                                @endif
+                            </div>
                         </div>
-                        <x-status-badge :active="$olt->is_active" />
+                    </article>
+                @empty
+                    <div class="col-span-full px-4 py-10 text-center">
+                        <p class="text-sm font-semibold text-slate-700">Belum ada data OLT</p>
+                        <p class="mt-1 text-xs text-slate-500">Data perangkat OLT akan tampil di sini.</p>
                     </div>
-                    <div class="text-xs text-slate-600">
-                        <p>Wilayah: <span class="font-semibold text-slate-800">{{ $olt->area?->name ?? '—' }}</span></p>
-                        <p class="mt-0.5">{{ $olt->pons_count }} PON @if ($olt->ip_address) &middot; IP {{ $olt->ip_address }} @endif</p>
-                    </div>
-                    <div class="flex flex-wrap gap-2 pt-1">
-                        <a href="{{ route('olts.show', $olt) }}" class="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">Detail</a>
-                        @if ($canManage)
-                            <a href="{{ route('olts.edit', $olt) }}" class="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">Edit</a>
-                            <button type="button" wire:click="toggleStatus({{ $olt->id }})" class="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">
-                                {{ $olt->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                            </button>
-                            <button type="button" wire:click="confirmDelete({{ $olt->id }})" class="inline-flex min-h-9 items-center rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700">
-                                Hapus
-                            </button>
-                        @endif
-                    </div>
-                </article>
-            @empty
-                <div class="px-4 py-10 text-center">
-                    <p class="text-sm font-semibold text-slate-700">Belum ada data OLT</p>
-                    <p class="mt-1 text-xs text-slate-500">Data perangkat OLT akan tampil di sini.</p>
-                </div>
-            @endforelse
-        </div>
-
-        @if ($olts->hasPages())
-            <div class="border-t border-slate-200 px-5 py-4">{{ $olts->links() }}</div>
-        @endif
-    </div>
+                @endforelse
+            </div>
+        </x-slot:grid>
+    </x-window-panel>
 
     <x-confirm-modal
         :open="$confirmingDeleteId !== null"

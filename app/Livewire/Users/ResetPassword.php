@@ -34,7 +34,6 @@ class ResetPassword extends Component
 
         $password = $this->password;
         $passwordConfirmation = $this->passwordConfirmation;
-        $this->reset(['password', 'passwordConfirmation']);
 
         $validated = Validator::make([
             'password' => $password,
@@ -42,13 +41,17 @@ class ResetPassword extends Component
         ], [
             'password' => [
                 'required',
+                'string',
                 'confirmed',
-                Password::min(6)->letters()->mixedCase()->numbers(),
+                Password::min(6),
             ],
         ], [
+            'password.required' => 'Kata sandi baru wajib diisi.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'password.min' => 'Kata sandi minimal 6 karakter.',
         ])->validate();
+
+        $this->reset(['password', 'passwordConfirmation']);
 
         $target = DB::transaction(function () use ($validated): User {
             $target = User::query()->lockForUpdate()->findOrFail($this->userId);

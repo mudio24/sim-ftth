@@ -21,17 +21,20 @@ class Show extends Component
     public function render()
     {
         Gate::authorize('manage-users');
-        $user = User::query()->with('roles')->findOrFail($this->userId);
+        $user = User::query()->with(['roles.permissions', 'permissions'])->findOrFail($this->userId);
 
-        return view('livewire.users.show', compact('user'))
-            ->layout('components.layouts.app', [
-                'title' => 'Detail Pengguna',
-                'pageTitle' => 'Detail pengguna',
-                'breadcrumbs' => [
-                    ['label' => 'Dashboard', 'url' => route('dashboard')],
-                    ['label' => 'Manajemen pengguna', 'url' => route('users.index')],
-                    ['label' => $user->name],
-                ],
-            ]);
+        return view('livewire.users.show', [
+            'user' => $user,
+            'permissionGroups' => User::permissionGroups(),
+            'effectivePermissions' => $user->getAllPermissions()->pluck('name')->all(),
+        ])->layout('components.layouts.app', [
+            'title' => 'Detail Pengguna',
+            'pageTitle' => 'Detail pengguna',
+            'breadcrumbs' => [
+                ['label' => 'Dashboard', 'url' => route('dashboard')],
+                ['label' => 'Manajemen pengguna', 'url' => route('users.index')],
+                ['label' => $user->name],
+            ],
+        ]);
     }
 }

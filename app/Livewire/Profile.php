@@ -17,6 +17,10 @@ class Profile extends Component
 
     public string $email = '';
 
+    public string $username = '';
+
+    public string $phone = '';
+
     public string $currentPassword = '';
 
     public string $newPassword = '';
@@ -28,24 +32,43 @@ class Profile extends Component
         $user = $this->activeUser();
         $this->name = $user->name;
         $this->email = $user->email;
+        $this->username = (string) ($user->username ?? '');
+        $this->phone = (string) ($user->phone ?? '');
     }
 
     public function saveProfile(): void
     {
         $user = $this->activeUser();
-        $this->email = mb_strtolower(trim($this->email));
+        $email = mb_strtolower(trim($this->email));
+        $username = User::normalizeUsername($this->username);
+        $phone = User::normalizePhone($this->phone);
 
-        $validated = $this->validate([
+        $validated = Validator::make([
+            'name' => $this->name,
+            'email' => $email,
+            'username' => $username,
+            'phone' => $phone,
+        ], [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'username' => ['nullable', 'string', 'min:3', 'max:50', 'regex:/^[a-z0-9._-]+$/', Rule::unique('users', 'username')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'min:6', 'max:25', 'regex:/^[0-9]+$/', Rule::unique('users', 'phone')->ignore($user->id)],
         ], [
             'email.unique' => 'Email sudah digunakan oleh pengguna lain.',
-        ]);
+            'username.min' => 'Username minimal 3 karakter.',
+            'username.regex' => 'Username hanya boleh berisi huruf, angka, titik (.), underscore (_), atau tanda hubung (-).',
+            'username.unique' => 'Username sudah digunakan oleh pengguna lain.',
+            'phone.min' => 'Nomor telepon minimal 6 digit.',
+            'phone.regex' => 'Nomor telepon hanya boleh berisi angka.',
+            'phone.unique' => 'Nomor telepon sudah digunakan oleh pengguna lain.',
+        ])->validate();
 
         DB::transaction(function () use ($user, $validated): void {
             $emailChanged = $user->email !== $validated['email'];
             $user->name = $validated['name'];
             $user->email = $validated['email'];
+            $user->username = $validated['username'];
+            $user->phone = $validated['phone'];
 
             if ($emailChanged) {
                 $user->email_verified_at = null;
@@ -71,16 +94,19 @@ class Profile extends Component
             'password' => $this->newPassword,
             'password_confirmation' => $this->newPasswordConfirmation,
         ];
-        $this->reset(['currentPassword', 'newPassword', 'newPasswordConfirmation']);
 
         $validated = Validator::make($input, [
             'current_password' => ['required', 'current_password:web'],
-            'password' => ['required', 'confirmed', Password::min(6)->letters()->mixedCase()->numbers()],
+            'password' => ['required', 'string', 'confirmed', Password::min(6)],
         ], [
+            'current_password.required' => 'Kata sandi saat ini wajib diisi.',
             'current_password.current_password' => 'Kata sandi saat ini tidak cocok.',
+            'password.required' => 'Kata sandi baru wajib diisi.',
             'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
             'password.min' => 'Kata sandi baru minimal 6 karakter.',
         ])->validate();
+
+        $this->reset(['currentPassword', 'newPassword', 'newPasswordConfirmation']);
 
         DB::transaction(function () use ($user, $validated): void {
             $user->forceFill(['password' => $validated['password']])->save();

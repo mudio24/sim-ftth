@@ -23,12 +23,14 @@ class Index extends Component
         Gate::authorize('manage-users');
 
         $users = User::query()
-            ->with('roles')
+            ->with(['roles', 'permissions'])
             ->when($this->search !== '', function ($query): void {
                 $term = '%'.$this->search.'%';
                 $query->where(function ($query) use ($term): void {
                     $query->where('name', 'like', $term)
-                        ->orWhere('email', 'like', $term);
+                        ->orWhere('email', 'like', $term)
+                        ->orWhere('username', 'like', $term)
+                        ->orWhere('phone', 'like', $term);
                 });
             })
             ->orderBy('name')

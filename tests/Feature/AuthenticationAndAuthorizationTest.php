@@ -279,6 +279,183 @@ class AuthenticationAndAuthorizationTest extends TestCase
         $this->assertTrue(Hash::check('AnotherPass456!', $user->fresh()->password));
     }
 
+    public function test_user_password_accepts_six_character_simple_password_and_returns_indonesian_errors(): void
+    {
+        $admin = $this->createUser('admin');
+
+        // Rejects < 6 characters with Indonesian message (never raw validation.* key)
+        Livewire::actingAs($admin)
+            ->test(UserForm::class)
+            ->set('name', 'Teknisi Baru')
+            ->set('email', 'teknisi-pendek@example.test')
+            ->set('role', 'teknisi')
+            ->set('password', '12345')
+            ->set('passwordConfirmation', '12345')
+            ->call('save')
+            ->assertHasErrors(['password'])
+            ->assertSee('Kata sandi minimal 6 karakter.')
+            ->assertDontSee('validation.password.');
+
+        // Accepts simple 6+ char password without mixed case (e.g. admin123 / 123456)
+        Livewire::actingAs($admin)
+            ->test(UserForm::class)
+            ->set('name', 'Teknisi Baru')
+            ->set('email', 'teknisi-baru@example.test')
+            ->set('role', 'teknisi')
+            ->set('password', '123456')
+            ->set('passwordConfirmation', '123456')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $created = User::query()->where('email', 'teknisi-baru@example.test')->firstOrFail();
+        $this->assertTrue(Hash::check('123456', $created->password));
+
+        // Edit catches confirmation filled while password left blank
+        Livewire::actingAs($admin)
+            ->test(UserForm::class, ['user' => $created])
+            ->set('password', '')
+            ->set('passwordConfirmation', 'abcdef')
+            ->call('save')
+            ->assertHasErrors(['password'])
+            ->assertSee('Kata sandi wajib diisi.');
+
+        // Edit updates password cleanly with lowercase+digits
+        Livewire::actingAs($admin)
+            ->test(UserForm::class, ['user' => $created])
+            ->set('password', 'admin123')
+            ->set('passwordConfirmation', 'admin123')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertTrue(Hash::check('admin123', $created->fresh()->password));
+
+        // ResetPassword accepts 6-char simple password too
+        Livewire::actingAs($admin)
+            ->test(ResetPassword::class, ['user' => $created])
+            ->set('password', '654321')
+            ->set('passwordConfirmation', '654321')
+            ->call('resetPassword')
+            ->assertHasNoErrors();
+
+        $this->assertTrue(Hash::check('654321', $created->fresh()->password));
+    }
+
+    public function test_user_can_login_using_username_or_phone_number(): void
+    {
+        $user = $this->createUser('operator');
+        $user->update([
+            'username' => 'noc_pusaka',
+            'phone' => User::normalizePhone('+62 812-3456-7890'),
+        ]);
+
+        // Login with username
+        $this->from('/login')->post('/login', [
+            'email' => 'noc_pusaka',
+            'password' => 'StrongPass123!',
+        ])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user);
+
+        $this->post('/logout');
+
+        // Login with 08... format matching normalized +62 number
+        $this->from('/login')->post('/login', [
+            'email' => '081234567890',
+            'password' => 'StrongPass123!',
+        ])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user);
+
+        $this->post('/logout');
+
+        // Login with formatted +62 812-3456-7890
+        $this->from('/login')->post('/login', [
+            'email' => '+62 812-3456-7890',
+            'password' => 'StrongPass123!',
+        ])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user);
+
+        // Inactive user cannot login using username or phone
+        $this->post('/logout');
+        $user->update(['is_active' => false]);
+        $this->from('/login')->post('/login', [
+            'email' => 'noc_pusaka',
+            'password' => 'StrongPass123!',
+        ])->assertRedirect('/login')->assertSessionHasErrors('email');
+        $this->assertGuest();
+    }
+
+    public function test_admin_can_use_role_template_and_customize_per_user_credentials(): void
+    {
+        $admin = $this->createUser('admin');
+
+        // 1. Create NOC (Operator) with custom credentials: grant import-export, revoke manage-network
+        Livewire::actingAs($admin)
+            ->test(UserForm::class)
+            ->assertSee('NOC (Operator)')
+            ->set('name', 'Operator Custom')
+            ->set('email', 'noc-custom@example.test')
+            ->set('username', 'Noc.Custom')
+            ->set('phone', '+62811-2233-4455')
+            ->set('role', 'operator')
+            ->assertSet('selectedPermissions', fn (array $perms): bool => in_array('manage-network', $perms, true) && in_array('manage-customers', $perms, true))
+            ->set('useCustomPermissions', true)
+            ->set('selectedPermissions', ['view-dashboard', 'view-network', 'manage-customers', 'import-export'])
+            ->set('password', 'admin123')
+            ->set('passwordConfirmation', 'admin123')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $customUser = User::query()->where('email', 'noc-custom@example.test')->firstOrFail();
+        $this->assertSame('noc.custom', $customUser->username);
+        $this->assertSame('081122334455', $customUser->phone);
+        $this->assertTrue($customUser->use_custom_permissions);
+        $this->assertTrue($customUser->hasRole('operator'));
+
+        // Custom user HAS import-export (beyond operator template) and manage-customers
+        $this->assertTrue($customUser->hasPermissionTo('import-export'));
+        $this->assertTrue($customUser->hasPermissionTo('manage-customers'));
+        // Custom user DOES NOT have manage-network (revoked from operator template)
+        $this->assertFalse($customUser->hasPermissionTo('manage-network'));
+
+        $this->actingAs($customUser)->get(route('import-export.index'))->assertOk();
+        $this->actingAs($customUser)->get(route('customers.create'))->assertOk();
+        $this->actingAs($customUser)->get(route('olts.create'))->assertForbidden();
+
+        // 2. Switching back to Role Template restores operator defaults (manage-network enabled, import-export disabled)
+        Livewire::actingAs($admin)
+            ->test(UserForm::class, ['user' => $customUser])
+            ->set('useCustomPermissions', false)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $customUser->refresh();
+        $this->assertFalse($customUser->use_custom_permissions);
+        $this->assertTrue($customUser->hasPermissionTo('manage-network'));
+        $this->assertFalse($customUser->hasPermissionTo('import-export'));
+
+        // 3. Anti-lockout: admin cannot strip manage-users from themselves
+        Livewire::actingAs($admin)
+            ->test(UserForm::class, ['user' => $admin])
+            ->set('useCustomPermissions', true)
+            ->set('selectedPermissions', ['view-dashboard'])
+            ->call('save')
+            ->assertHasErrors('permissions');
+    }
+
+    public function test_user_can_update_username_and_phone_from_profile(): void
+    {
+        $user = $this->createUser('teknisi');
+
+        Livewire::actingAs($user)
+            ->test(Profile::class)
+            ->set('username', 'teknisi_lapangan')
+            ->set('phone', '0855-6677-8899')
+            ->call('saveProfile')
+            ->assertHasNoErrors();
+
+        $this->assertSame('teknisi_lapangan', $user->fresh()->username);
+        $this->assertSame('085566778899', $user->fresh()->phone);
+    }
+
     private function createUser(string $role, bool $isActive = true): User
     {
         $user = User::factory()->create([

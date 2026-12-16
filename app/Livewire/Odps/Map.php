@@ -3,6 +3,7 @@
 namespace App\Livewire\Odps;
 
 use App\Models\Area;
+use App\Models\Customer;
 use App\Models\Odp;
 use App\Models\Olt;
 use App\Models\Pon;
@@ -13,6 +14,12 @@ use Livewire\Component;
 
 class Map extends Component
 {
+    #[Url(except: 'all')]
+    public string $layerFilter = 'all';
+
+    #[Url(except: '')]
+    public string $search = '';
+
     #[Url(except: '')]
     public string $areaId = '';
 
@@ -25,6 +32,15 @@ class Map extends Component
     #[Url(except: 'all')]
     public string $capacityFilter = 'all';
 
+    #[Url(except: 'all')]
+    public string $customerStatusFilter = 'all';
+
+    #[Url(except: false)]
+    public bool $onlyWithSplitter = false;
+
+    #[Url(except: false)]
+    public bool $onlyCriticalRx = false;
+
     public function updatedAreaId(): void
     {
         $this->oltId = '';
@@ -36,58 +52,167 @@ class Map extends Component
         $this->ponId = '';
     }
 
+    public function resetFilters(): void
+    {
+        $this->layerFilter = 'all';
+        $this->search = '';
+        $this->areaId = '';
+        $this->oltId = '';
+        $this->ponId = '';
+        $this->capacityFilter = 'all';
+        $this->customerStatusFilter = 'all';
+        $this->onlyWithSplitter = false;
+        $this->onlyCriticalRx = false;
+    }
+
     public function render(OdpCapacityService $capacityService)
     {
         Gate::authorize('viewAny', Odp::class);
 
-        $allOdps = Odp::query()
-            ->with(['pon:id,olt_id,pon_number', 'pon.olt:id,area_id,name', 'pon.olt.area:id,name'])
-            ->when($this->areaId !== '', function ($query): void {
-                $areaId = (int) $this->areaId;
-                $query->whereHas('pon.olt', fn ($oltQuery) => $oltQuery->where('area_id', $areaId));
-            })
-            ->when($this->oltId !== '', function ($query): void {
-                $oltId = (int) $this->oltId;
-                $query->whereHas('pon', fn ($ponQuery) => $ponQuery->where('olt_id', $oltId));
-            })
-            ->when($this->ponId !== '', fn ($query) => $query->where('pon_id', (int) $this->ponId))
-            ->orderBy('name')
-            ->get();
+        $showOdps = in_array($this->layerFilter, ['all', 'odps'], true);
+        $showCustomers = in_array($this->layerFilter, ['all', 'customers'], true)
+            && Gate::allows('viewAny', Customer::class);
 
-        $capacities = $capacityService->calculateForOdps($allOdps);
+        $searchTerm = trim($this->search);
 
-        $filteredOdps = $allOdps->filter(function (Odp $odp) use ($capacities): bool {
-            if ($this->capacityFilter === 'all') {
-                return true;
-            }
+        // 1. ODP Markers
+        $markers = [];
+        $odpsWithoutCoordinates = collect();
 
-            return ($capacities[$odp->id]['classification'] ?? null) === $this->capacityFilter;
-        })->values();
+        if ($showOdps) {
+            $allOdps = Odp::query()
+                ->with(['pon:id,olt_id,pon_number', 'pon.olt:id,area_id,name', 'pon.olt.area:id,name'])
+                ->when($searchTerm !== '', function ($query) use ($searchTerm): void {
+                    $like = '%'.$searchTerm.'%';
+                    $query->where(function ($sub) use ($like): void {
+                        $sub->where('name', 'like', $like)
+                            ->orWhere('code', 'like', $like)
+                            ->orWhere('address', 'like', $like);
+                    });
+                })
+                ->when($this->areaId !== '', function ($query): void {
+                    $areaId = (int) $this->areaId;
+                    $query->whereHas('pon.olt', fn ($oltQuery) => $oltQuery->where('area_id', $areaId));
+                })
+                ->when($this->oltId !== '', function ($query): void {
+                    $oltId = (int) $this->oltId;
+                    $query->whereHas('pon', fn ($ponQuery) => $ponQuery->where('olt_id', $oltId));
+                })
+                ->when($this->ponId !== '', fn ($query) => $query->where('pon_id', (int) $this->ponId))
+                ->when($this->onlyWithSplitter, fn ($query) => $query->where('has_additional_splitter', true))
+                ->orderBy('name')
+                ->get();
 
-        $markers = $filteredOdps
-            ->filter(fn (Odp $odp): bool => $odp->latitude !== null && $odp->longitude !== null)
-            ->map(function (Odp $odp) use ($capacities): array {
-                $cap = $capacities[$odp->id];
+            $capacities = $capacityService->calculateForOdps($allOdps);
 
-                return [
-                    'id' => $odp->id,
-                    'code' => $odp->code,
-                    'name' => $odp->name,
-                    'lat' => (float) $odp->latitude,
-                    'lng' => (float) $odp->longitude,
-                    'classification' => $cap['classification'],
-                    'label' => $cap['label'],
-                    'available_ports' => $cap['available_ports'],
-                    'total_ports' => $cap['total_ports'],
-                    'detail_url' => route('odps.show', $odp),
-                ];
-            })
-            ->values()
-            ->all();
+            $filteredOdps = $allOdps->filter(function (Odp $odp) use ($capacities): bool {
+                if ($this->capacityFilter === 'all') {
+                    return true;
+                }
 
-        $odpsWithoutCoordinates = $filteredOdps
-            ->filter(fn (Odp $odp): bool => $odp->latitude === null || $odp->longitude === null)
-            ->values();
+                return ($capacities[$odp->id]['classification'] ?? null) === $this->capacityFilter;
+            })->values();
+
+            $markers = $filteredOdps
+                ->filter(fn (Odp $odp): bool => $odp->latitude !== null && $odp->longitude !== null)
+                ->map(function (Odp $odp) use ($capacities): array {
+                    $cap = $capacities[$odp->id];
+
+                    return [
+                        'id' => $odp->id,
+                        'type' => 'odp',
+                        'code' => $odp->code,
+                        'name' => $odp->name,
+                        'area_name' => $odp->pon?->olt?->area?->name,
+                        'address' => $odp->address,
+                        'lat' => (float) $odp->latitude,
+                        'lng' => (float) $odp->longitude,
+                        'classification' => $cap['classification'],
+                        'label' => $cap['label'],
+                        'available_ports' => $cap['available_ports'],
+                        'total_ports' => $cap['total_ports'],
+                        'has_splitter' => (bool) $odp->has_additional_splitter,
+                        'splitter_ratio' => $odp->additional_splitter_ratio,
+                        'detail_url' => route('odps.show', $odp),
+                    ];
+                })
+                ->values()
+                ->all();
+
+            $odpsWithoutCoordinates = $filteredOdps
+                ->filter(fn (Odp $odp): bool => $odp->latitude === null || $odp->longitude === null)
+                ->values();
+        }
+
+        // 2. Customer Markers (only actual GPS coordinates from database)
+        $customerMarkers = [];
+        $customersWithoutCoordinatesCount = 0;
+
+        if ($showCustomers) {
+            $customerBaseQuery = Customer::query()
+                ->when($searchTerm !== '', fn ($query) => $query->search($searchTerm))
+                ->when($this->areaId !== '', function ($query): void {
+                    $areaId = (int) $this->areaId;
+                    $query->where(function ($sub) use ($areaId): void {
+                        $sub->where('customers.area_id', $areaId)
+                            ->orWhereHas('odpPort.odp.pon.olt', fn ($oltQuery) => $oltQuery->where('area_id', $areaId));
+                    });
+                })
+                ->when($this->oltId !== '', function ($query): void {
+                    $oltId = (int) $this->oltId;
+                    $query->whereHas('odpPort.odp.pon', fn ($ponQuery) => $ponQuery->where('olt_id', $oltId));
+                })
+                ->when($this->ponId !== '', function ($query): void {
+                    $ponId = (int) $this->ponId;
+                    $query->whereHas('odpPort.odp', fn ($odpQuery) => $odpQuery->where('pon_id', $ponId));
+                })
+                ->when($this->customerStatusFilter !== 'all', fn ($query) => $query->where('customers.status', $this->customerStatusFilter))
+                ->when($this->onlyCriticalRx, fn ($query) => $query->whereNotNull('customers.rx_power_dbm')->where('customers.rx_power_dbm', '<', -27));
+
+            $customersWithoutCoordinatesCount = (clone $customerBaseQuery)
+                ->where(function ($query): void {
+                    $query->whereNull('customers.latitude')
+                        ->orWhereNull('customers.longitude');
+                })
+                ->count();
+
+            $customersWithCoords = (clone $customerBaseQuery)
+                ->with([
+                    'area:id,name,code',
+                    'odpPort:id,odp_id,port_number',
+                    'odpPort.odp:id,pon_id,code,name,latitude,longitude',
+                ])
+                ->whereNotNull('customers.latitude')
+                ->whereNotNull('customers.longitude')
+                ->orderBy('customers.name')
+                ->get();
+
+            $customerMarkers = $customersWithCoords
+                ->map(static function (Customer $customer): array {
+                    $odp = $customer->odpPort?->odp;
+
+                    return [
+                        'id' => $customer->id,
+                        'type' => 'customer',
+                        'name' => $customer->name,
+                        'status' => $customer->status->value,
+                        'status_label' => $customer->status->label(),
+                        'area_name' => $customer->area?->name,
+                        'address' => $customer->address,
+                        'odp_code' => $odp?->code,
+                        'odp_name' => $odp?->name,
+                        'odp_lat' => $odp?->latitude !== null ? (float) $odp->latitude : null,
+                        'odp_lng' => $odp?->longitude !== null ? (float) $odp->longitude : null,
+                        'port_number' => $customer->odpPort?->port_number,
+                        'rx_power_dbm' => $customer->rx_power_dbm !== null ? (string) $customer->rx_power_dbm : null,
+                        'lat' => (float) $customer->latitude,
+                        'lng' => (float) $customer->longitude,
+                        'detail_url' => route('customers.show', $customer),
+                    ];
+                })
+                ->values()
+                ->all();
+        }
 
         $areas = Area::query()->orderBy('name')->get(['id', 'name', 'code']);
         $olts = Olt::query()
@@ -106,17 +231,20 @@ class Map extends Component
 
         return view('livewire.odps.map', [
             'markers' => $markers,
+            'customerMarkers' => $customerMarkers,
             'odpsWithoutCoordinates' => $odpsWithoutCoordinates,
+            'customersWithoutCoordinatesCount' => $customersWithoutCoordinatesCount,
+            'showOdps' => $showOdps,
+            'showCustomers' => $showCustomers,
             'areas' => $areas,
             'olts' => $olts,
             'pons' => $pons,
         ])->layout('components.layouts.app', [
-            'title' => 'Peta ODP',
-            'pageTitle' => 'Peta jaringan ODP',
+            'title' => 'Peta Jaringan',
+            'pageTitle' => 'Peta jaringan ODP & Pelanggan',
             'breadcrumbs' => [
                 ['label' => 'Dashboard', 'url' => route('dashboard')],
-                ['label' => 'ODP', 'url' => route('odps.index')],
-                ['label' => 'Peta ODP'],
+                ['label' => 'Peta Jaringan'],
             ],
         ]);
     }

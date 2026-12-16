@@ -9,11 +9,11 @@
         ]"
     >
         <x-slot:actions>
-            <a href="{{ route('odps.map') }}" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+            <a href="{{ route('odps.map') }}" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                 Peta ODP
             </a>
             @if ($canManage)
-                <a href="{{ route('odps.create') }}" class="inline-flex min-h-10 items-center justify-center rounded-xl bg-sky-700 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-sky-800">
+                <a href="{{ route('odps.create') }}" class="noc-box-blue inline-flex min-h-10 items-center justify-center rounded-xl px-4 py-2 text-sm font-bold transition hover:brightness-110">
                     + Tambah ODP
                 </a>
             @endif
@@ -26,70 +26,75 @@
         </div>
     @endif
 
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-        {{-- Search & Filters --}}
-        <div class="space-y-3 border-b border-slate-200 p-4">
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                <div>
-                    <label for="odp-search" class="sr-only">Cari ODP</label>
-                    <input
-                        id="odp-search"
-                        type="search"
-                        wire:model.live.debounce.300ms="search"
-                        placeholder="Cari kode, nama, alamat..."
-                        class="block min-h-10 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100"
-                    >
+    <x-window-panel
+        title="Manajemen ODP"
+        code="odps.tbl"
+        :paginator="$odps"
+        unit="ODP"
+    >
+        <x-slot:toolbar>
+            <div class="space-y-3">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    <div>
+                        <label for="odp-search" class="sr-only">Cari ODP</label>
+                        <input
+                            id="odp-search"
+                            type="search"
+                            wire:model.live.debounce.300ms="search"
+                            placeholder="Cari kode, nama, alamat..."
+                            class="block min-h-10 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-sky-600 focus:outline-none"
+                        >
+                    </div>
+                    <div>
+                        <label for="odp-area-filter" class="sr-only">Filter wilayah</label>
+                        <select id="odp-area-filter" wire:model.live="areaId" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none">
+                            <option value="">Semua wilayah</option>
+                            @foreach ($areas as $area)
+                                <option value="{{ $area->id }}">{{ $area->name }} ({{ $area->code }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="odp-olt-filter" class="sr-only">Filter OLT</label>
+                        <select id="odp-olt-filter" wire:model.live="oltId" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none">
+                            <option value="">Semua OLT</option>
+                            @foreach ($olts as $olt)
+                                <option value="{{ $olt->id }}">{{ $olt->name }} ({{ $olt->code }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="odp-pon-filter" class="sr-only">Filter PON</label>
+                        <select id="odp-pon-filter" wire:model.live="ponId" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none">
+                            <option value="">Semua PON</option>
+                            @foreach ($pons as $pon)
+                                <option value="{{ $pon->id }}">{{ $pon->olt?->name ? $pon->olt->name.' — ' : '' }}PON {{ $pon->pon_number }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="odp-status-filter" class="sr-only">Filter status</label>
+                        <select id="odp-status-filter" wire:model.live="status" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none">
+                            <option value="all">Semua status</option>
+                            <option value="active">Active</option>
+                            <option value="maintenance">Maintenance</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
                 </div>
-                <div>
-                    <label for="odp-area-filter" class="sr-only">Filter wilayah</label>
-                    <select id="odp-area-filter" wire:model.live="areaId" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
-                        <option value="">Semua wilayah</option>
-                        @foreach ($areas as $area)
-                            <option value="{{ $area->id }}">{{ $area->name }} ({{ $area->code }})</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label for="odp-olt-filter" class="sr-only">Filter OLT</label>
-                    <select id="odp-olt-filter" wire:model.live="oltId" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
-                        <option value="">Semua OLT</option>
-                        @foreach ($olts as $olt)
-                            <option value="{{ $olt->id }}">{{ $olt->name }} ({{ $olt->code }})</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label for="odp-pon-filter" class="sr-only">Filter PON</label>
-                    <select id="odp-pon-filter" wire:model.live="ponId" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
-                        <option value="">Semua PON</option>
-                        @foreach ($pons as $pon)
-                            <option value="{{ $pon->id }}">{{ $pon->olt?->name ? $pon->olt->name.' — ' : '' }}PON {{ $pon->pon_number }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div>
-                    <label for="odp-status-filter" class="sr-only">Filter status</label>
-                    <select id="odp-status-filter" wire:model.live="status" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
-                        <option value="all">Semua status</option>
-                        <option value="active">Active</option>
-                        <option value="maintenance">Maintenance</option>
-                        <option value="inactive">Inactive</option>
-                    </select>
-                </div>
+                <div wire:loading.delay class="text-xs font-medium text-sky-700">Memuat data ODP...</div>
             </div>
-            <div wire:loading.delay class="text-xs font-medium text-sky-700">Memuat data ODP...</div>
-        </div>
+        </x-slot:toolbar>
 
-        {{-- Desktop Table --}}
-        <div class="hidden overflow-x-auto md:block">
+        <x-slot:table>
             <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
-                <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                    <tr>
-                        <th class="px-5 py-3 font-semibold">ODP</th>
-                        <th class="px-5 py-3 font-semibold">Jalur PON / OLT / Wilayah</th>
-                        <th class="px-5 py-3 font-semibold">Kapasitas Port</th>
-                        <th class="px-5 py-3 font-semibold">Status &amp; Kondisi</th>
-                        <th class="px-5 py-3 text-right font-semibold">Aksi</th>
+                <thead class="sticky top-0 z-10 bg-slate-50 text-xs uppercase tracking-wide text-slate-500 shadow-[0_1px_0_0_rgba(148,163,184,0.2)]">
+                    <tr class="divide-x divide-slate-200/70">
+                        <th class="px-4 py-3 font-semibold">ODP</th>
+                        <th class="px-4 py-3 font-semibold">Jalur PON / OLT / Wilayah</th>
+                        <th class="px-4 py-3 font-semibold">Kapasitas Port</th>
+                        <th class="px-4 py-3 font-semibold">Status &amp; Kondisi</th>
+                        <th class="px-4 py-3 text-right font-semibold">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -97,43 +102,48 @@
                         @php
                             $cap = $capacities[$odp->id] ?? ['total_ports' => 0, 'available_ports' => 0, 'utilization_percentage' => 0, 'classification' => 'unconfigured', 'label' => 'Belum ada port'];
                             $capTone = match ($cap['classification']) {
-                                'available' => 'bg-emerald-50 text-emerald-800',
-                                'near_full' => 'bg-amber-50 text-amber-800',
-                                'full' => 'bg-rose-50 text-rose-800',
-                                'maintenance' => 'bg-slate-200 text-slate-800',
-                                default => 'bg-slate-100 text-slate-600',
+                                'available' => 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
+                                'near_full' => 'noc-box-amber',
+                                'full' => 'noc-box-orange',
+                                'maintenance' => 'bg-slate-200 text-slate-800 dark:bg-slate-700 dark:text-slate-200',
+                                default => 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
                             };
                         @endphp
-                        <tr wire:key="odp-row-{{ $odp->id }}" class="hover:bg-slate-50/70">
-                            <td class="px-5 py-4">
+                        <tr wire:key="odp-row-{{ $odp->id }}" class="divide-x divide-slate-100 hover:bg-slate-50/70">
+                            <td class="px-4 py-3.5">
                                 <a href="{{ route('odps.show', $odp) }}" class="font-semibold text-slate-900 hover:text-sky-700">{{ $odp->name }}</a>
                                 <p class="mt-0.5 font-mono text-xs text-slate-500">{{ $odp->code }}</p>
                                 @if ($odp->address)
                                     <p class="mt-0.5 line-clamp-1 max-w-xs text-xs text-slate-500">{{ $odp->address }}</p>
                                 @endif
                             </td>
-                            <td class="px-5 py-4 text-xs text-slate-600">
+                            <td class="px-4 py-3.5 text-xs text-slate-600">
                                 <p class="font-semibold text-slate-800">PON {{ $odp->pon?->pon_number ?? '—' }}</p>
                                 <p class="mt-0.5">{{ $odp->pon?->olt?->name ?? '—' }}</p>
                                 <p class="mt-0.5 text-slate-500">{{ $odp->pon?->olt?->area?->name ?? '—' }}</p>
                             </td>
-                            <td class="whitespace-nowrap px-5 py-4 text-xs">
-                                <p class="font-semibold text-slate-900">{{ $cap['available_ports'] }} / {{ $cap['total_ports'] }} tersedia</p>
+                            <td class="whitespace-nowrap px-4 py-3.5 text-xs">
+                                <p class="font-mono font-semibold text-slate-900">{{ $cap['available_ports'] }} / {{ $cap['total_ports'] }} tersedia</p>
                                 <p class="mt-0.5 text-slate-500">Pemakaian {{ $cap['utilization_percentage'] }}%</p>
-                                @if ($odp->has_additional_splitter)
-                                    <span class="mt-1 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200 ring-inset">
-                                        Splitter {{ $odp->additional_splitter_ratio ?: 'Tambahan' }}
-                                    </span>
-                                @endif
+                                <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                    @if ($odp->has_additional_splitter)
+                                        <span class="noc-box-amber inline-flex rounded-full px-2 py-0.5 font-mono text-[10px] font-bold">
+                                            Splitter {{ $odp->additional_splitter_ratio ?: 'Tambahan' }}
+                                        </span>
+                                    @endif
+                                    @if ($odp->out_power_dbm !== null)
+                                        <x-optical-badge :value="$odp->out_power_dbm" label="Out ODP" />
+                                    @endif
+                                </div>
                             </td>
-                            <td class="whitespace-nowrap px-5 py-4">
+                            <td class="whitespace-nowrap px-4 py-3.5">
                                 <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $capTone }}">
                                     {{ $cap['label'] }}
                                 </span>
                             </td>
-                            <td class="whitespace-nowrap px-5 py-4 text-right">
+                            <td class="whitespace-nowrap px-4 py-3.5 text-right">
                                 <div x-data="{ open: false }" class="relative inline-block text-left">
-                                    <button type="button" @click="open = !open" @click.outside="open = false" class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                                    <button type="button" @click="open = !open" @click.outside="open = false" class="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50">
                                         Aksi <span aria-hidden="true">&#9662;</span>
                                     </button>
                                     <div x-cloak x-show="open" x-transition class="absolute right-0 z-20 mt-1.5 w-48 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-lg">
@@ -162,46 +172,53 @@
                     @endforelse
                 </tbody>
             </table>
-        </div>
+        </x-slot:table>
 
-        {{-- Mobile Card List --}}
-        <div class="divide-y divide-slate-100 md:hidden">
-            @forelse ($odps as $odp)
-                @php
-                    $cap = $capacities[$odp->id] ?? ['total_ports' => 0, 'available_ports' => 0, 'utilization_percentage' => 0, 'classification' => 'unconfigured', 'label' => 'Belum ada port'];
-                @endphp
-                <article wire:key="odp-card-{{ $odp->id }}" class="space-y-3 p-4">
-                    <div class="flex items-start justify-between gap-3">
-                        <div class="min-w-0">
-                            <a href="{{ route('odps.show', $odp) }}" class="block truncate text-sm font-bold text-slate-900 hover:text-sky-700">{{ $odp->name }}</a>
-                            <p class="mt-0.5 font-mono text-xs text-slate-500">{{ $odp->code }}</p>
+        <x-slot:grid>
+            <div class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+                @forelse ($odps as $odp)
+                    @php
+                        $cap = $capacities[$odp->id] ?? ['total_ports' => 0, 'available_ports' => 0, 'utilization_percentage' => 0, 'classification' => 'unconfigured', 'label' => 'Belum ada port'];
+                        $capTone = match ($cap['classification']) {
+                            'available' => 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300',
+                            'near_full' => 'noc-box-amber',
+                            'full' => 'noc-box-orange',
+                            default => 'bg-slate-100 text-slate-700',
+                        };
+                        $topBar = in_array($cap['classification'], ['full', 'near_full'], true) ? 'noc-stripe-amber' : 'noc-stripe-blue';
+                    @endphp
+                    <article wire:key="odp-card-{{ $odp->id }}" class="overflow-hidden rounded-xl border border-slate-200 bg-slate-50/70 transition hover:border-sky-400">
+                        <div class="{{ $topBar }} h-1 w-full"></div>
+                        <div class="space-y-3 p-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0">
+                                    <a href="{{ route('odps.show', $odp) }}" class="block truncate text-sm font-bold text-slate-900 hover:text-sky-700">{{ $odp->name }}</a>
+                                    <p class="mt-0.5 font-mono text-xs text-slate-500">{{ $odp->code }}</p>
+                                </div>
+                                <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold {{ $capTone }}">{{ $cap['label'] }}</span>
+                            </div>
+                            <div class="text-xs text-slate-600">
+                                <p>PON {{ $odp->pon?->pon_number ?? '—' }} &middot; {{ $odp->pon?->olt?->name ?? '—' }} &middot; {{ $odp->pon?->olt?->area?->name ?? '—' }}</p>
+                                <p class="mt-0.5 font-mono font-medium text-slate-800">{{ $cap['available_ports'] }} / {{ $cap['total_ports'] }} port tersedia ({{ $cap['utilization_percentage'] }}%)</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <a href="{{ route('odps.show', $odp) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Detail</a>
+                                <a href="{{ route('odps.ports', $odp) }}" class="inline-flex min-h-8 items-center rounded-lg border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-800">Port</a>
+                                @if ($canManage)
+                                    <a href="{{ route('odps.edit', $odp) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Edit</a>
+                                @endif
+                            </div>
                         </div>
-                        <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">{{ $cap['label'] }}</span>
+                    </article>
+                @empty
+                    <div class="col-span-full px-4 py-10 text-center">
+                        <p class="text-sm font-semibold text-slate-700">Belum ada data ODP</p>
+                        <p class="mt-1 text-xs text-slate-500">Data ODP akan muncul setelah ditambahkan.</p>
                     </div>
-                    <div class="text-xs text-slate-600">
-                        <p>PON {{ $odp->pon?->pon_number ?? '—' }} &middot; {{ $odp->pon?->olt?->name ?? '—' }} &middot; {{ $odp->pon?->olt?->area?->name ?? '—' }}</p>
-                        <p class="mt-0.5 font-medium text-slate-800">{{ $cap['available_ports'] }} / {{ $cap['total_ports'] }} port tersedia ({{ $cap['utilization_percentage'] }}%)</p>
-                    </div>
-                    <div class="flex flex-wrap gap-2 pt-1">
-                        <a href="{{ route('odps.show', $odp) }}" class="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">Detail</a>
-                        <a href="{{ route('odps.ports', $odp) }}" class="inline-flex min-h-9 items-center rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800">Port</a>
-                        @if ($canManage)
-                            <a href="{{ route('odps.edit', $odp) }}" class="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">Edit</a>
-                        @endif
-                    </div>
-                </article>
-            @empty
-                <div class="px-4 py-10 text-center">
-                    <p class="text-sm font-semibold text-slate-700">Belum ada data ODP</p>
-                    <p class="mt-1 text-xs text-slate-500">Data ODP akan muncul setelah ditambahkan.</p>
-                </div>
-            @endforelse
-        </div>
-
-        @if ($odps->hasPages())
-            <div class="border-t border-slate-200 px-5 py-4">{{ $odps->links() }}</div>
-        @endif
-    </div>
+                @endforelse
+            </div>
+        </x-slot:grid>
+    </x-window-panel>
 
     <x-confirm-modal
         :open="$confirmingDeleteId !== null"

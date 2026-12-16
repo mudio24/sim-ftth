@@ -1,6 +1,8 @@
 @php
     $user = auth()->user();
-    $roleName = $user?->getRoleNames()->first() ?? 'Pengguna';
+    $roleName = $user instanceof \App\Models\User
+        ? $user->displayRole()
+        : ($user?->getRoleNames()->first() ?? 'Pengguna');
     $initials = collect(explode(' ', trim((string) ($user?->name ?? 'U'))))
         ->filter()
         ->take(2)
@@ -11,6 +13,14 @@
         ['label' => 'Dashboard', 'url' => route('dashboard')],
         ...($currentTitle !== 'Dashboard' ? [['label' => $currentTitle]] : []),
     ];
+    $alerts = $nocAlerts ?? [
+        'total' => 0,
+        'full_odps' => 0,
+        'near_full_odps' => 0,
+        'damaged_ports' => 0,
+        'pending_customers' => 0,
+        'critical_rx' => 0,
+    ];
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -19,12 +29,49 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <title>{{ isset($title) ? $title.' | ' : '' }}{{ config('app.name') }}</title>
+        <script>
+            (function () {
+                const stored = localStorage.getItem('simftth-theme');
+                const preferDark = stored ? stored === 'dark' : true;
+                if (preferDark) {
+                    document.documentElement.classList.add('dark');
+                }
+            })();
+        </script>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>
-    <body class="min-h-screen overflow-x-hidden bg-slate-50 font-sans text-slate-900 antialiased">
+    <body class="noc-grid-canvas min-h-screen overflow-x-hidden bg-slate-50 font-sans text-slate-900 antialiased transition-colors dark:text-slate-100">
         <div
-            x-data="{ mobileMenuOpen: false, sidebarOpen: true }"
+            x-data="{
+                mobileMenuOpen: false,
+                sidebarOpen: true,
+                dark: document.documentElement.classList.contains('dark'),
+                clock: '',
+                init() {
+                    this.tick();
+                    setInterval(() => this.tick(), 1000);
+                },
+                tick() {
+                    try {
+                        this.clock = new Intl.DateTimeFormat('id-ID', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit',
+                            hour12: false,
+                            timeZone: 'Asia/Jakarta'
+                        }).format(new Date()) + ' WIB';
+                    } catch {
+                        this.clock = new Date().toLocaleTimeString('id-ID');
+                    }
+                },
+                toggleTheme() {
+                    this.dark = !this.dark;
+                    document.documentElement.classList.toggle('dark', this.dark);
+                    localStorage.setItem('simftth-theme', this.dark ? 'dark' : 'light');
+                    window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: this.dark ? 'dark' : 'light' } }));
+                }
+            }"
             @keydown.escape.window="mobileMenuOpen = false"
             class="min-h-screen overflow-x-hidden"
         >
@@ -33,14 +80,14 @@
                 x-cloak
                 x-show="mobileMenuOpen"
                 x-transition.opacity
-                class="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-[1px] lg:hidden"
+                class="fixed inset-0 z-40 bg-slate-950/65 backdrop-blur-xs lg:hidden"
                 @click="mobileMenuOpen = false"
                 aria-hidden="true"
             ></div>
 
             {{-- Sidebar --}}
             <aside
-                class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-slate-200 bg-white transition-transform duration-200 ease-out"
+                class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-slate-200 bg-white/95 backdrop-blur transition-[transform,colors] duration-200 ease-out dark:border-slate-800/90 dark:bg-slate-950/95"
                 :class="{
                     'translate-x-0': mobileMenuOpen,
                     '-translate-x-full': !mobileMenuOpen,
@@ -50,22 +97,23 @@
                 aria-label="Navigasi utama"
             >
                 {{-- Brand Logo --}}
-                <div class="flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/80 px-5">
+                <div class="relative flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/80 px-5 dark:border-slate-800/90">
+                    <div class="noc-stripe-mixed pointer-events-none absolute inset-x-0 top-0 h-0.5"></div>
                     <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-3">
-                        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-700 text-white shadow-sm">
-                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <div class="noc-box-blue flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
                                 <circle cx="5" cy="12" r="2" fill="currentColor" />
                             </svg>
                         </div>
                         <div class="min-w-0">
-                            <p class="truncate text-sm font-bold tracking-wide text-slate-900">SIM FTTH</p>
-                            <p class="truncate text-xs text-slate-500">Manajemen Jaringan</p>
+                            <p class="truncate text-sm font-extrabold tracking-wide text-slate-900 dark:text-white">SIM FTTH</p>
+                            <p class="truncate text-[11px] font-medium text-sky-700 dark:text-cyan-400">NOC Command Center</p>
                         </div>
                     </a>
                     <button
                         type="button"
-                        class="ml-auto inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 lg:hidden"
+                        class="ml-auto inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white lg:hidden"
                         @click="mobileMenuOpen = false"
                         aria-label="Tutup navigasi"
                     >
@@ -79,7 +127,7 @@
                 <nav class="flex-1 space-y-6 overflow-y-auto px-4 py-5" aria-label="Menu aplikasi">
                     {{-- Menu Utama --}}
                     <div>
-                        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Menu Utama</p>
+                        <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Menu Utama</p>
                         <ul class="mt-2.5 space-y-1">
                             @can('view-dashboard')
                                 <li>
@@ -88,8 +136,8 @@
                                         @click="mobileMenuOpen = false"
                                         @class([
                                             'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                            'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('dashboard'),
-                                            'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('dashboard'),
+                                            'noc-box-blue font-semibold' => request()->routeIs('dashboard'),
+                                            'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('dashboard'),
                                         ])
                                     >
                                         <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -100,15 +148,21 @@
                                 </li>
                             @endcan
                             @can('view-network')
-                                <li class="flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400" aria-disabled="true">
-                                    <span class="flex items-center gap-3">
-                                        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                            <circle cx="11" cy="11" r="7" />
-                                            <path stroke-linecap="round" d="m20 20-3.5-3.5" />
-                                        </svg>
-                                        <span>Pencarian</span>
-                                    </span>
-                                    <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Tahap 2</span>
+                                <li>
+                                    <a
+                                        href="{{ route('customers.index') }}"
+                                        @click="mobileMenuOpen = false"
+                                        class="flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"
+                                    >
+                                        <span class="flex items-center gap-3">
+                                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <circle cx="11" cy="11" r="7" />
+                                                <path stroke-linecap="round" d="m20 20-3.5-3.5" />
+                                            </svg>
+                                            <span>Pencarian</span>
+                                        </span>
+                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-cyan-400">Live</span>
+                                    </a>
                                 </li>
                             @endcan
                         </ul>
@@ -117,7 +171,7 @@
                     {{-- Manajemen Jaringan --}}
                     @can('view-network')
                         <div>
-                            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Manajemen Jaringan</p>
+                            <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Manajemen Jaringan</p>
                             <ul class="mt-2.5 space-y-1">
                                 <li>
                                     <a
@@ -125,10 +179,11 @@
                                         @click="mobileMenuOpen = false"
                                         @class([
                                             'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                            'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('areas.*'),
-                                            'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('areas.*'),
+                                            'noc-box-blue font-semibold' => request()->routeIs('areas.*'),
+                                            'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('areas.*'),
                                         ])
                                     >
+                                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('areas.*') ? 'bg-yellow-300' : 'bg-sky-500/70' }}"></span>
                                         <span>Wilayah</span>
                                     </a>
                                 </li>
@@ -138,10 +193,11 @@
                                         @click="mobileMenuOpen = false"
                                         @class([
                                             'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                            'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('olts.*'),
-                                            'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('olts.*'),
+                                            'noc-box-blue font-semibold' => request()->routeIs('olts.*'),
+                                            'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('olts.*'),
                                         ])
                                     >
+                                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('olts.*') ? 'bg-yellow-300' : 'bg-sky-500/70' }}"></span>
                                         <span>OLT</span>
                                     </a>
                                 </li>
@@ -151,10 +207,11 @@
                                         @click="mobileMenuOpen = false"
                                         @class([
                                             'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                            'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('pons.*'),
-                                            'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('pons.*'),
+                                            'noc-box-blue font-semibold' => request()->routeIs('pons.*'),
+                                            'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('pons.*'),
                                         ])
                                     >
+                                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('pons.*') ? 'bg-yellow-300' : 'bg-cyan-500/70' }}"></span>
                                         <span>PON</span>
                                     </a>
                                 </li>
@@ -163,17 +220,23 @@
                                         href="{{ route('odps.index') }}"
                                         @click="mobileMenuOpen = false"
                                         @class([
-                                            'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                            'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports'),
-                                            'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports'),
+                                            'flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition',
+                                            'noc-box-blue font-semibold' => request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports'),
+                                            'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports'),
                                         ])
                                     >
-                                        <span>ODP</span>
+                                        <span class="flex items-center gap-3">
+                                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports') ? 'bg-yellow-300' : 'bg-amber-500/80' }}"></span>
+                                            <span>ODP</span>
+                                        </span>
+                                        @if ($alerts['full_odps'] > 0)
+                                            <span class="noc-box-amber rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums">{{ $alerts['full_odps'] }}</span>
+                                        @endif
                                     </a>
                                 </li>
-                                <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400" aria-disabled="true">
+                                <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400 dark:text-slate-500" aria-disabled="true">
                                     <span>Port ODP</span>
-                                    <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Via ODP</span>
+                                    <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800/80 dark:text-slate-400">Via ODP</span>
                                 </li>
                             </ul>
                         </div>
@@ -182,7 +245,7 @@
                     {{-- Pelanggan & Koneksi --}}
                     @canany(['manage-customers', 'view-network', 'view-connection-history'])
                         <div>
-                            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pelanggan</p>
+                            <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Pelanggan</p>
                             <ul class="mt-2.5 space-y-1">
                                 @canany(['manage-customers', 'view-network'])
                                     <li>
@@ -191,10 +254,13 @@
                                             @click="mobileMenuOpen = false"
                                             @class([
                                                 'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                                'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('customers.*'),
-                                                'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('customers.*'),
+                                                'noc-box-blue font-semibold' => request()->routeIs('customers.*'),
+                                                'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('customers.*'),
                                             ])
                                         >
+                                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m6-1.13a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm6-3a3 3 0 1 0-3-3" />
+                                            </svg>
                                             <span>Data pelanggan</span>
                                         </a>
                                     </li>
@@ -206,10 +272,13 @@
                                             @click="mobileMenuOpen = false"
                                             @class([
                                                 'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                                'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('connection-histories.*'),
-                                                'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('connection-histories.*'),
+                                                'noc-box-blue font-semibold' => request()->routeIs('connection-histories.*'),
+                                                'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('connection-histories.*'),
                                             ])
                                         >
+                                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4 4 4m6 0v12m0 0 4-4m-4 4-4-4" />
+                                            </svg>
                                             <span>Riwayat koneksi</span>
                                         </a>
                                     </li>
@@ -221,12 +290,20 @@
                     {{-- Monitoring & Lapangan --}}
                     @canany(['view-capacity', 'view-network', 'manage-odp-notes', 'manage-odp-photos'])
                         <div>
-                            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Monitoring</p>
+                            <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Monitoring</p>
                             <ul class="mt-2.5 space-y-1">
                                 @can('view-capacity')
-                                    <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400" aria-disabled="true">
-                                        <span>Monitoring kapasitas</span>
-                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Tahap 4</span>
+                                    <li>
+                                        <a
+                                            href="{{ route('odps.index') }}"
+                                            @click="mobileMenuOpen = false"
+                                            class="flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"
+                                        >
+                                            <span>Monitoring kapasitas</span>
+                                            @if ($alerts['near_full_odps'] + $alerts['full_odps'] > 0)
+                                                <span class="rounded-full bg-gradient-to-r from-orange-500 to-yellow-400 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-950">{{ $alerts['near_full_odps'] + $alerts['full_odps'] }}</span>
+                                            @endif
+                                        </a>
                                     </li>
                                 @endcan
                                 @can('view-network')
@@ -236,18 +313,21 @@
                                             @click="mobileMenuOpen = false"
                                             @class([
                                                 'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                                'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('odps.map'),
-                                                'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('odps.map'),
+                                                'noc-box-blue font-semibold' => request()->routeIs('odps.map'),
+                                                'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('odps.map'),
                                             ])
                                         >
+                                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 0 1 3 16.382V5.618a1 1 0 0 1 1.447-.894L9 7m0 13 6-3m-6 3V7m6 10 4.553 2.276A1 1 0 0 0 21 18.382V7.618a1 1 0 0 0-.553-.894L15 4m0 13V4m0 0L9 7" />
+                                            </svg>
                                             <span>Peta jaringan</span>
                                         </a>
                                     </li>
                                 @endcan
                                 @canany(['manage-odp-notes', 'manage-odp-photos'])
-                                    <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400" aria-disabled="true">
+                                    <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400 dark:text-slate-500" aria-disabled="true">
                                         <span>Catatan &amp; foto ODP</span>
-                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Tahap 4</span>
+                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800/80 dark:text-slate-400">Via ODP</span>
                                     </li>
                                 @endcanany
                             </ul>
@@ -257,7 +337,7 @@
                     {{-- Data & Sistem --}}
                     @canany(['import-export', 'view-activity-logs', 'manage-users', 'manage-settings'])
                         <div>
-                            <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Sistem &amp; Administrasi</p>
+                            <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Sistem &amp; Administrasi</p>
                             <ul class="mt-2.5 space-y-1">
                                 @can('import-export')
                                     <li>
@@ -266,8 +346,8 @@
                                             @click="mobileMenuOpen = false"
                                             @class([
                                                 'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                                'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('import-export.*'),
-                                                'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('import-export.*'),
+                                                'noc-box-blue font-semibold' => request()->routeIs('import-export.*'),
+                                                'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('import-export.*'),
                                             ])
                                         >
                                             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -284,8 +364,8 @@
                                             @click="mobileMenuOpen = false"
                                             @class([
                                                 'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                                'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('activity-logs.*'),
-                                                'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('activity-logs.*'),
+                                                'noc-box-blue font-semibold' => request()->routeIs('activity-logs.*'),
+                                                'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('activity-logs.*'),
                                             ])
                                         >
                                             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -302,8 +382,8 @@
                                             @click="mobileMenuOpen = false"
                                             @class([
                                                 'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                                'bg-sky-50 font-semibold text-sky-800' => request()->routeIs('users.*'),
-                                                'text-slate-700 hover:bg-slate-100/80 hover:text-slate-900' => ! request()->routeIs('users.*'),
+                                                'noc-box-blue font-semibold' => request()->routeIs('users.*'),
+                                                'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('users.*'),
                                             ])
                                         >
                                             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -314,9 +394,9 @@
                                     </li>
                                 @endcan
                                 @can('manage-settings')
-                                    <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400" aria-disabled="true">
+                                    <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400 dark:text-slate-500" aria-disabled="true">
                                         <span>Pengaturan</span>
-                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">Tahap 5</span>
+                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800/80 dark:text-slate-400">Tahap 5</span>
                                     </li>
                                 @endcan
                             </ul>
@@ -325,26 +405,28 @@
                 </nav>
 
                 {{-- Sidebar Footer --}}
-                <div class="shrink-0 border-t border-slate-200/80 bg-slate-50/70 px-5 py-3.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs text-slate-500">Akses aktif</span>
-                        <span class="inline-flex items-center rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-sky-800">
+                <div class="shrink-0 border-t border-slate-200/80 bg-slate-50/80 px-4 py-3.5 dark:border-slate-800/90 dark:bg-slate-900/70">
+                    <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-950/60">
+                        <div>
+                            <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Akses aktif</p>
+                            <p class="mt-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-400" x-text="clock || '{{ config('app.timezone') }}'"></p>
+                        </div>
+                        <span class="noc-box-amber inline-flex items-center rounded-lg px-2.5 py-1 text-[11px] font-extrabold capitalize">
                             {{ $roleName }}
                         </span>
                     </div>
-                    <p class="mt-1 text-[11px] text-slate-400">Zona waktu: {{ config('app.timezone') }}</p>
                 </div>
             </aside>
 
             {{-- Main Shell --}}
             <div class="flex min-h-screen flex-col transition-[padding] duration-200 ease-out" :class="sidebarOpen ? 'lg:pl-72' : 'lg:pl-0'">
-                {{-- Header --}}
-                <header class="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+                {{-- Header Telemetry Bar --}}
+                <header class="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/90 bg-white/90 px-4 backdrop-blur-md transition-colors dark:border-slate-800/90 dark:bg-slate-950/85 sm:px-6 lg:px-8">
                     <div class="flex min-w-0 items-center gap-3">
                         {{-- Mobile Drawer Toggle --}}
                         <button
                             type="button"
-                            class="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 lg:hidden"
+                            class="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
                             @click="mobileMenuOpen = !mobileMenuOpen"
                             aria-label="Buka navigasi"
                         >
@@ -356,7 +438,7 @@
                         {{-- Desktop Sidebar Toggle --}}
                         <button
                             type="button"
-                            class="hidden min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 lg:inline-flex"
+                            class="hidden min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 lg:inline-flex"
                             @click="sidebarOpen = !sidebarOpen"
                             aria-label="Toggle sidebar"
                             title="Tampilkan / sembunyikan sidebar"
@@ -369,16 +451,16 @@
 
                         {{-- Header Page Info & Breadcrumb --}}
                         <div class="min-w-0">
-                            <p class="truncate text-sm font-semibold text-slate-900">{{ $currentTitle }}</p>
-                            <nav aria-label="Breadcrumb header" class="hidden items-center gap-1.5 text-xs text-slate-500 sm:flex">
+                            <p class="truncate text-sm font-bold text-slate-900 dark:text-white">{{ $currentTitle }}</p>
+                            <nav aria-label="Breadcrumb header" class="hidden items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 sm:flex">
                                 @foreach ($headerBreadcrumbs as $crumb)
                                     @if (! $loop->first)
-                                        <span aria-hidden="true" class="text-slate-300">/</span>
+                                        <span aria-hidden="true" class="text-slate-300 dark:text-slate-600">/</span>
                                     @endif
                                     @if (! empty($crumb['url']) && ! $loop->last)
-                                        <a href="{{ $crumb['url'] }}" class="truncate hover:text-sky-700">{{ $crumb['label'] }}</a>
+                                        <a href="{{ $crumb['url'] }}" class="truncate hover:text-sky-600 dark:hover:text-cyan-400">{{ $crumb['label'] }}</a>
                                     @else
-                                        <span class="truncate {{ $loop->last ? 'text-slate-700 font-medium' : '' }}">{{ $crumb['label'] }}</span>
+                                        <span class="truncate {{ $loop->last ? 'text-slate-700 font-medium dark:text-slate-200' : '' }}">{{ $crumb['label'] }}</span>
                                     @endif
                                 @endforeach
                             </nav>
@@ -386,31 +468,130 @@
                     </div>
 
                     {{-- Header Right Controls --}}
-                    <div class="flex shrink-0 items-center gap-2 sm:gap-3">
-                        {{-- Notification Dropdown (empty placeholder until module available) --}}
+                    <div class="flex shrink-0 items-center gap-2 sm:gap-2.5">
+                        {{-- Live NOC Pill --}}
+                        <div class="hidden items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-1.5 dark:border-emerald-500/30 dark:bg-emerald-500/10 xl:flex">
+                            <span class="relative flex h-2 w-2">
+                                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                                <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+                            </span>
+                            <span class="font-mono text-[11px] font-bold tracking-wider text-emerald-700 dark:text-emerald-300">NOC LIVE</span>
+                        </div>
+
+                        {{-- Quick Map Jump --}}
+                        @can('view-network')
+                            <a
+                                href="{{ route('odps.map') }}"
+                                class="hidden min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-sky-400 hover:text-sky-700 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-cyan-400 dark:hover:text-cyan-300 md:inline-flex"
+                                title="Buka peta jaringan"
+                            >
+                                <svg class="h-4 w-4 text-sky-600 dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-7-4.35-7-11a7 7 0 1 1 14 0c0 6.65-7 11-7 11z" />
+                                    <circle cx="12" cy="10" r="2.5" />
+                                </svg>
+                                <span>Peta</span>
+                            </a>
+                        @endcan
+
+                        {{-- Theme Switcher (Dark NOC / Minimalist Light) --}}
+                        <button
+                            type="button"
+                            @click="toggleTheme()"
+                            class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:border-amber-400 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-cyan-400"
+                            :aria-label="dark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'"
+                            :title="dark ? 'Ganti ke mode terang minimalis' : 'Ganti ke mode gelap NOC'"
+                        >
+                            <svg x-show="dark" x-cloak class="h-4 w-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <circle cx="12" cy="12" r="4" />
+                                <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+                            </svg>
+                            <svg x-show="!dark" class="h-4 w-4 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                            </svg>
+                            <span class="hidden sm:inline" x-text="dark ? 'Terang' : 'Gelap'"></span>
+                        </button>
+
+                        {{-- Live Alert Notification Dropdown --}}
                         <div x-data="{ open: false }" class="relative">
                             <button
                                 type="button"
                                 @click="open = !open"
                                 @click.outside="open = false"
-                                class="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                                class="relative inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
                                 aria-label="Notifikasi"
                                 :aria-expanded="open.toString()"
                             >
                                 <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0" />
                                 </svg>
+                                @if ($alerts['total'] > 0)
+                                    <span class="noc-box-orange absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px] font-bold">
+                                        {{ $alerts['total'] > 99 ? '99+' : $alerts['total'] }}
+                                    </span>
+                                @endif
                             </button>
 
                             <div
                                 x-cloak
                                 x-show="open"
                                 x-transition
-                                class="absolute right-0 mt-2 w-72 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg"
+                                class="absolute right-0 mt-2 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
                             >
-                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Notifikasi</p>
-                                <p class="mt-2 text-sm font-medium text-slate-700">Belum ada notifikasi</p>
-                                <p class="mt-1 text-xs text-slate-500">Notifikasi operasional akan muncul setelah modul peringatan tersedia.</p>
+                                <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+                                    <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Alert Operasional NOC</p>
+                                    @if ($alerts['total'] > 0)
+                                        <span class="noc-box-amber rounded-full px-2 py-0.5 font-mono text-[10px] font-bold">{{ $alerts['total'] }} aktif</span>
+                                    @endif
+                                </div>
+                                @if ($alerts['total'] === 0 && $alerts['pending_customers'] === 0)
+                                    <div class="p-4">
+                                        <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Semua indikator normal</p>
+                                        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">Tidak ada ODP penuh, port rusak, atau redaman kritis saat ini.</p>
+                                    </div>
+                                @else
+                                    <ul class="divide-y divide-slate-100 text-xs dark:divide-slate-800">
+                                        @if ($alerts['full_odps'] > 0)
+                                            <li>
+                                                <a href="{{ route('odps.map', ['capacityFilter' => 'full']) }}" class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                                                    <span class="font-medium text-slate-700 dark:text-slate-200">ODP penuh (0 port sisa)</span>
+                                                    <span class="rounded-full bg-rose-100 px-2 py-0.5 font-mono font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">{{ $alerts['full_odps'] }}</span>
+                                                </a>
+                                            </li>
+                                        @endif
+                                        @if ($alerts['near_full_odps'] > 0)
+                                            <li>
+                                                <a href="{{ route('odps.map', ['capacityFilter' => 'near_full']) }}" class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                                                    <span class="font-medium text-slate-700 dark:text-slate-200">ODP hampir penuh (&ge;70%)</span>
+                                                    <span class="noc-box-amber rounded-full px-2 py-0.5 font-mono font-bold">{{ $alerts['near_full_odps'] }}</span>
+                                                </a>
+                                            </li>
+                                        @endif
+                                        @if ($alerts['critical_rx'] > 0)
+                                            <li>
+                                                <a href="{{ route('odps.map', ['layerFilter' => 'customers']) }}" class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                                                    <span class="font-medium text-slate-700 dark:text-slate-200">Pelanggan redaman kritis (&lt; -27 dBm)</span>
+                                                    <span class="rounded-full bg-rose-100 px-2 py-0.5 font-mono font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">{{ $alerts['critical_rx'] }}</span>
+                                                </a>
+                                            </li>
+                                        @endif
+                                        @if ($alerts['damaged_ports'] > 0)
+                                            <li>
+                                                <a href="{{ route('odps.index') }}" class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                                                    <span class="font-medium text-slate-700 dark:text-slate-200">Port ODP berstatus rusak</span>
+                                                    <span class="rounded-full bg-orange-100 px-2 py-0.5 font-mono font-bold text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">{{ $alerts['damaged_ports'] }}</span>
+                                                </a>
+                                            </li>
+                                        @endif
+                                        @if ($alerts['pending_customers'] > 0)
+                                            <li>
+                                                <a href="{{ route('customers.index', ['status' => 'pending']) }}" class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                                                    <span class="font-medium text-slate-700 dark:text-slate-200">Pelanggan pending belum terhubung</span>
+                                                    <span class="rounded-full bg-sky-100 px-2 py-0.5 font-mono font-bold text-sky-700 dark:bg-sky-500/20 dark:text-cyan-300">{{ $alerts['pending_customers'] }}</span>
+                                                </a>
+                                            </li>
+                                        @endif
+                                    </ul>
+                                @endif
                             </div>
                         </div>
 
@@ -420,15 +601,15 @@
                                 type="button"
                                 @click="open = !open"
                                 @click.outside="open = false"
-                                class="flex min-h-10 items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left hover:bg-slate-50"
+                                class="flex min-h-10 items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-left transition hover:bg-slate-50 dark:border-slate-700/80 dark:bg-slate-900 dark:hover:bg-slate-800"
                                 :aria-expanded="open.toString()"
                             >
-                                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-700 text-xs font-bold text-white">
+                                <span class="noc-box-blue flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold">
                                     {{ $initials }}
                                 </span>
                                 <span class="hidden min-w-0 sm:block">
-                                    <span class="block max-w-36 truncate text-xs font-semibold text-slate-800">{{ $user?->name }}</span>
-                                    <span class="block text-[11px] capitalize text-slate-500">{{ $roleName }}</span>
+                                    <span class="block max-w-36 truncate text-xs font-semibold text-slate-800 dark:text-slate-100">{{ $user?->name }}</span>
+                                    <span class="block text-[11px] capitalize text-slate-500 dark:text-cyan-400">{{ $roleName }}</span>
                                 </span>
                                 <svg class="h-4 w-4 text-slate-400" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                     <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
@@ -439,15 +620,15 @@
                                 x-cloak
                                 x-show="open"
                                 x-transition
-                                class="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg"
+                                class="absolute right-0 mt-2 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
                             >
-                                <div class="border-b border-slate-100 px-3 py-2.5 sm:hidden">
-                                    <p class="truncate text-sm font-semibold text-slate-900">{{ $user?->name }}</p>
-                                    <p class="text-xs capitalize text-slate-500">{{ $roleName }}</p>
+                                <div class="border-b border-slate-100 px-3 py-2.5 dark:border-slate-800 sm:hidden">
+                                    <p class="truncate text-sm font-semibold text-slate-900 dark:text-white">{{ $user?->name }}</p>
+                                    <p class="text-xs capitalize text-slate-500 dark:text-cyan-400">{{ $roleName }}</p>
                                 </div>
                                 <a
                                     href="{{ route('profile') }}"
-                                    class="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                                    class="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                                 >
                                     Profil
                                 </a>
@@ -455,7 +636,7 @@
                                     @csrf
                                     <button
                                         type="submit"
-                                        class="flex min-h-10 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold text-rose-700 hover:bg-rose-50"
+                                        class="flex min-h-10 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-semibold text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15"
                                     >
                                         Keluar
                                     </button>
@@ -468,7 +649,7 @@
                 {{-- Content Area --}}
                 <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
                     @if (session('status'))
-                        <div role="status" class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+                        <div role="status" class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
                             {{ session('status') }}
                         </div>
                     @endif

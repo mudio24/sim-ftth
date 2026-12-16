@@ -8,13 +8,16 @@
             ['label' => 'Pelanggan'],
         ]"
     >
-        @if ($canManage)
-            <x-slot:actions>
-                <a href="{{ route('customers.create') }}" class="inline-flex min-h-10 items-center justify-center rounded-xl bg-sky-700 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-sky-800">
+        <x-slot:actions>
+            <a href="{{ route('odps.map', ['layerFilter' => 'customers']) }}" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                Peta pelanggan
+            </a>
+            @if ($canManage)
+                <a href="{{ route('customers.create') }}" class="noc-box-blue inline-flex min-h-10 items-center justify-center rounded-xl px-4 py-2 text-sm font-bold transition hover:brightness-110">
                     + Tambah pelanggan
                 </a>
-            </x-slot:actions>
-        @endif
+            @endif
+        </x-slot:actions>
     </x-page-header>
 
     @if ($errorMessage)
@@ -130,9 +133,14 @@
                                 @endif
                             </td>
                             <td class="whitespace-nowrap px-5 py-4">
-                                <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusTone }}">
-                                    {{ $customer->status->label() }}
-                                </span>
+                                <div class="flex flex-col items-start gap-1.5">
+                                    <span class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold {{ $statusTone }}">
+                                        {{ $customer->status->label() }}
+                                    </span>
+                                    @if ($customer->rx_power_dbm !== null)
+                                        <x-optical-badge :value="$customer->rx_power_dbm" label="RX ONU" />
+                                    @endif
+                                </div>
                             </td>
                             <td class="whitespace-nowrap px-5 py-4 text-right">
                                 <div x-data="{ open: false }" class="relative inline-block text-left">

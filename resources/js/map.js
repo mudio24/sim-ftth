@@ -1,10 +1,32 @@
 import L from 'leaflet';
 
-const OSM_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-const DEFAULT_VIEW = [-6.5, 107.6];
+const BASEMAPS = {
+    street: {
+        label: 'Street (OSM)',
+        url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19,
+    },
+    dark: {
+        label: 'NOC Dark',
+        url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+        maxZoom: 19,
+    },
+    satellite: {
+        label: 'Satelit',
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
+        maxZoom: 19,
+    },
+};
 
+const DEFAULT_VIEW = [-6.5, 107.6];
 const mapInstances = new WeakMap();
+
+function isDarkMode() {
+    return document.documentElement.classList.contains('dark');
+}
 
 function destroyMapIfPresent(element) {
     const existing = mapInstances.get(element);
@@ -14,24 +36,85 @@ function destroyMapIfPresent(element) {
     }
 }
 
-function addTileLayer(map) {
-    L.tileLayer(OSM_TILE_URL, {
-        maxZoom: 19,
-        attribution: OSM_ATTRIBUTION,
-    }).addTo(map);
+function createTileLayer(key) {
+    const cfg = BASEMAPS[key] ?? BASEMAPS.street;
+
+    return L.tileLayer(cfg.url, {
+        maxZoom: cfg.maxZoom,
+        attribution: cfg.attribution,
+    });
+}
+
+function addThemeAwareTiles(map, withSwitcher = false) {
+    const streetLayer = createTileLayer('street');
+    const darkLayer = createTileLayer('dark');
+    const satelliteLayer = createTileLayer('satellite');
+
+    satelliteLayer.addTo(map);
+
+    if (withSwitcher) {
+        L.control.layers(
+            {
+                [BASEMAPS.satellite.label]: satelliteLayer,
+                [BASEMAPS.dark.label]: darkLayer,
+                [BASEMAPS.street.label]: streetLayer,
+            },
+            null,
+            { position: 'topright', collapsed: true },
+        ).addTo(map);
+    }
 }
 
 function markerColor(classification) {
     switch (classification) {
         case 'available':
-            return '#059669';
+            return '#06b6d4';
         case 'near_full':
-            return '#d97706';
+            return '#facc15';
         case 'full':
-            return '#e11d48';
+            return '#ea580c';
         default:
-            return '#475569';
+            return '#64748b';
     }
+}
+
+function createPulseIcon(classification) {
+    const isFull = classification === 'full';
+    const dotColor = isFull ? '#ea580c' : '#f59e0b';
+    const pulseColor = isFull ? 'rgba(234, 88, 12, 0.58)' : 'rgba(250, 204, 21, 0.52)';
+
+    return L.divIcon({
+        className: 'ftth-pulse-wrapper',
+        html: `<div class="ftth-pulse-ring" style="--dot-color:${dotColor};--pulse-color:${pulseColor}"><span class="ftth-pulse-dot"></span></div>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11],
+        popupAnchor: [0, -10],
+    });
+}
+
+function customerStatusColors(status) {
+    switch (status) {
+        case 'active':
+            return { fill: '#0ea5e9', stroke: '#075985' };
+        case 'pending':
+            return { fill: '#8b5cf6', stroke: '#5b21b6' };
+        case 'isolated':
+            return { fill: '#f97316', stroke: '#9a3412' };
+        default:
+            return { fill: '#94a3b8', stroke: '#475569' };
+    }
+}
+
+function createCustomerIcon(status) {
+    const { fill, stroke } = customerStatusColors(status);
+
+    return L.divIcon({
+        className: 'ftth-customer-pin',
+        html: `<span style="display:block;width:12px;height:12px;border-radius:3px;background:${fill};border:2px solid ${stroke};box-shadow:0 1px 4px rgba(15,23,42,0.45);"></span>`,
+        iconSize: [12, 12],
+        iconAnchor: [6, 6],
+        popupAnchor: [0, -8],
+    });
 }
 
 function initDetailMaps() {
@@ -45,14 +128,14 @@ function initDetailMaps() {
         }
 
         const map = L.map(el, { zoomControl: true }).setView([lat, lng], 16);
-        addTileLayer(map);
+        addThemeAwareTiles(map, true);
 
         const marker = L.circleMarker([lat, lng], {
             radius: 9,
-            color: '#0369a1',
-            weight: 2,
+            color: '#ffffff',
+            weight: 2.5,
             fillColor: '#0284c7',
-            fillOpacity: 0.85,
+            fillOpacity: 0.92,
         }).addTo(map);
 
         const title = el.dataset.name || 'ODP';
@@ -80,16 +163,16 @@ function initPickerMaps() {
             hasInitial ? [initialLat, initialLng] : DEFAULT_VIEW,
             hasInitial ? 16 : 8,
         );
-        addTileLayer(map);
+        addThemeAwareTiles(map, true);
 
         let marker = null;
         if (hasInitial) {
             marker = L.circleMarker([initialLat, initialLng], {
                 radius: 9,
-                color: '#0369a1',
-                weight: 2,
-                fillColor: '#0284c7',
-                fillOpacity: 0.85,
+                color: '#ffffff',
+                weight: 2.5,
+                fillColor: '#f59e0b',
+                fillOpacity: 0.92,
             }).addTo(map);
         }
 
@@ -103,10 +186,10 @@ function initPickerMaps() {
             } else {
                 marker = L.circleMarker([lat, lng], {
                     radius: 9,
-                    color: '#0369a1',
-                    weight: 2,
-                    fillColor: '#0284c7',
-                    fillOpacity: 0.85,
+                    color: '#ffffff',
+                    weight: 2.5,
+                    fillColor: '#f59e0b',
+                    fillOpacity: 0.92,
                 }).addTo(map);
             }
 
@@ -137,26 +220,108 @@ function initNetworkMaps() {
             markers = [];
         }
 
+        let customerMarkers = [];
+        try {
+            customerMarkers = JSON.parse(el.dataset.customerMarkers || '[]');
+        } catch {
+            customerMarkers = [];
+        }
+
         const map = L.map(el, { zoomControl: true }).setView(DEFAULT_VIEW, 8);
-        addTileLayer(map);
+        addThemeAwareTiles(map, true);
 
         const bounds = [];
-        markers.forEach((item) => {
-            const color = markerColor(item.classification);
-            const marker = L.circleMarker([item.lat, item.lng], {
-                radius: 8,
-                color,
-                weight: 2,
-                fillColor: color,
-                fillOpacity: 0.85,
+
+        if (markers.length > 0 && customerMarkers.length > 0) {
+            customerMarkers.forEach((cust) => {
+                if (typeof cust.odp_lat === 'number' && typeof cust.odp_lng === 'number') {
+                    L.polyline(
+                        [[cust.odp_lat, cust.odp_lng], [cust.lat, cust.lng]],
+                        {
+                            color: '#22d3ee',
+                            weight: 1.8,
+                            opacity: 0.72,
+                            dashArray: '4 4',
+                        },
+                    ).addTo(map);
+                }
+            });
+        }
+
+        customerMarkers.forEach((item) => {
+            const marker = L.marker([item.lat, item.lng], {
+                icon: createCustomerIcon(item.status),
+                zIndexOffset: 100,
             }).addTo(map);
 
+            const odpLine = item.odp_code
+                ? `<div style="font-size:11px;margin-top:4px">ODP: <strong>${escapeHtml(item.odp_code)}</strong>${item.port_number ? ` &middot; Port ${escapeHtml(item.port_number)}` : ''}</div>`
+                : `<div style="font-size:11px;opacity:0.75;margin-top:4px">ODP: Belum terhubung</div>`;
+
+            const rxColor = item.rx_power_dbm && parseFloat(item.rx_power_dbm) < -27 ? '#f97316' : '#06b6d4';
+            const rxLine = item.rx_power_dbm
+                ? `<div style="font-size:11px;margin-top:2px">RX ONU: <strong style="color:${rxColor}">${escapeHtml(item.rx_power_dbm)} dBm</strong></div>`
+                : '';
+
+            const addrLine = item.address
+                ? `<div style="font-size:11px;opacity:0.8;margin-top:3px">${escapeHtml(item.address)}</div>`
+                : '';
+
+            const mapsUrl = `https://www.google.com/maps?q=${encodeURIComponent(item.lat)},${encodeURIComponent(item.lng)}`;
+
             marker.bindPopup(
-                `<div style="min-width:160px">` +
-                `<div style="font-weight:700;font-size:12px;color:#0f172a">${escapeHtml(item.code)}</div>` +
-                `<div style="font-size:13px;font-weight:600;margin-top:2px">${escapeHtml(item.name)}</div>` +
-                `<div style="font-size:12px;color:#475569;margin-top:4px">Status: ${escapeHtml(item.label)} (${item.available_ports}/${item.total_ports} port tersedia)</div>` +
-                `<a href="${escapeHtml(item.detail_url)}" style="display:inline-block;margin-top:6px;font-size:12px;font-weight:600;color:#0369a1;text-decoration:none">Lihat detail ODP &rarr;</a>` +
+                `<div style="min-width:190px;max-width:250px">` +
+                `<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#38bdf8">Pelanggan &middot; ${escapeHtml(item.status_label)}</div>` +
+                `<div style="font-size:13px;font-weight:700;margin-top:2px">${escapeHtml(item.name)}</div>` +
+                addrLine +
+                odpLine +
+                rxLine +
+                `<div style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap">` +
+                `<a href="${escapeHtml(item.detail_url)}" style="font-size:12px;font-weight:700;color:#0ea5e9;text-decoration:none">Detail pelanggan &rarr;</a>` +
+                `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="font-size:12px;font-weight:600;color:#f59e0b;text-decoration:none">Google Maps &nearr;</a>` +
+                `</div>` +
+                `</div>`,
+            );
+
+            bounds.push([item.lat, item.lng]);
+        });
+
+        markers.forEach((item) => {
+            const isCritical = item.classification === 'full' || item.classification === 'near_full';
+            let marker;
+
+            if (isCritical) {
+                marker = L.marker([item.lat, item.lng], {
+                    icon: createPulseIcon(item.classification),
+                    zIndexOffset: 250,
+                }).addTo(map);
+            } else {
+                const color = markerColor(item.classification);
+                marker = L.circleMarker([item.lat, item.lng], {
+                    radius: 8.5,
+                    color: '#ffffff',
+                    weight: 2.5,
+                    fillColor: color,
+                    fillOpacity: 0.92,
+                }).addTo(map);
+            }
+
+            const splitterLine = item.has_splitter
+                ? `<div style="font-size:11px;font-weight:700;color:#f59e0b;margin-top:3px">Splitter tambahan ${escapeHtml(item.splitter_ratio || '')}</div>`
+                : '';
+
+            const mapsUrl = `https://www.google.com/maps?q=${encodeURIComponent(item.lat)},${encodeURIComponent(item.lng)}`;
+
+            marker.bindPopup(
+                `<div style="min-width:190px;max-width:250px">` +
+                `<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:${isCritical ? '#f97316' : '#06b6d4'}">ODP &middot; ${escapeHtml(item.code)}</div>` +
+                `<div style="font-size:13px;font-weight:700;margin-top:2px">${escapeHtml(item.name)}</div>` +
+                `<div style="font-size:12px;margin-top:4px">Status: <strong>${escapeHtml(item.label)}</strong> (${item.available_ports}/${item.total_ports} port tersedia)</div>` +
+                splitterLine +
+                `<div style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap">` +
+                `<a href="${escapeHtml(item.detail_url)}" style="font-size:12px;font-weight:700;color:#0ea5e9;text-decoration:none">Detail ODP &rarr;</a>` +
+                `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="font-size:12px;font-weight:600;color:#f59e0b;text-decoration:none">Google Maps &nearr;</a>` +
+                `</div>` +
                 `</div>`,
             );
 
@@ -191,6 +356,7 @@ function initAllOdpMaps() {
 
 document.addEventListener('DOMContentLoaded', initAllOdpMaps);
 document.addEventListener('livewire:navigated', initAllOdpMaps);
+window.addEventListener('theme-changed', () => requestAnimationFrame(initAllOdpMaps));
 document.addEventListener('livewire:init', () => {
     if (window.Livewire && typeof window.Livewire.hook === 'function') {
         window.Livewire.hook('morph.updated', () => {

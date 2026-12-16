@@ -21,17 +21,17 @@
     <template x-for="toast in toasts" :key="toast.id">
         <div
             x-transition
-            class="pointer-events-auto flex items-start justify-between gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-lg"
+            class="pointer-events-auto flex items-start justify-between gap-3 overflow-hidden rounded-2xl border px-4 py-3 text-sm font-medium shadow-xl backdrop-blur-md"
             :class="toast.type === 'error'
-                ? 'border-rose-200 bg-rose-50 text-rose-900'
-                : 'border-emerald-200 bg-emerald-50 text-emerald-900'"
+                ? 'border-orange-400/50 bg-gradient-to-r from-orange-600/95 to-rose-600/95 text-white'
+                : 'border-cyan-400/40 bg-gradient-to-r from-blue-600/95 to-cyan-600/95 text-white'"
             :role="toast.type === 'error' ? 'alert' : 'status'"
         >
             <span x-text="toast.message"></span>
             <button
                 type="button"
                 @click="remove(toast.id)"
-                class="shrink-0 rounded-lg px-1.5 py-0.5 text-xs opacity-70 hover:opacity-100"
+                class="shrink-0 rounded-lg px-1.5 py-0.5 text-xs opacity-80 hover:opacity-100"
                 aria-label="Tutup notifikasi"
             >
                 &times;

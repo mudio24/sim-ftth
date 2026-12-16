@@ -5,11 +5,43 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <title>{{ isset($title) ? $title.' | ' : '' }}{{ config('app.name') }}</title>
+        <script>
+            (function () {
+                const stored = localStorage.getItem('simftth-theme');
+                const preferDark = stored ? stored === 'dark' : true;
+                if (preferDark) {
+                    document.documentElement.classList.add('dark');
+                }
+            })();
+        </script>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>
-    <body class="min-h-screen bg-slate-100 font-sans text-slate-900 antialiased">
-        <main class="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6">
+    <body
+        x-data="{
+            dark: document.documentElement.classList.contains('dark'),
+            toggleTheme() {
+                this.dark = !this.dark;
+                document.documentElement.classList.toggle('dark', this.dark);
+                localStorage.setItem('simftth-theme', this.dark ? 'dark' : 'light');
+                window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: this.dark ? 'dark' : 'light' } }));
+            }
+        }"
+        class="noc-grid-canvas min-h-screen bg-slate-50 font-sans text-slate-900 antialiased transition-colors dark:text-slate-100"
+    >
+        <div class="fixed top-4 right-4 z-40">
+            <button
+                type="button"
+                @click="toggleTheme()"
+                class="inline-flex min-h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white/90 px-3 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur transition hover:border-sky-400 dark:border-slate-700/80 dark:bg-slate-900/90 dark:text-slate-200 dark:hover:border-cyan-400"
+                :aria-label="dark ? 'Aktifkan mode terang' : 'Aktifkan mode gelap'"
+            >
+                <span class="h-2 w-2 rounded-full" :class="dark ? 'bg-gradient-to-r from-orange-400 to-yellow-300' : 'bg-gradient-to-r from-blue-600 to-cyan-400'"></span>
+                <span x-text="dark ? 'Mode Terang' : 'Mode Gelap'"></span>
+            </button>
+        </div>
+
+        <main class="flex min-h-screen items-center justify-center px-4 py-12 sm:px-6">
             {{ $slot }}
         </main>
         @livewireScripts

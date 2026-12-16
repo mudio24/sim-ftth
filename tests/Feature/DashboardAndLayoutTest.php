@@ -313,6 +313,59 @@ class DashboardAndLayoutTest extends TestCase
         Livewire::actingAs($admin)->test(UserIndex::class)->assertOk();
     }
 
+    public function test_dashboard_exposes_optical_health_priority_odps_alerts_and_theme_toggle(): void
+    {
+        $admin = $this->createUser('admin');
+        $area = Area::factory()->create(['code' => 'PMK', 'name' => 'Pamanukan']);
+        $olt = Olt::factory()->for($area)->create();
+        $pon = Pon::factory()->for($olt)->create(['pon_number' => 1]);
+
+        $odpFull = Odp::factory()->for($pon)->create([
+            'area_id' => $area->id,
+            'code' => 'ODP-CRIT-01',
+            'name' => 'ODP Kritis Full',
+            'status' => OdpStatus::Active,
+            'has_additional_splitter' => true,
+            'additional_splitter_ratio' => '1:4',
+        ]);
+        $port1 = OdpPort::factory()->for($odpFull)->create(['port_number' => 1, 'status' => OdpPortStatus::Occupied]);
+        OdpPort::factory()->for($odpFull)->create(['port_number' => 2, 'status' => OdpPortStatus::Damaged]);
+
+        Customer::factory()->for($area)->for($port1, 'odpPort')->create(['status' => CustomerStatus::Active, 'rx_power_dbm' => '-19.50']);
+        Customer::factory()->for($area)->create(['status' => CustomerStatus::Active, 'rx_power_dbm' => '-25.50']);
+        Customer::factory()->for($area)->create(['status' => CustomerStatus::Active, 'rx_power_dbm' => '-29.10']);
+        Customer::factory()->for($area)->create(['status' => CustomerStatus::Pending, 'rx_power_dbm' => null]);
+
+        Livewire::actingAs($admin)
+            ->test(Dashboard::class)
+            ->assertOk()
+            ->assertViewHas('opticalHealth', [
+                'optimal' => 1,
+                'warning' => 1,
+                'critical' => 1,
+                'unmeasured' => 1,
+                'measured_total' => 3,
+            ])
+            ->assertViewHas('splitterOdpsCount', 1)
+            ->assertViewHas('priorityOdps', fn ($rows): bool => $rows->count() === 1 && $rows->first()['code'] === 'ODP-CRIT-01')
+            ->assertSee('Watchlist ODP prioritas tinggi')
+            ->assertSee('ODP Kritis Full')
+            ->assertSee('Splitter 1:4')
+            ->assertSee('Auto-Live 60d')
+            ->call('toggleAutoRefresh')
+            ->assertSet('autoRefresh', false)
+            ->assertSee('Jeda Live');
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('NOC LIVE')
+            ->assertSee('Alert Operasional NOC')
+            ->assertSee('ODP penuh (0 port sisa)')
+            ->assertSee('Port ODP berstatus rusak')
+            ->assertSee('Pelanggan redaman kritis');
+    }
+
     /**
      * @param  array<string, mixed>  $attributes
      */

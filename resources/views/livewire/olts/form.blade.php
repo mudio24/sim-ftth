@@ -15,15 +15,27 @@
     </x-page-header>
 
     <form wire:submit="save" class="space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-        <div>
-            <label for="olt-area" class="block text-sm font-medium text-slate-700">Wilayah <span class="text-rose-600">*</span></label>
-            <select id="olt-area" wire:model="areaId" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
-                <option value="">Pilih wilayah</option>
-                @foreach ($areas as $area)
-                    <option value="{{ $area->id }}">{{ $area->name }} ({{ $area->code }}){{ $area->is_active ? '' : ' [Nonaktif]' }}</option>
-                @endforeach
-            </select>
-            @error('area_id') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+                <label for="olt-area" class="block text-sm font-medium text-slate-700">Wilayah <span class="text-rose-600">*</span></label>
+                <select id="olt-area" wire:model.live="areaId" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                    <option value="">Pilih wilayah</option>
+                    @foreach ($areas as $area)
+                        <option value="{{ $area->id }}">{{ $area->name }} ({{ $area->code }}){{ $area->is_active ? '' : ' [Nonaktif]' }}</option>
+                    @endforeach
+                </select>
+                @error('area_id') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="olt-pop" class="block text-sm font-medium text-slate-700">POP Induk (opsional)</label>
+                <select id="olt-pop" wire:model="popId" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                    <option value="">— Tanpa POP —</option>
+                    @foreach ($pops as $pop)
+                        <option value="{{ $pop->id }}">{{ $pop->name }} ({{ $pop->code }})</option>
+                    @endforeach
+                </select>
+                @error('pop_id') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+            </div>
         </div>
 
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">

@@ -16,6 +16,7 @@ class Customer extends Model
 
     protected $fillable = [
         'area_id',
+        'area_village_id',
         'odp_port_id',
         'name',
         'phone',
@@ -50,6 +51,11 @@ class Customer extends Model
         return $this->belongsTo(Area::class);
     }
 
+    public function village(): BelongsTo
+    {
+        return $this->belongsTo(AreaVillage::class, 'area_village_id');
+    }
+
     public function odpPort(): BelongsTo
     {
         return $this->belongsTo(OdpPort::class);
@@ -67,7 +73,7 @@ class Customer extends Model
 
     /**
      * Pencarian pelanggan server-side yang dapat dipakai ulang oleh modul pencarian global.
-     * Mencakup kode, nama, telepon, alamat, kode/nama ODP, nama/kode OLT, nomor PON, dan nomor port.
+     * Mencakup nama, telepon, alamat, wilayah, desa, POP, OLT, PON, ODC, ODP, dan nomor port.
      */
     public function scopeSearch(Builder $query, ?string $term): Builder
     {
@@ -82,17 +88,30 @@ class Customer extends Model
             $sub->where('customers.name', 'like', $like)
                 ->orWhere('customers.phone', 'like', $like)
                 ->orWhere('customers.address', 'like', $like)
+                ->orWhereHas('village', function (Builder $village) use ($like): void {
+                    $village->where('name', 'like', $like)->orWhere('district', 'like', $like);
+                })
                 ->orWhereHas('odpPort.odp', function (Builder $odp) use ($like): void {
                     $odp->where('code', 'like', $like)->orWhere('name', 'like', $like);
                 })
+                ->orWhereHas('odpPort.odp.odc', function (Builder $odc) use ($like): void {
+                    $odc->where('code', 'like', $like)->orWhere('name', 'like', $like);
+                })
                 ->orWhereHas('odpPort.odp.pon.olt', function (Builder $olt) use ($like): void {
                     $olt->where('name', 'like', $like)->orWhere('code', 'like', $like);
+                })
+                ->orWhereHas('odpPort.odp.pon.olt.pop', function (Builder $pop) use ($like): void {
+                    $pop->where('name', 'like', $like)->orWhere('code', 'like', $like);
                 });
 
             if (ctype_digit($raw)) {
                 $number = (int) $raw;
                 $sub->orWhereHas('odpPort', fn (Builder $port) => $port->where('port_number', $number))
                     ->orWhereHas('odpPort.odp.pon', fn (Builder $pon) => $pon->where('pon_number', $number));
+            } else {
+                $sub->orWhereHas('area', function (Builder $area) use ($like): void {
+                    $area->where('name', 'like', $like)->orWhere('code', 'like', $like);
+                });
             }
         });
     }

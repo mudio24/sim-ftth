@@ -24,9 +24,24 @@ class Area extends Model
         ];
     }
 
+    public function villages(): HasMany
+    {
+        return $this->hasMany(AreaVillage::class)->orderBy('district')->orderBy('name');
+    }
+
+    public function pops(): HasMany
+    {
+        return $this->hasMany(Pop::class);
+    }
+
     public function olts(): HasMany
     {
         return $this->hasMany(Olt::class);
+    }
+
+    public function odcs(): HasMany
+    {
+        return $this->hasMany(Odc::class);
     }
 
     public function odps(): HasMany

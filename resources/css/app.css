@@ -18,6 +18,43 @@
     display: none !important;
 }
 
+/* Strict Tabel vs Kotak view separation inside <x-window-panel> */
+[data-window-pane='table'] {
+    display: none;
+}
+
+[data-window-pane='grid'] {
+    display: block;
+}
+
+@media (min-width: 768px) {
+    [data-window-view='table'] [data-window-pane='table'] {
+        display: block;
+    }
+
+    [data-window-view='table'] [data-window-pane='grid'] {
+        display: none;
+    }
+
+    [data-window-view='grid'] [data-window-pane='table'] {
+        display: none;
+    }
+
+    [data-window-view='grid'] [data-window-pane='grid'] {
+        display: block;
+    }
+}
+
+/* Thin scrollbar for Workspace Tab strip */
+.workspace-tab-strip {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.workspace-tab-strip::-webkit-scrollbar {
+    display: none;
+}
+
 @layer components {
     /* Primary NOC Gradient Box — Blue to Cyan */
     .noc-box-blue {
@@ -191,9 +228,9 @@ html.dark main .border-slate-100:not([class*='dark:border-']) {
     border-color: #172338;
 }
 
-html.dark main .divide-slate-200:not([class*='dark:divide-']) > :not(:first-child),
-html.dark main .divide-slate-200\/70:not([class*='dark:divide-']) > :not(:first-child),
-html.dark main .divide-slate-100:not([class*='dark:divide-']) > :not(:first-child) {
+html.dark main .divide-slate-200:not([class*='dark:divide-']) > :not(:last-child),
+html.dark main .divide-slate-200\/70:not([class*='dark:divide-']) > :not(:last-child),
+html.dark main .divide-slate-100:not([class*='dark:divide-']) > :not(:last-child) {
     border-color: #18253a;
 }
 
@@ -294,6 +331,12 @@ html.dark main .text-rose-950:not([class*='dark:text-']) {
 html.dark main .border-rose-200:not([class*='dark:border-']),
 html.dark main .border-rose-300:not([class*='dark:border-']) {
     border-color: rgba(251, 113, 133, 0.36);
+}
+
+/* Form controls (inputs, selects, textareas) consistent in light & dark mode */
+main input:not([type='checkbox']):not([type='radio']):not([type='file']):not([class*='bg-']),
+main textarea:not([class*='bg-']) {
+    background-color: #ffffff;
 }
 
 /* Form controls (inputs, selects, textareas) matching NOC IPAM dark inputs */

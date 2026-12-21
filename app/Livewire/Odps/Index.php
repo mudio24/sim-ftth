@@ -3,13 +3,17 @@
 namespace App\Livewire\Odps;
 
 use App\Enums\OdpStatus;
+use App\Livewire\Concerns\HasNetworkDeleteModal;
 use App\Models\Area;
+use App\Models\Odc;
 use App\Models\Odp;
 use App\Models\Olt;
 use App\Models\Pon;
+use App\Services\NetworkDeletionService;
 use App\Services\OdpCapacityService;
 use App\Services\OdpService;
 use DomainException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Url;
@@ -18,7 +22,7 @@ use Livewire\WithPagination;
 
 class Index extends Component
 {
-    use WithPagination;
+    use HasNetworkDeleteModal, WithPagination;
 
     #[Url(except: '')]
     public string $search = '';
@@ -31,6 +35,9 @@ class Index extends Component
 
     #[Url(except: '')]
     public string $ponId = '';
+
+    #[Url(except: '')]
+    public string $odcId = '';
 
     #[Url(except: 'all')]
     public string $status = 'all';
@@ -50,16 +57,24 @@ class Index extends Component
     {
         $this->oltId = '';
         $this->ponId = '';
+        $this->odcId = '';
         $this->resetPage();
     }
 
     public function updatedOltId(): void
     {
         $this->ponId = '';
+        $this->odcId = '';
         $this->resetPage();
     }
 
     public function updatedPonId(): void
+    {
+        $this->odcId = '';
+        $this->resetPage();
+    }
+
+    public function updatedOdcId(): void
     {
         $this->resetPage();
     }
@@ -86,7 +101,14 @@ class Index extends Component
             : "ODP {$updated->name} dinonaktifkan.");
     }
 
-    public function confirmDelete(int $odpId): void
+    protected function resolveDeleteTarget(): ?Model
+    {
+        return $this->confirmingDeleteId !== null
+            ? Odp::query()->find($this->confirmingDeleteId)
+            : null;
+    }
+
+    public function confirmDelete(int $odpId, NetworkDeletionService $deletionService): void
     {
         $odp = Odp::query()->findOrFail($odpId);
         Gate::authorize('delete', $odp);
@@ -94,11 +116,13 @@ class Index extends Component
         $this->confirmingDeleteId = $odp->id;
         $this->confirmingDeleteName = $odp->name;
         $this->errorMessage = null;
+        $this->prepareDeletePlan($odp, $deletionService);
     }
 
     public function cancelDelete(): void
     {
         $this->reset(['confirmingDeleteId', 'confirmingDeleteName']);
+        $this->resetDeletePlan();
     }
 
     public function deleteConfirmed(OdpService $service): void
@@ -112,11 +136,12 @@ class Index extends Component
 
         try {
             $name = $odp->name;
-            $service->deleteOdp($odp, Auth::user());
+            $service->deleteOdp($odp, Auth::user(), $this->deleteOptions);
             $this->reset(['confirmingDeleteId', 'confirmingDeleteName', 'errorMessage']);
+            $this->resetDeletePlan();
             $this->dispatch('toast', type: 'success', message: "ODP {$name} berhasil dihapus.");
         } catch (DomainException $exception) {
-            $this->reset(['confirmingDeleteId', 'confirmingDeleteName']);
+            $this->deleteModalError = $exception->getMessage();
             $this->errorMessage = $exception->getMessage();
             $this->dispatch('toast', type: 'error', message: $exception->getMessage());
         }
@@ -127,14 +152,23 @@ class Index extends Component
         Gate::authorize('viewAny', Odp::class);
 
         $odps = Odp::query()
-            ->with(['pon:id,olt_id,pon_number,label', 'pon.olt:id,area_id,name,code', 'pon.olt.area:id,name,code'])
+            ->with([
+                'odc:id,name,code',
+                'village:id,name,district',
+                'pon:id,olt_id,pon_number,label',
+                'pon.olt:id,area_id,pop_id,name,code',
+                'pon.olt.area:id,name,code',
+                'pon.olt.pop:id,name,code',
+            ])
             ->when($this->search !== '', function ($query): void {
                 $term = '%'.trim($this->search).'%';
                 $query->where(function ($sub) use ($term): void {
                     $sub->where('name', 'like', $term)
                         ->orWhere('code', 'like', $term)
                         ->orWhere('address', 'like', $term)
-                        ->orWhere('location_hint', 'like', $term);
+                        ->orWhere('location_hint', 'like', $term)
+                        ->orWhereHas('odc', fn ($odcQuery) => $odcQuery->where('name', 'like', $term)->orWhere('code', 'like', $term))
+                        ->orWhereHas('village', fn ($vQuery) => $vQuery->where('name', 'like', $term)->orWhere('district', 'like', $term));
                 });
             })
             ->when($this->areaId !== '', function ($query): void {
@@ -146,6 +180,7 @@ class Index extends Component
                 $query->whereHas('pon', fn ($ponQuery) => $ponQuery->where('olt_id', $oltId));
             })
             ->when($this->ponId !== '', fn ($query) => $query->where('pon_id', (int) $this->ponId))
+            ->when($this->odcId !== '', fn ($query) => $query->where('odc_id', (int) $this->odcId))
             ->when($this->status !== 'all', fn ($query) => $query->where('status', $this->status))
             ->orderBy('name')
             ->paginate(15);
@@ -155,8 +190,9 @@ class Index extends Component
         $areas = Area::query()->orderBy('name')->get(['id', 'name', 'code']);
         $olts = Olt::query()
             ->when($this->areaId !== '', fn ($query) => $query->where('area_id', (int) $this->areaId))
-            ->orderBy('name')
-            ->get(['id', 'area_id', 'name', 'code']);
+            ->get(['id', 'area_id', 'name', 'code'])
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
         $pons = Pon::query()
             ->with('olt:id,name')
             ->when($this->oltId !== '', fn ($query) => $query->where('olt_id', (int) $this->oltId))
@@ -164,8 +200,19 @@ class Index extends Component
                 $areaId = (int) $this->areaId;
                 $query->whereHas('olt', fn ($oltQuery) => $oltQuery->where('area_id', $areaId));
             })
+            ->orderBy('olt_id')
             ->orderBy('pon_number')
-            ->get(['id', 'olt_id', 'pon_number', 'label']);
+            ->get(['id', 'olt_id', 'pon_number', 'label'])
+            ->sortBy(fn (Pon $p): string => ($p->olt?->name ?? '').'|'.str_pad((string) $p->pon_number, 6, '0', STR_PAD_LEFT), SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+
+        $odcs = Odc::query()
+            ->when($this->ponId !== '', fn ($query) => $query->where('pon_id', (int) $this->ponId))
+            ->when($this->ponId === '' && $this->oltId !== '', fn ($query) => $query->whereHas('pon', fn ($pq) => $pq->where('olt_id', (int) $this->oltId)))
+            ->when($this->ponId === '' && $this->oltId === '' && $this->areaId !== '', fn ($query) => $query->where('area_id', (int) $this->areaId))
+            ->get(['id', 'name', 'code'])
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
 
         return view('livewire.odps.index', [
             'odps' => $odps,
@@ -173,6 +220,7 @@ class Index extends Component
             'areas' => $areas,
             'olts' => $olts,
             'pons' => $pons,
+            'odcs' => $odcs,
             'canManage' => Gate::allows('create', Odp::class),
         ])->layout('components.layouts.app', [
             'title' => 'Data ODP',

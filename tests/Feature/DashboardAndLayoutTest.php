@@ -366,6 +366,44 @@ class DashboardAndLayoutTest extends TestCase
             ->assertSee('Pelanggan redaman kritis');
     }
 
+    public function test_workspace_tab_bar_renders_smart_keys_wire_navigate_and_logout_cleanup(): void
+    {
+        $admin = $this->createUser('admin');
+        $area = Area::factory()->create(['code' => 'TAB', 'name' => 'Wilayah Tab']);
+        $olt = Olt::factory()->for($area)->create();
+        $pon = Pon::factory()->for($olt)->create(['pon_number' => 1]);
+        $odp1 = Odp::factory()->for($pon)->create(['area_id' => $area->id, 'code' => 'ODP-TAB-1', 'name' => 'ODP Tab Satu']);
+        $odp2 = Odp::factory()->for($pon)->create(['area_id' => $area->id, 'code' => 'ODP-TAB-2', 'name' => 'ODP Tab Dua']);
+
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('simftthWorkspaceTabs', false)
+            ->assertSee("simftth-tabs-{$admin->id}", false)
+            ->assertSee('data-tab-key="dashboard"', false)
+            ->assertSee('data-tab-pinned="true"', false)
+            ->assertSee('wire:navigate', false)
+            ->assertSee("localStorage.removeItem('simftth-tabs-{$admin->id}')", false);
+
+        // Index routes share a stable route-name tab key
+        $this->actingAs($admin)
+            ->get(route('customers.index', ['status' => 'active']))
+            ->assertOk()
+            ->assertSee('data-tab-key="customers.index"', false)
+            ->assertSee('data-tab-pinned="false"', false);
+
+        // Distinct detail records render distinct tab keys so they open side-by-side
+        $this->actingAs($admin)
+            ->get(route('odps.show', $odp1))
+            ->assertOk()
+            ->assertSee('data-tab-key="odps/'.$odp1->id.'"', false);
+
+        $this->actingAs($admin)
+            ->get(route('odps.show', $odp2))
+            ->assertOk()
+            ->assertSee('data-tab-key="odps/'.$odp2->id.'"', false);
+    }
+
     /**
      * @param  array<string, mixed>  $attributes
      */

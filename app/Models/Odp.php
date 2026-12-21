@@ -15,7 +15,9 @@ class Odp extends Model
 
     protected $fillable = [
         'area_id',
+        'area_village_id',
         'pon_id',
+        'odc_id',
         'name',
         'code',
         'address',
@@ -48,9 +50,19 @@ class Odp extends Model
         return $this->belongsTo(Area::class);
     }
 
+    public function village(): BelongsTo
+    {
+        return $this->belongsTo(AreaVillage::class, 'area_village_id');
+    }
+
     public function pon(): BelongsTo
     {
         return $this->belongsTo(Pon::class);
+    }
+
+    public function odc(): BelongsTo
+    {
+        return $this->belongsTo(Odc::class);
     }
 
     public function ports(): HasMany

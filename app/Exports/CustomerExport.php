@@ -16,7 +16,7 @@ class CustomerExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMap
     public function query(): Builder
     {
         return Customer::query()
-            ->with(['area', 'odpPort.odp.pon.olt'])
+            ->with(['area', 'village', 'odpPort.odp.odc', 'odpPort.odp.pon.olt.pop'])
             ->orderBy('id');
     }
 
@@ -28,6 +28,7 @@ class CustomerExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMap
         return [
             'kode_wilayah',
             'nama_wilayah',
+            'desa',
             'nama_lengkap',
             'nomor_hp',
             'email',
@@ -36,8 +37,12 @@ class CustomerExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMap
             'paket_layanan',
             'status',
             'tanggal_pasang',
+            'kode_pop',
+            'nama_pop',
             'kode_olt',
             'nomor_pon',
+            'kode_odc',
+            'nama_odc',
             'kode_odp',
             'nomor_port',
             'sn_onu',
@@ -59,6 +64,7 @@ class CustomerExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMap
         return [
             $row->area?->code ?? '',
             $row->area?->name ?? '',
+            $row->village?->name ?? '',
             $row->name,
             $row->phone ?? '',
             $row->email ?? '',
@@ -67,8 +73,12 @@ class CustomerExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMap
             $row->service_package ?? '',
             $row->status->value,
             $row->installed_at?->format('Y-m-d') ?? '',
+            $row->odpPort?->odp?->pon?->olt?->pop?->code ?? '',
+            $row->odpPort?->odp?->pon?->olt?->pop?->name ?? '',
             $row->odpPort?->odp?->pon?->olt?->code ?? '',
             $row->odpPort?->odp?->pon?->pon_number ?? '',
+            $row->odpPort?->odp?->odc?->code ?? '',
+            $row->odpPort?->odp?->odc?->name ?? '',
             $row->odpPort?->odp?->code ?? '',
             $row->odpPort?->port_number ?? '',
             $row->onu_serial_number ?? '',

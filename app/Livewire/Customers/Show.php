@@ -158,10 +158,13 @@ class Show extends Component
         $customer = Customer::query()
             ->with([
                 'area:id,name,code',
+                'village:id,name,district',
                 'odpPort:id,odp_id,port_number,status',
-                'odpPort.odp:id,pon_id,name,code,latitude,longitude,in_power_dbm,out_power_dbm,has_additional_splitter,additional_splitter_ratio',
+                'odpPort.odp:id,pon_id,odc_id,area_village_id,name,code,latitude,longitude,in_power_dbm,out_power_dbm,has_additional_splitter,additional_splitter_ratio',
+                'odpPort.odp.odc:id,name,code,in_power_dbm,out_power_dbm',
                 'odpPort.odp.pon:id,olt_id,pon_number,label,sfp_type,sfp_tx_power_dbm',
-                'odpPort.odp.pon.olt:id,area_id,name,code',
+                'odpPort.odp.pon.olt:id,area_id,pop_id,name,code',
+                'odpPort.odp.pon.olt.pop:id,name,code',
                 'odpPort.odp.pon.olt.area:id,name,code',
                 'opticalPowerHistories' => fn ($query) => $query->with('recordedBy:id,name')->limit(15),
             ])

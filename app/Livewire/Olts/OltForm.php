@@ -4,6 +4,7 @@ namespace App\Livewire\Olts;
 
 use App\Models\Area;
 use App\Models\Olt;
+use App\Models\Pop;
 use App\Services\NetworkInfrastructureService;
 use App\Support\CoordinateParser;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +20,8 @@ class OltForm extends Component
     public ?int $oltId = null;
 
     public string $areaId = '';
+
+    public string $popId = '';
 
     public string $name = '';
 
@@ -44,6 +47,7 @@ class OltForm extends Component
             Gate::authorize('update', $olt);
             $this->oltId = $olt->id;
             $this->areaId = (string) $olt->area_id;
+            $this->popId = (string) ($olt->pop_id ?? '');
             $this->name = $olt->name;
             $this->code = $olt->code;
             $this->brand = (string) ($olt->brand ?? '');
@@ -63,6 +67,20 @@ class OltForm extends Component
         if ($preselectedArea !== null && Area::query()->whereKey($preselectedArea)->exists()) {
             $this->areaId = (string) $preselectedArea;
         }
+
+        $preselectedPop = request()->query('pop_id');
+        if ($preselectedPop !== null) {
+            $pop = Pop::query()->find($preselectedPop);
+            if ($pop) {
+                $this->popId = (string) $pop->id;
+                $this->areaId = (string) $pop->area_id;
+            }
+        }
+    }
+
+    public function updatedAreaId(): void
+    {
+        $this->popId = '';
     }
 
     public function save(NetworkInfrastructureService $service)
@@ -85,6 +103,7 @@ class OltForm extends Component
 
         $validated = Validator::make([
             'area_id' => $this->areaId !== '' ? (int) $this->areaId : null,
+            'pop_id' => $this->popId !== '' ? (int) $this->popId : null,
             'name' => $this->name,
             'code' => $this->code,
             'brand' => $brand !== '' ? $brand : null,
@@ -97,6 +116,7 @@ class OltForm extends Component
             'is_active' => $this->isActive,
         ], [
             'area_id' => ['required', 'integer', Rule::exists('areas', 'id')],
+            'pop_id' => ['nullable', 'integer', Rule::exists('pops', 'id')],
             'name' => ['required', 'string', 'max:255'],
             'code' => [
                 'required',
@@ -143,6 +163,10 @@ class OltForm extends Component
         return view('livewire.olts.form', [
             'editing' => $this->oltId !== null,
             'areas' => Area::query()->orderBy('name')->get(['id', 'name', 'code', 'is_active']),
+            'pops' => Pop::query()
+                ->when($this->areaId !== '', fn ($q) => $q->where('area_id', (int) $this->areaId))
+                ->orderBy('name')
+                ->get(['id', 'area_id', 'name', 'code']),
         ])->layout('components.layouts.app', [
             'title' => $pageTitle,
             'pageTitle' => $pageTitle,

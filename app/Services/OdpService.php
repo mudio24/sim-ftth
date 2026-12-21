@@ -49,7 +49,13 @@ class OdpService
 
             $target->fill([
                 'area_id' => $pon->olt->area_id,
+                'area_village_id' => array_key_exists('area_village_id', $data)
+                    ? $data['area_village_id']
+                    : ($isNew ? null : $target->area_village_id),
                 'pon_id' => $pon->id,
+                'odc_id' => array_key_exists('odc_id', $data)
+                    ? $data['odc_id']
+                    : ($isNew ? null : $target->odc_id),
                 'name' => $data['name'],
                 'code' => $data['code'],
                 'address' => $data['address'],
@@ -108,37 +114,12 @@ class OdpService
         });
     }
 
-    public function deleteOdp(Odp $odp, User $actor): void
+    /**
+     * @param  list<string>  $options
+     */
+    public function deleteOdp(Odp $odp, User $actor, array $options = []): void
     {
-        DB::transaction(function () use ($odp, $actor): void {
-            $target = Odp::query()->lockForUpdate()->findOrFail($odp->id);
-
-            $portIds = $target->ports()->pluck('id');
-            $hasConnectionHistory = $portIds->isNotEmpty() && DB::table('customer_connection_histories')
-                ->whereIn('old_odp_port_id', $portIds)
-                ->orWhereIn('new_odp_port_id', $portIds)
-                ->exists();
-
-            if ($portIds->isNotEmpty() || $hasConnectionHistory) {
-                throw new DomainException('ODP tidak dapat dihapus karena masih memiliki port atau riwayat koneksi. Nonaktifkan ODP jika tidak lagi digunakan.');
-            }
-
-            if ($target->notes()->exists() || $target->photos()->withTrashed()->exists() || $target->capacityHistories()->exists()) {
-                throw new DomainException('ODP tidak dapat dihapus karena masih memiliki catatan, foto, atau riwayat kapasitas.');
-            }
-
-            $properties = ['name' => $target->name, 'code' => $target->code];
-            $targetId = $target->id;
-            $target->delete();
-
-            ActivityLog::create([
-                'user_id' => $actor->id,
-                'action' => 'odp.deleted',
-                'subject_type' => Odp::class,
-                'subject_id' => $targetId,
-                'properties' => $properties,
-            ]);
-        });
+        app(NetworkDeletionService::class)->delete($odp, $actor, $options);
     }
 
     public function syncPortCapacity(Odp $odp, int $targetCapacity, User $actor): void

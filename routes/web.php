@@ -16,6 +16,9 @@ use App\Livewire\Dashboard;
 use App\Livewire\ImportExport\ImportWizard;
 use App\Livewire\ImportExport\Index as ImportExportIndex;
 use App\Livewire\ImportExport\ShowBatch as ImportExportShowBatch;
+use App\Livewire\Odcs\Index as OdcIndex;
+use App\Livewire\Odcs\OdcForm;
+use App\Livewire\Odcs\Show as OdcShow;
 use App\Livewire\Odps\Index as OdpIndex;
 use App\Livewire\Odps\ManagePorts as OdpManagePorts;
 use App\Livewire\Odps\Map as OdpMap;
@@ -27,6 +30,9 @@ use App\Livewire\Olts\Show as OltShow;
 use App\Livewire\Pons\Index as PonIndex;
 use App\Livewire\Pons\PonForm;
 use App\Livewire\Pons\Show as PonShow;
+use App\Livewire\Pops\Index as PopIndex;
+use App\Livewire\Pops\PopForm;
+use App\Livewire\Pops\Show as PopShow;
 use App\Livewire\Profile;
 use App\Livewire\Users\Index as UserIndex;
 use App\Livewire\Users\ResetPassword as UserResetPassword;
@@ -59,6 +65,13 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/{area}/edit', AreaForm::class)->middleware('can:manage-network')->name('edit');
     });
 
+    Route::prefix('pops')->name('pops.')->group(function () {
+        Route::get('/', PopIndex::class)->middleware('can:view-network')->name('index');
+        Route::get('/create', PopForm::class)->middleware('can:manage-network')->name('create');
+        Route::get('/{pop}', PopShow::class)->middleware('can:view-network')->name('show');
+        Route::get('/{pop}/edit', PopForm::class)->middleware('can:manage-network')->name('edit');
+    });
+
     Route::prefix('olts')->name('olts.')->group(function () {
         Route::get('/', OltIndex::class)->middleware('can:view-network')->name('index');
         Route::get('/create', OltForm::class)->middleware('can:manage-network')->name('create');
@@ -71,6 +84,13 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/create', PonForm::class)->middleware('can:manage-network')->name('create');
         Route::get('/{pon}', PonShow::class)->middleware('can:view-network')->name('show');
         Route::get('/{pon}/edit', PonForm::class)->middleware('can:manage-network')->name('edit');
+    });
+
+    Route::prefix('odcs')->name('odcs.')->group(function () {
+        Route::get('/', OdcIndex::class)->middleware('can:view-network')->name('index');
+        Route::get('/create', OdcForm::class)->middleware('can:manage-network')->name('create');
+        Route::get('/{odc}', OdcShow::class)->middleware('can:view-network')->name('show');
+        Route::get('/{odc}/edit', OdcForm::class)->middleware('can:manage-network')->name('edit');
     });
 
     Route::prefix('odps')->name('odps.')->group(function () {

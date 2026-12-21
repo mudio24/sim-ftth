@@ -56,10 +56,10 @@
     </div>
 
     {{-- Hierarchy & Location Details --}}
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         <dl class="grid gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 sm:grid-cols-2">
             <div class="bg-white p-5">
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">PON Induk</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">PON &amp; ODC Induk</dt>
                 <dd class="mt-2 font-semibold text-slate-900">
                     @if ($odp->pon)
                         <a href="{{ route('pons.show', $odp->pon) }}" class="text-sky-700 hover:text-sky-900">PON {{ $odp->pon->pon_number }}</a>
@@ -68,9 +68,17 @@
                         —
                     @endif
                 </dd>
+                <dd class="mt-1 text-xs text-slate-600">
+                    ODC:
+                    @if ($odp->odc)
+                        <a href="{{ route('odcs.show', $odp->odc) }}" class="font-semibold text-amber-700 hover:underline dark:text-amber-300">{{ $odp->odc->name }} ({{ $odp->odc->code }})</a>
+                    @else
+                        <span class="text-slate-400">Langsung dari PON</span>
+                    @endif
+                </dd>
             </div>
             <div class="bg-white p-5">
-                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">OLT &amp; Wilayah</dt>
+                <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">POP, OLT &amp; Wilayah</dt>
                 <dd class="mt-2 font-semibold text-slate-900">
                     @if ($odp->pon?->olt)
                         <a href="{{ route('olts.show', $odp->pon->olt) }}" class="text-sky-700 hover:text-sky-900">{{ $odp->pon->olt->name }}</a>
@@ -78,9 +86,12 @@
                         —
                     @endif
                 </dd>
-                <dd class="mt-0.5 text-xs text-slate-500">
+                <dd class="mt-0.5 space-y-0.5 text-xs text-slate-500">
+                    @if ($odp->pon?->olt?->pop)
+                        <p>POP: <a href="{{ route('pops.show', $odp->pon->olt->pop) }}" class="font-medium text-sky-700 hover:underline">{{ $odp->pon->olt->pop->name }}</a></p>
+                    @endif
                     @if ($odp->pon?->olt?->area)
-                        Wilayah: <a href="{{ route('areas.show', $odp->pon->olt->area) }}" class="hover:text-sky-700">{{ $odp->pon->olt->area->name }}</a>
+                        <p>Wilayah: <a href="{{ route('areas.show', $odp->pon->olt->area) }}" class="hover:text-sky-700">{{ $odp->pon->olt->area->name }}</a>@if ($odp->village) &middot; Desa {{ $odp->village->name }}@endif</p>
                     @endif
                 </dd>
             </div>
@@ -158,7 +169,7 @@
                     ></div>
                 </div>
             @else
-                <div class="mt-4 flex h-56 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 text-center">
+                <div class="mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center">
                     <p class="text-sm font-semibold text-slate-700">Lokasi GPS belum ditentukan</p>
                     <p class="mt-1 text-xs text-slate-500">Koordinat latitude dan longitude belum tercatat di database.</p>
                 </div>
@@ -187,9 +198,9 @@
     @endif
 
     {{-- Notes & Photos Grid --}}
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         {{-- ODP Notes --}}
-        <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <h2 class="text-base font-semibold text-slate-900">Catatan kondisi ODP</h2>
             <p class="mt-0.5 text-xs text-slate-500">Riwayat catatan teknis dari lapangan dan operasional.</p>
 
@@ -230,13 +241,13 @@
                         @endif
                     </div>
                 @empty
-                    <p class="py-6 text-center text-sm text-slate-500">Belum ada catatan pada ODP ini.</p>
+                    <p class="py-3 text-center text-sm text-slate-500">Belum ada catatan pada ODP ini.</p>
                 @endforelse
             </div>
         </article>
 
         {{-- ODP Photos --}}
-        <article class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <h2 class="text-base font-semibold text-slate-900">Galeri foto ODP</h2>
             <p class="mt-0.5 text-xs text-slate-500">Dokumentasi kondisi fisik (JPG, PNG, WEBP maksimal 5 MB).</p>
 
@@ -274,7 +285,7 @@
                         </div>
                     </div>
                 @empty
-                    <p class="col-span-full py-6 text-center text-sm text-slate-500">Belum ada foto dokumentasi ODP.</p>
+                    <p class="col-span-full py-3 text-center text-sm text-slate-500">Belum ada foto dokumentasi ODP.</p>
                 @endforelse
             </div>
         </article>
@@ -324,5 +335,8 @@
         :open="$confirmingDelete"
         title="Hapus ODP"
         :message="'Yakin ingin menghapus ODP '.$odp->name.'?'"
+        :deletePlan="$deletePlan"
+        :selectedOptions="$deleteOptions"
+        :modalError="$deleteModalError"
     />
 </section>

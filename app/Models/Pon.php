@@ -35,6 +35,11 @@ class Pon extends Model
         return $this->belongsTo(Olt::class);
     }
 
+    public function odcs(): HasMany
+    {
+        return $this->hasMany(Odc::class);
+    }
+
     public function odps(): HasMany
     {
         return $this->hasMany(Odp::class);

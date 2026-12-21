@@ -14,6 +14,7 @@ class Olt extends Model
 
     protected $fillable = [
         'area_id',
+        'pop_id',
         'name',
         'code',
         'brand',
@@ -38,6 +39,11 @@ class Olt extends Model
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class);
+    }
+
+    public function pop(): BelongsTo
+    {
+        return $this->belongsTo(Pop::class);
     }
 
     public function pons(): HasMany

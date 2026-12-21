@@ -15,15 +15,27 @@
     </x-page-header>
 
     <form wire:submit="save" class="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-        <div>
-            <label for="customer-area" class="block text-sm font-medium text-slate-700">Wilayah <span class="text-rose-600">*</span></label>
-            <select id="customer-area" wire:model="areaId" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
-                <option value="">Pilih wilayah</option>
-                @foreach ($areas as $area)
-                    <option value="{{ $area->id }}">{{ $area->name }} ({{ $area->code }})</option>
-                @endforeach
-            </select>
-            @error('area_id') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+                <label for="customer-area" class="block text-sm font-medium text-slate-700">Wilayah <span class="text-rose-600">*</span></label>
+                <select id="customer-area" wire:model.live="areaId" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                    <option value="">Pilih wilayah</option>
+                    @foreach ($areas as $area)
+                        <option value="{{ $area->id }}">{{ $area->name }} ({{ $area->code }})</option>
+                    @endforeach
+                </select>
+                @error('area_id') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="customer-village" class="block text-sm font-medium text-slate-700">Desa / Kelurahan (opsional)</label>
+                <select id="customer-village" wire:model="areaVillageId" @disabled($areaId === '') class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm disabled:opacity-50 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                    <option value="">{{ $areaId === '' ? 'Pilih wilayah terlebih dahulu' : 'Belum ditentukan' }}</option>
+                    @foreach ($villages as $village)
+                        <option value="{{ $village->id }}">{{ $village->name }}{{ $village->district ? ' (Kec. '.$village->district.')' : '' }}</option>
+                    @endforeach
+                </select>
+                @error('area_village_id') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+            </div>
         </div>
 
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">

@@ -2,9 +2,12 @@
 
 namespace App\Livewire\Areas;
 
+use App\Livewire\Concerns\HasNetworkDeleteModal;
 use App\Models\Area;
+use App\Services\NetworkDeletionService;
 use App\Services\NetworkInfrastructureService;
 use DomainException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Url;
@@ -13,7 +16,7 @@ use Livewire\WithPagination;
 
 class Index extends Component
 {
-    use WithPagination;
+    use HasNetworkDeleteModal, WithPagination;
 
     #[Url(except: '')]
     public string $search = '';
@@ -50,7 +53,14 @@ class Index extends Component
             : "Wilayah {$updated->name} dinonaktifkan.");
     }
 
-    public function confirmDelete(int $areaId): void
+    protected function resolveDeleteTarget(): ?Model
+    {
+        return $this->confirmingDeleteId !== null
+            ? Area::query()->find($this->confirmingDeleteId)
+            : null;
+    }
+
+    public function confirmDelete(int $areaId, NetworkDeletionService $deletionService): void
     {
         $area = Area::query()->findOrFail($areaId);
         Gate::authorize('delete', $area);
@@ -58,11 +68,13 @@ class Index extends Component
         $this->confirmingDeleteId = $area->id;
         $this->confirmingDeleteName = $area->name;
         $this->errorMessage = null;
+        $this->prepareDeletePlan($area, $deletionService);
     }
 
     public function cancelDelete(): void
     {
         $this->reset(['confirmingDeleteId', 'confirmingDeleteName']);
+        $this->resetDeletePlan();
     }
 
     public function deleteConfirmed(NetworkInfrastructureService $service): void
@@ -76,11 +88,12 @@ class Index extends Component
 
         try {
             $name = $area->name;
-            $service->deleteArea($area, Auth::user());
+            $service->deleteArea($area, Auth::user(), $this->deleteOptions);
             $this->reset(['confirmingDeleteId', 'confirmingDeleteName', 'errorMessage']);
+            $this->resetDeletePlan();
             $this->dispatch('toast', type: 'success', message: "Wilayah {$name} berhasil dihapus.");
         } catch (DomainException $exception) {
-            $this->reset(['confirmingDeleteId', 'confirmingDeleteName']);
+            $this->deleteModalError = $exception->getMessage();
             $this->errorMessage = $exception->getMessage();
             $this->dispatch('toast', type: 'error', message: $exception->getMessage());
         }
@@ -91,12 +104,14 @@ class Index extends Component
         Gate::authorize('viewAny', Area::class);
 
         $areas = Area::query()
-            ->withCount(['olts', 'odps', 'customers'])
+            ->with(['villages:id,area_id,name,district'])
+            ->withCount(['villages', 'pops', 'olts', 'odps', 'customers'])
             ->when($this->search !== '', function ($query): void {
                 $term = '%'.trim($this->search).'%';
                 $query->where(function ($sub) use ($term): void {
                     $sub->where('name', 'like', $term)
-                        ->orWhere('code', 'like', $term);
+                        ->orWhere('code', 'like', $term)
+                        ->orWhereHas('villages', fn ($vq) => $vq->where('name', 'like', $term)->orWhere('district', 'like', $term));
                 });
             })
             ->when($this->status === 'active', fn ($query) => $query->where('is_active', true))

@@ -9,6 +9,18 @@
         ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
         ->implode('') ?: 'U';
     $currentTitle = $pageTitle ?? $title ?? 'Dashboard';
+    $routeName = request()->route()?->getName();
+    $isSingleTabRoute = $routeName !== null && (
+        $routeName === 'dashboard'
+        || $routeName === 'profile'
+        || str_ends_with($routeName, '.index')
+        || str_ends_with($routeName, '.map')
+        || str_ends_with($routeName, '.create')
+    );
+    $tabKey = $routeName === 'dashboard'
+        ? 'dashboard'
+        : ($isSingleTabRoute ? $routeName : (trim(request()->path(), '/') ?: 'dashboard'));
+    $tabPinned = $tabKey === 'dashboard';
     $headerBreadcrumbs = $breadcrumbs ?? [
         ['label' => 'Dashboard', 'url' => route('dashboard')],
         ...($currentTitle !== 'Dashboard' ? [['label' => $currentTitle]] : []),
@@ -30,27 +42,54 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <title>{{ isset($title) ? $title.' | ' : '' }}{{ config('app.name') }}</title>
         <script>
-            (function () {
+            window.__simftthApplyTheme = function () {
                 const stored = localStorage.getItem('simftth-theme');
                 const preferDark = stored ? stored === 'dark' : true;
-                if (preferDark) {
-                    document.documentElement.classList.add('dark');
-                }
-            })();
+                document.documentElement.classList.toggle('dark', preferDark);
+                return preferDark;
+            };
+            window.__simftthApplyTheme();
+            if (!window.__simftthThemeListenersAttached) {
+                window.__simftthThemeListenersAttached = true;
+                document.addEventListener('livewire:navigating', window.__simftthApplyTheme);
+                document.addEventListener('livewire:navigated', () => {
+                    const isDark = window.__simftthApplyTheme();
+                    window.dispatchEvent(new CustomEvent('theme-synced', { detail: { theme: isDark ? 'dark' : 'light' } }));
+                });
+                window.addEventListener('storage', (event) => {
+                    if (event.key === 'simftth-theme') {
+                        const isDark = window.__simftthApplyTheme();
+                        window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: isDark ? 'dark' : 'light' } }));
+                    }
+                });
+            }
         </script>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>
-    <body class="noc-grid-canvas min-h-screen overflow-x-hidden bg-slate-50 font-sans text-slate-900 antialiased transition-colors dark:text-slate-100">
+    <body class="noc-grid-canvas min-h-screen overflow-x-hidden bg-slate-50 font-sans text-slate-900 antialiased transition-colors dark:bg-[#061024] dark:text-slate-100">
         <div
             x-data="{
                 mobileMenuOpen: false,
-                sidebarOpen: true,
+                sidebarOpen: localStorage.getItem('simftth-sidebar-open') !== 'false',
                 dark: document.documentElement.classList.contains('dark'),
                 clock: '',
                 init() {
+                    this.syncTheme();
+                    if (window.__simftthClockTimer) {
+                        clearInterval(window.__simftthClockTimer);
+                    }
                     this.tick();
-                    setInterval(() => this.tick(), 1000);
+                    window.__simftthClockTimer = setInterval(() => this.tick(), 1000);
+                },
+                syncTheme() {
+                    this.dark = typeof window.__simftthApplyTheme === 'function'
+                        ? window.__simftthApplyTheme()
+                        : document.documentElement.classList.contains('dark');
+                },
+                toggleSidebar() {
+                    this.sidebarOpen = !this.sidebarOpen;
+                    localStorage.setItem('simftth-sidebar-open', this.sidebarOpen ? 'true' : 'false');
                 },
                 tick() {
                     try {
@@ -73,6 +112,8 @@
                 }
             }"
             @keydown.escape.window="mobileMenuOpen = false"
+            @theme-synced.window="dark = ($event.detail?.theme === 'dark')"
+            @theme-changed.window="dark = ($event.detail?.theme === 'dark')"
             class="min-h-screen overflow-x-hidden"
         >
             {{-- Mobile Backdrop --}}
@@ -99,7 +140,7 @@
                 {{-- Brand Logo --}}
                 <div class="relative flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/80 px-5 dark:border-slate-800/90">
                     <div class="noc-stripe-mixed pointer-events-none absolute inset-x-0 top-0 h-0.5"></div>
-                    <a href="{{ route('dashboard') }}" class="flex min-w-0 items-center gap-3">
+                    <a href="{{ route('dashboard') }}" wire:navigate class="flex min-w-0 items-center gap-3">
                         <div class="noc-box-blue flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
                             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
@@ -133,6 +174,7 @@
                                 <li>
                                     <a
                                         href="{{ route('dashboard') }}"
+                                        wire:navigate
                                         @click="mobileMenuOpen = false"
                                         @class([
                                             'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
@@ -151,6 +193,7 @@
                                 <li>
                                     <a
                                         href="{{ route('customers.index') }}"
+                                        wire:navigate
                                         @click="mobileMenuOpen = false"
                                         class="flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"
                                     >
@@ -176,6 +219,7 @@
                                 <li>
                                     <a
                                         href="{{ route('areas.index') }}"
+                                        wire:navigate
                                         @click="mobileMenuOpen = false"
                                         @class([
                                             'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
@@ -189,7 +233,23 @@
                                 </li>
                                 <li>
                                     <a
+                                        href="{{ route('pops.index') }}"
+                                        wire:navigate
+                                        @click="mobileMenuOpen = false"
+                                        @class([
+                                            'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                                            'noc-box-blue font-semibold' => request()->routeIs('pops.*'),
+                                            'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('pops.*'),
+                                        ])
+                                    >
+                                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('pops.*') ? 'bg-yellow-300' : 'bg-blue-500/70' }}"></span>
+                                        <span>POP</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a
                                         href="{{ route('olts.index') }}"
+                                        wire:navigate
                                         @click="mobileMenuOpen = false"
                                         @class([
                                             'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
@@ -204,6 +264,7 @@
                                 <li>
                                     <a
                                         href="{{ route('pons.index') }}"
+                                        wire:navigate
                                         @click="mobileMenuOpen = false"
                                         @class([
                                             'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
@@ -217,7 +278,23 @@
                                 </li>
                                 <li>
                                     <a
+                                        href="{{ route('odcs.index') }}"
+                                        wire:navigate
+                                        @click="mobileMenuOpen = false"
+                                        @class([
+                                            'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                                            'noc-box-blue font-semibold' => request()->routeIs('odcs.*'),
+                                            'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('odcs.*'),
+                                        ])
+                                    >
+                                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('odcs.*') ? 'bg-yellow-300' : 'bg-orange-500/80' }}"></span>
+                                        <span>ODC</span>
+                                    </a>
+                                </li>
+                                <li>
+                                    <a
                                         href="{{ route('odps.index') }}"
+                                        wire:navigate
                                         @click="mobileMenuOpen = false"
                                         @class([
                                             'flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition',
@@ -251,6 +328,7 @@
                                     <li>
                                         <a
                                             href="{{ route('customers.index') }}"
+                                            wire:navigate
                                             @click="mobileMenuOpen = false"
                                             @class([
                                                 'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
@@ -269,6 +347,7 @@
                                     <li>
                                         <a
                                             href="{{ route('connection-histories.index') }}"
+                                            wire:navigate
                                             @click="mobileMenuOpen = false"
                                             @class([
                                                 'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
@@ -296,6 +375,7 @@
                                     <li>
                                         <a
                                             href="{{ route('odps.index') }}"
+                                            wire:navigate
                                             @click="mobileMenuOpen = false"
                                             class="flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"
                                         >
@@ -310,6 +390,7 @@
                                     <li>
                                         <a
                                             href="{{ route('odps.map') }}"
+                                            wire:navigate
                                             @click="mobileMenuOpen = false"
                                             @class([
                                                 'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
@@ -343,6 +424,7 @@
                                     <li>
                                         <a
                                             href="{{ route('import-export.index') }}"
+                                            wire:navigate
                                             @click="mobileMenuOpen = false"
                                             @class([
                                                 'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
@@ -361,6 +443,7 @@
                                     <li>
                                         <a
                                             href="{{ route('activity-logs.index') }}"
+                                            wire:navigate
                                             @click="mobileMenuOpen = false"
                                             @class([
                                                 'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
@@ -379,6 +462,7 @@
                                     <li>
                                         <a
                                             href="{{ route('users.index') }}"
+                                            wire:navigate
                                             @click="mobileMenuOpen = false"
                                             @class([
                                                 'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
@@ -439,7 +523,7 @@
                         <button
                             type="button"
                             class="hidden min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 lg:inline-flex"
-                            @click="sidebarOpen = !sidebarOpen"
+                            @click="toggleSidebar()"
                             aria-label="Toggle sidebar"
                             title="Tampilkan / sembunyikan sidebar"
                         >
@@ -458,7 +542,7 @@
                                         <span aria-hidden="true" class="text-slate-300 dark:text-slate-600">/</span>
                                     @endif
                                     @if (! empty($crumb['url']) && ! $loop->last)
-                                        <a href="{{ $crumb['url'] }}" class="truncate hover:text-sky-600 dark:hover:text-cyan-400">{{ $crumb['label'] }}</a>
+                                        <a href="{{ $crumb['url'] }}" wire:navigate class="truncate hover:text-sky-600 dark:hover:text-cyan-400">{{ $crumb['label'] }}</a>
                                     @else
                                         <span class="truncate {{ $loop->last ? 'text-slate-700 font-medium dark:text-slate-200' : '' }}">{{ $crumb['label'] }}</span>
                                     @endif
@@ -482,6 +566,7 @@
                         @can('view-network')
                             <a
                                 href="{{ route('odps.map') }}"
+                                wire:navigate
                                 class="hidden min-h-10 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition hover:border-sky-400 hover:text-sky-700 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-cyan-400 dark:hover:text-cyan-300 md:inline-flex"
                                 title="Buka peta jaringan"
                             >
@@ -505,7 +590,7 @@
                                 <circle cx="12" cy="12" r="4" />
                                 <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
                             </svg>
-                            <svg x-show="!dark" class="h-4 w-4 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <svg x-show="!dark" x-cloak class="h-4 w-4 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                             </svg>
                             <span class="hidden sm:inline" x-text="dark ? 'Terang' : 'Gelap'"></span>
@@ -628,11 +713,12 @@
                                 </div>
                                 <a
                                     href="{{ route('profile') }}"
+                                    wire:navigate
                                     class="flex min-h-10 items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                                 >
                                     Profil
                                 </a>
-                                <form method="POST" action="{{ route('logout') }}">
+                                <form method="POST" action="{{ route('logout') }}" @submit="try { localStorage.removeItem('simftth-tabs-{{ $user?->id ?? 0 }}'); } catch {}">
                                     @csrf
                                     <button
                                         type="submit"
@@ -646,8 +732,22 @@
                     </div>
                 </header>
 
+                {{-- Persistent Workspace Tab Bar --}}
+                @persist('workspace-tabs')
+                    <x-workspace-tabs
+                        :user-id="$user?->id ?? 0"
+                        :dashboard-url="route('dashboard')"
+                        :max-tabs="10"
+                    />
+                @endpersist
+
                 {{-- Content Area --}}
-                <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+                <main
+                    data-tab-key="{{ $tabKey }}"
+                    data-tab-title="{{ $currentTitle }}"
+                    data-tab-pinned="{{ $tabPinned ? 'true' : 'false' }}"
+                    class="mx-auto w-full max-w-[1560px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+                >
                     @if (session('status'))
                         <div role="status" class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
                             {{ session('status') }}

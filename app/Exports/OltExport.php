@@ -16,7 +16,7 @@ class OltExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping,
     public function query(): Builder
     {
         return Olt::query()
-            ->with('area')
+            ->with(['area', 'pop'])
             ->withCount(['pons', 'odps'])
             ->orderBy('id');
     }
@@ -29,6 +29,8 @@ class OltExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping,
         return [
             'kode_wilayah',
             'nama_wilayah',
+            'kode_pop',
+            'nama_pop',
             'kode_olt',
             'nama_olt',
             'merek',
@@ -56,6 +58,8 @@ class OltExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping,
         return [
             $row->area?->code ?? '',
             $row->area?->name ?? '',
+            $row->pop?->code ?? '',
+            $row->pop?->name ?? '',
             $row->code,
             $row->name,
             $row->brand ?? '',

@@ -3,6 +3,8 @@
 namespace App\Livewire\Odps;
 
 use App\Enums\OdpStatus;
+use App\Models\AreaVillage;
+use App\Models\Odc;
 use App\Models\Odp;
 use App\Models\Pon;
 use App\Services\OdpService;
@@ -21,6 +23,10 @@ class OdpForm extends Component
     public ?int $odpId = null;
 
     public string $ponId = '';
+
+    public string $odcId = '';
+
+    public string $areaVillageId = '';
 
     public string $name = '';
 
@@ -58,6 +64,8 @@ class OdpForm extends Component
             Gate::authorize('update', $odp);
             $this->odpId = $odp->id;
             $this->ponId = (string) $odp->pon_id;
+            $this->odcId = (string) ($odp->odc_id ?? '');
+            $this->areaVillageId = (string) ($odp->area_village_id ?? '');
             $this->name = $odp->name;
             $this->code = $odp->code;
             $this->address = (string) ($odp->address ?? '');
@@ -82,6 +90,20 @@ class OdpForm extends Component
         if ($preselectedPon !== null && Pon::query()->whereKey($preselectedPon)->exists()) {
             $this->ponId = (string) $preselectedPon;
         }
+
+        $preselectedOdc = request()->query('odc_id');
+        if ($preselectedOdc !== null) {
+            $odc = Odc::query()->find($preselectedOdc);
+            if ($odc) {
+                $this->odcId = (string) $odc->id;
+                $this->ponId = (string) $odc->pon_id;
+            }
+        }
+    }
+
+    public function updatedPonId(): void
+    {
+        $this->odcId = '';
     }
 
     public function updatedUseGps(bool $value): void
@@ -119,6 +141,8 @@ class OdpForm extends Component
 
         $validated = Validator::make([
             'pon_id' => $this->ponId !== '' ? (int) $this->ponId : null,
+            'odc_id' => $this->odcId !== '' ? (int) $this->odcId : null,
+            'area_village_id' => $this->areaVillageId !== '' ? (int) $this->areaVillageId : null,
             'name' => $this->name,
             'code' => $this->code,
             'address' => $address !== '' ? $address : null,
@@ -135,6 +159,8 @@ class OdpForm extends Component
             'description' => $description !== '' ? $description : null,
         ], [
             'pon_id' => ['required', 'integer', Rule::exists('pons', 'id')],
+            'odc_id' => ['nullable', 'integer', Rule::exists('odcs', 'id')],
+            'area_village_id' => ['nullable', 'integer', Rule::exists('area_villages', 'id')],
             'name' => ['required', 'string', 'max:255'],
             'code' => [
                 'required',
@@ -194,6 +220,14 @@ class OdpForm extends Component
 
         $pageTitle = $this->odpId === null ? 'Tambah ODP' : 'Edit ODP';
 
+        $selectedPon = $this->ponId !== '' ? Pon::query()->with('olt:id,area_id')->find((int) $this->ponId) : null;
+        $odcs = $this->ponId !== ''
+            ? Odc::query()->where('pon_id', (int) $this->ponId)->orderBy('name')->get(['id', 'name', 'code'])
+            : collect();
+        $villages = $selectedPon?->olt?->area_id
+            ? AreaVillage::query()->where('area_id', $selectedPon->olt->area_id)->orderBy('district')->orderBy('name')->get(['id', 'name', 'district'])
+            : collect();
+
         return view('livewire.odps.form', [
             'editing' => $this->odpId !== null,
             'pons' => Pon::query()
@@ -201,6 +235,8 @@ class OdpForm extends Component
                 ->orderBy('olt_id')
                 ->orderBy('pon_number')
                 ->get(['id', 'olt_id', 'pon_number', 'label']),
+            'odcs' => $odcs,
+            'villages' => $villages,
             'statuses' => OdpStatus::cases(),
         ])->layout('components.layouts.app', [
             'title' => $pageTitle,

@@ -26,7 +26,7 @@ class OdpExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMap
     public function collection(): Collection
     {
         $odps = Odp::query()
-            ->with('pon.olt.area')
+            ->with(['pon.olt.area', 'pon.olt.pop', 'odc', 'village'])
             ->orderBy('id')
             ->get();
 
@@ -42,8 +42,12 @@ class OdpExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMap
     {
         return [
             'kode_wilayah',
+            'desa',
+            'kode_pop',
             'kode_olt',
             'nomor_pon',
+            'kode_odc',
+            'nama_odc',
             'kode_odp',
             'nama_odp',
             'status_odp',
@@ -83,8 +87,12 @@ class OdpExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMap
 
         return [
             $row->pon?->olt?->area?->code ?? '',
+            $row->village?->name ?? '',
+            $row->pon?->olt?->pop?->code ?? '',
             $row->pon?->olt?->code ?? '',
             $row->pon?->pon_number ?? '',
+            $row->odc?->code ?? '',
+            $row->odc?->name ?? '',
             $row->code,
             $row->name,
             $row->status->value,

@@ -4,6 +4,7 @@ namespace App\Livewire\Customers;
 
 use App\Enums\CustomerStatus;
 use App\Models\Area;
+use App\Models\AreaVillage;
 use App\Models\Customer;
 use App\Services\CustomerConnectionService;
 use App\Support\CoordinateParser;
@@ -21,6 +22,8 @@ class CustomerForm extends Component
     public ?int $customerId = null;
 
     public string $areaId = '';
+
+    public string $areaVillageId = '';
 
     public string $name = '';
 
@@ -54,6 +57,7 @@ class CustomerForm extends Component
             Gate::authorize('update', $customer);
             $this->customerId = $customer->id;
             $this->areaId = (string) $customer->area_id;
+            $this->areaVillageId = (string) ($customer->area_village_id ?? '');
             $this->name = $customer->name;
             $this->phone = (string) ($customer->phone ?? '');
             $this->email = (string) ($customer->email ?? '');
@@ -72,6 +76,11 @@ class CustomerForm extends Component
         }
 
         Gate::authorize('create', Customer::class);
+    }
+
+    public function updatedAreaId(): void
+    {
+        $this->areaVillageId = '';
     }
 
     public function save(CustomerConnectionService $service)
@@ -105,6 +114,7 @@ class CustomerForm extends Component
 
         $validator = Validator::make([
             'area_id' => $this->areaId !== '' ? (int) $this->areaId : null,
+            'area_village_id' => $this->areaVillageId !== '' ? (int) $this->areaVillageId : null,
             'name' => $this->name,
             'phone' => $phone !== '' ? $phone : null,
             'email' => $email !== '' ? $email : null,
@@ -121,6 +131,11 @@ class CustomerForm extends Component
             'notes' => $notes !== '' ? $notes : null,
         ], [
             'area_id' => ['required', 'integer', Rule::exists('areas', 'id')],
+            'area_village_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('area_villages', 'id')->where(fn ($query) => $query->where('area_id', (int) $this->areaId)),
+            ],
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:32'],
             'email' => ['nullable', 'email', 'max:255'],
@@ -138,6 +153,7 @@ class CustomerForm extends Component
         ], [
             'area_id.required' => 'Wilayah wajib dipilih.',
             'area_id.exists' => 'Wilayah yang dipilih tidak valid.',
+            'area_village_id.exists' => 'Desa yang dipilih tidak termasuk dalam wilayah tersebut.',
             'name.required' => 'Nama lengkap pelanggan wajib diisi.',
             'email.email' => 'Format email tidak valid.',
             'address.required' => 'Alamat pemasangan wajib diisi.',
@@ -175,9 +191,14 @@ class CustomerForm extends Component
 
         $pageTitle = $this->customerId === null ? 'Tambah pelanggan' : 'Edit pelanggan';
 
+        $villages = $this->areaId !== ''
+            ? AreaVillage::query()->where('area_id', (int) $this->areaId)->orderBy('name')->get(['id', 'name', 'district'])
+            : collect();
+
         return view('livewire.customers.form', [
             'editing' => $this->customerId !== null,
             'areas' => Area::query()->orderBy('name')->get(['id', 'name', 'code', 'is_active']),
+            'villages' => $villages,
             'statuses' => CustomerStatus::cases(),
         ])->layout('components.layouts.app', [
             'title' => $pageTitle,

@@ -2,10 +2,13 @@
 
 namespace App\Livewire\Pons;
 
+use App\Livewire\Concerns\HasNetworkDeleteModal;
 use App\Models\Olt;
 use App\Models\Pon;
+use App\Services\NetworkDeletionService;
 use App\Services\NetworkInfrastructureService;
 use DomainException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Url;
@@ -14,7 +17,7 @@ use Livewire\WithPagination;
 
 class Index extends Component
 {
-    use WithPagination;
+    use HasNetworkDeleteModal, WithPagination;
 
     #[Url(except: '')]
     public string $search = '';
@@ -59,7 +62,14 @@ class Index extends Component
             : "PON {$updated->pon_number} dinonaktifkan.");
     }
 
-    public function confirmDelete(int $ponId): void
+    protected function resolveDeleteTarget(): ?Model
+    {
+        return $this->confirmingDeleteId !== null
+            ? Pon::query()->find($this->confirmingDeleteId)
+            : null;
+    }
+
+    public function confirmDelete(int $ponId, NetworkDeletionService $deletionService): void
     {
         $pon = Pon::query()->with('olt:id,name')->findOrFail($ponId);
         Gate::authorize('delete', $pon);
@@ -67,11 +77,13 @@ class Index extends Component
         $this->confirmingDeleteId = $pon->id;
         $this->confirmingDeleteLabel = 'PON '.$pon->pon_number.($pon->olt ? ' ('.$pon->olt->name.')' : '');
         $this->errorMessage = null;
+        $this->prepareDeletePlan($pon, $deletionService);
     }
 
     public function cancelDelete(): void
     {
         $this->reset(['confirmingDeleteId', 'confirmingDeleteLabel']);
+        $this->resetDeletePlan();
     }
 
     public function deleteConfirmed(NetworkInfrastructureService $service): void
@@ -85,11 +97,12 @@ class Index extends Component
 
         try {
             $label = $this->confirmingDeleteLabel;
-            $service->deletePon($pon, Auth::user());
+            $service->deletePon($pon, Auth::user(), $this->deleteOptions);
             $this->reset(['confirmingDeleteId', 'confirmingDeleteLabel', 'errorMessage']);
+            $this->resetDeletePlan();
             $this->dispatch('toast', type: 'success', message: "{$label} berhasil dihapus.");
         } catch (DomainException $exception) {
-            $this->reset(['confirmingDeleteId', 'confirmingDeleteLabel']);
+            $this->deleteModalError = $exception->getMessage();
             $this->errorMessage = $exception->getMessage();
             $this->dispatch('toast', type: 'error', message: $exception->getMessage());
         }

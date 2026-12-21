@@ -51,12 +51,20 @@
             <dd class="mt-0.5 font-mono text-xs text-slate-500">{{ $olt->code }}</dd>
         </div>
         <div class="bg-white p-5">
-            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Wilayah</dt>
+            <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500">Wilayah &amp; POP</dt>
             <dd class="mt-2 font-semibold text-slate-900">
                 @if ($olt->area)
                     <a href="{{ route('areas.show', $olt->area) }}" class="text-sky-700 hover:text-sky-900">{{ $olt->area->name }} ({{ $olt->area->code }})</a>
                 @else
                     —
+                @endif
+            </dd>
+            <dd class="mt-1 text-xs text-slate-600">
+                POP:
+                @if ($olt->pop)
+                    <a href="{{ route('pops.show', $olt->pop) }}" class="font-semibold text-sky-700 hover:underline">{{ $olt->pop->name }} ({{ $olt->pop->code }})</a>
+                @else
+                    <span class="text-slate-400">Belum ditautkan</span>
                 @endif
             </dd>
         </div>
@@ -135,5 +143,8 @@
         :open="$confirmingDelete"
         title="Hapus OLT"
         :message="'Yakin ingin menghapus OLT '.$olt->name.'?'"
+        :deletePlan="$deletePlan"
+        :selectedOptions="$deleteOptions"
+        :modalError="$deleteModalError"
     />
 </section>

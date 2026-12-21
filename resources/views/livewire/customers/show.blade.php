@@ -44,7 +44,7 @@
         };
     @endphp
 
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         {{-- Identitas & Alamat --}}
         <dl class="grid gap-px overflow-hidden rounded-2xl border border-slate-200 bg-slate-200 sm:grid-cols-2">
             <div class="bg-white p-5">
@@ -124,6 +124,26 @@
                         </dd>
                     </div>
                     <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                        <dt class="text-slate-500">Desa / Kecamatan</dt>
+                        <dd class="font-semibold text-slate-900">
+                            @if ($customer->village)
+                                {{ $customer->village->name }}{{ $customer->village->district ? ' ('.$customer->village->district.')' : '' }}
+                            @else
+                                —
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                        <dt class="text-slate-500">POP</dt>
+                        <dd class="font-semibold text-slate-900">
+                            @if ($olt?->pop)
+                                <a href="{{ route('pops.show', $olt->pop) }}" class="text-sky-700 hover:text-sky-900">{{ $olt->pop->name }} ({{ $olt->pop->code }})</a>
+                            @else
+                                —
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
                         <dt class="text-slate-500">OLT</dt>
                         <dd class="font-semibold text-slate-900">
                             @if ($olt)
@@ -140,6 +160,16 @@
                                 <a href="{{ route('pons.show', $pon) }}" class="text-sky-700 hover:text-sky-900">PON {{ $pon->pon_number }}</a>
                             @else
                                 —
+                            @endif
+                        </dd>
+                    </div>
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                        <dt class="text-slate-500">ODC</dt>
+                        <dd class="font-semibold text-slate-900">
+                            @if ($odp?->odc)
+                                <a href="{{ route('odcs.show', $odp->odc) }}" class="text-amber-700 hover:underline dark:text-amber-300">{{ $odp->odc->name }} ({{ $odp->odc->code }})</a>
+                            @else
+                                Langsung dari PON / belum ditautkan
                             @endif
                         </dd>
                     </div>

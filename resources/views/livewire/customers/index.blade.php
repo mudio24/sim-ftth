@@ -29,14 +29,14 @@
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         {{-- Search & Cascading Filters --}}
         <div class="space-y-3 border-b border-slate-200 p-4">
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-                <div class="sm:col-span-2">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                <div class="sm:col-span-3">
                     <label for="customer-search" class="sr-only">Cari pelanggan</label>
                     <input
                         id="customer-search"
                         type="search"
                         wire:model.live.debounce.300ms="search"
-                        placeholder="Cari nama, HP, alamat, ODP, OLT, PON, port..."
+                        placeholder="Cari nama, HP, alamat, desa, POP, OLT, PON, ODC, ODP, port..."
                         class="block min-h-10 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100"
                     >
                 </div>
@@ -49,9 +49,12 @@
                         @endforeach
                     </select>
                 </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-7">
                 <div>
-                    <label for="customer-area-filter" class="sr-only">Filter wilayah</label>
-                    <select id="customer-area-filter" wire:model.live="areaId" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                    <label for="customer-area-filter" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">1. Wilayah</label>
+                    <select id="customer-area-filter" wire:model.live="areaId" class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
                         <option value="">Semua wilayah</option>
                         @foreach ($areas as $area)
                             <option value="{{ $area->id }}">{{ $area->name }}</option>
@@ -59,36 +62,65 @@
                     </select>
                 </div>
                 <div>
-                    <label for="customer-olt-filter" class="sr-only">Filter OLT</label>
-                    <select id="customer-olt-filter" wire:model.live="oltId" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                    <label for="customer-village-filter" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">2. Desa</label>
+                    <select id="customer-village-filter" wire:model.live="villageId" @disabled($areaId === '') class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs disabled:opacity-50 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                        <option value="">{{ $areaId === '' ? 'Pilih wilayah dulu' : 'Semua desa' }}</option>
+                        @foreach ($villages as $village)
+                            <option value="{{ $village->id }}">{{ $village->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="customer-pop-filter" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">3. POP</label>
+                    <select id="customer-pop-filter" wire:model.live="popId" class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                        <option value="">Semua POP</option>
+                        @foreach ($pops as $pop)
+                            <option value="{{ $pop->id }}">{{ $pop->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="customer-olt-filter" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">4. OLT</label>
+                    <select id="customer-olt-filter" wire:model.live="oltId" class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
                         <option value="">Semua OLT</option>
                         @foreach ($olts as $olt)
                             <option value="{{ $olt->id }}">{{ $olt->name }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label for="customer-pon-filter" class="sr-only">Filter PON</label>
-                        <select id="customer-pon-filter" wire:model.live="ponId" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
-                            <option value="">PON</option>
-                            @foreach ($pons as $pon)
-                                <option value="{{ $pon->id }}">{{ $pon->olt?->name ? $pon->olt->name.' ' : '' }}P{{ $pon->pon_number }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div>
-                        <label for="customer-odp-filter" class="sr-only">Filter ODP</label>
-                        <select id="customer-odp-filter" wire:model.live="odpId" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
-                            <option value="">ODP</option>
-                            @foreach ($odps as $odp)
-                                <option value="{{ $odp->id }}">{{ $odp->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                <div>
+                    <label for="customer-pon-filter" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">5. PON</label>
+                    <select id="customer-pon-filter" wire:model.live="ponId" class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                        <option value="">Semua PON</option>
+                        @foreach ($pons as $pon)
+                            <option value="{{ $pon->id }}">{{ $pon->olt?->name ? $pon->olt->name.' — ' : '' }}P{{ $pon->pon_number }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="customer-odc-filter" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">6. ODC</label>
+                    <select id="customer-odc-filter" wire:model.live="odcId" class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                        <option value="">Semua ODC</option>
+                        @foreach ($odcs as $odc)
+                            <option value="{{ $odc->id }}">{{ $odc->name }} ({{ $odc->code }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="customer-odp-filter" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">7. ODP</label>
+                    <select id="customer-odp-filter" wire:model.live="odpId" class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                        <option value="">Semua ODP</option>
+                        @foreach ($odps as $odp)
+                            <option value="{{ $odp->id }}">{{ $odp->name }}</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
-            <div wire:loading.delay class="text-xs font-medium text-sky-700">Memuat data pelanggan...</div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                <span>Urutan filter: Wilayah &rarr; Desa &rarr; POP &rarr; OLT &rarr; PON &rarr; ODC &rarr; ODP</span>
+                <span wire:loading.delay class="font-medium text-sky-700">Memuat data pelanggan...</span>
+            </div>
         </div>
 
         {{-- Desktop Table --}}
@@ -126,10 +158,15 @@
                             <td class="px-5 py-4 text-xs text-slate-600">
                                 @if ($customer->odpPort && $customer->odpPort->odp)
                                     <p class="font-semibold text-slate-900">{{ $customer->odpPort->odp->name }} &middot; Port {{ $customer->odpPort->port_number }}</p>
-                                    <p class="mt-0.5 text-slate-500">{{ $customer->odpPort->odp->pon?->olt?->name ?? '—' }} &middot; PON {{ $customer->odpPort->odp->pon?->pon_number ?? '—' }}</p>
+                                    <p class="mt-0.5 text-[11px] text-slate-500">
+                                        {{ $customer->area?->code ?? '—' }}@if ($customer->village) / {{ $customer->village->name }}@endif
+                                        @if ($customer->odpPort->odp->pon?->olt?->pop) &rarr; {{ $customer->odpPort->odp->pon->olt->pop->name }}@endif
+                                        &rarr; {{ $customer->odpPort->odp->pon?->olt?->name ?? '—' }} P{{ $customer->odpPort->odp->pon?->pon_number ?? '—' }}
+                                        @if ($customer->odpPort->odp->odc) &rarr; <span class="font-semibold text-amber-700 dark:text-amber-300">{{ $customer->odpPort->odp->odc->name }}</span>@endif
+                                    </p>
                                 @else
                                     <span class="text-slate-400">Belum terhubung ke port</span>
-                                    <p class="mt-0.5 text-slate-500">{{ $customer->area?->name ?? '—' }}</p>
+                                    <p class="mt-0.5 text-slate-500">{{ $customer->area?->name ?? '—' }}@if ($customer->village) &middot; Desa {{ $customer->village->name }}@endif</p>
                                 @endif
                             </td>
                             <td class="whitespace-nowrap px-5 py-4">
@@ -143,23 +180,18 @@
                                 </div>
                             </td>
                             <td class="whitespace-nowrap px-5 py-4 text-right">
-                                <div x-data="{ open: false }" class="relative inline-block text-left">
-                                    <button type="button" @click="open = !open" @click.outside="open = false" class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                                        Aksi <span aria-hidden="true">&#9662;</span>
-                                    </button>
-                                    <div x-cloak x-show="open" x-transition class="absolute right-0 z-20 mt-1.5 w-48 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-lg">
-                                        <a href="{{ route('customers.show', $customer) }}" class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
-                                        @if ($canManage)
-                                            <a href="{{ route('customers.connection', $customer) }}" class="block rounded-lg px-3 py-2 text-xs font-medium text-sky-700 hover:bg-sky-50">Kelola koneksi</a>
-                                            <a href="{{ route('customers.edit', $customer) }}" class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
-                                            @if ($customer->status !== \App\Enums\CustomerStatus::Inactive)
-                                                <button type="button" wire:click="confirmDeactivate({{ $customer->id }})" @click="open = false" class="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">
-                                                    Nonaktifkan
-                                                </button>
-                                            @endif
+                                <x-action-dropdown width="w-48" buttonClass="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                                    <a href="{{ route('customers.show', $customer) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
+                                    @if ($canManage)
+                                        <a href="{{ route('customers.connection', $customer) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-sky-700 hover:bg-sky-50">Kelola koneksi</a>
+                                        <a href="{{ route('customers.edit', $customer) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
+                                        @if ($customer->status !== \App\Enums\CustomerStatus::Inactive)
+                                            <button type="button" wire:click="confirmDeactivate({{ $customer->id }})" class="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">
+                                                Nonaktifkan
+                                            </button>
                                         @endif
-                                    </div>
-                                </div>
+                                    @endif
+                                </x-action-dropdown>
                             </td>
                         </tr>
                     @empty

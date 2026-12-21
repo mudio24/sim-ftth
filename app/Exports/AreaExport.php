@@ -16,7 +16,8 @@ class AreaExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping
     public function query(): Builder
     {
         return Area::query()
-            ->withCount(['olts', 'odps', 'customers'])
+            ->with('villages:id,area_id,name,district')
+            ->withCount(['villages', 'pops', 'olts', 'odcs', 'odps', 'customers'])
             ->orderBy('id');
     }
 
@@ -30,7 +31,11 @@ class AreaExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping
             'nama_wilayah',
             'deskripsi',
             'status',
+            'jumlah_desa',
+            'daftar_desa',
+            'jumlah_pop',
             'jumlah_olt',
+            'jumlah_odc',
             'jumlah_odp',
             'jumlah_pelanggan',
         ];
@@ -42,12 +47,20 @@ class AreaExport implements FromQuery, ShouldAutoSize, WithHeadings, WithMapping
      */
     public function map(mixed $row): array
     {
+        $villagesList = $row->villages
+            ->map(fn ($v): string => $v->name.($v->district ? " ({$v->district})" : ''))
+            ->join('; ');
+
         return [
             $row->code,
             $row->name,
             $row->description ?? '',
             $row->is_active ? 'aktif' : 'nonaktif',
+            (int) $row->villages_count,
+            $villagesList,
+            (int) $row->pops_count,
             (int) $row->olts_count,
+            (int) $row->odcs_count,
             (int) $row->odps_count,
             (int) $row->customers_count,
         ];

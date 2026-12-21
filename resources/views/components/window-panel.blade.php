@@ -16,13 +16,13 @@
 
 <div
     x-data="{
-        viewMode: localStorage.getItem('{{ $storageKey }}') || 'table',
+        viewMode: localStorage.getItem('{{ $storageKey }}') === 'grid' ? 'grid' : 'table',
         minimized: false,
         maximized: false,
         setView(mode) {
-            this.viewMode = mode;
+            this.viewMode = mode === 'grid' ? 'grid' : 'table';
             this.minimized = false;
-            localStorage.setItem('{{ $storageKey }}', mode);
+            localStorage.setItem('{{ $storageKey }}', this.viewMode);
         },
         toggleMinimize() {
             if (this.maximized) {
@@ -35,21 +35,30 @@
             this.maximized = !this.maximized;
         }
     }"
+    data-window-view="table"
+    :data-window-view="viewMode"
     @keydown.escape.window="maximized = false"
-    :class="maximized
-        ? 'fixed inset-2 sm:inset-4 z-50 flex flex-col overflow-hidden rounded-2xl border border-cyan-500/40 bg-white shadow-2xl dark:border-cyan-500/40 dark:bg-[#0b1222]'
-        : 'noc-card flex flex-col overflow-hidden'"
 >
-    {{-- Backdrop when maximized --}}
+    {{-- Backdrop rendered as sibling BEHIND the maximized panel --}}
     <template x-if="maximized">
-        <div class="fixed inset-0 -z-10 bg-slate-950/75 backdrop-blur-xs" @click="maximized = false" aria-hidden="true"></div>
+        <div
+            class="fixed inset-0 z-40 bg-slate-900/35 backdrop-blur-xs dark:bg-slate-950/75"
+            @click="maximized = false"
+            aria-hidden="true"
+        ></div>
     </template>
+
+    <div
+        :class="maximized
+            ? 'fixed inset-2 sm:inset-4 z-50 flex flex-col overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-2xl dark:border-cyan-500/40 dark:bg-[#0b1222]'
+            : 'noc-card flex flex-col overflow-hidden'"
+    >
 
     {{-- Top Gradient Accent --}}
     <div class="noc-stripe-mixed h-1 w-full shrink-0"></div>
 
     {{-- Window Titlebar --}}
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100/90 px-3.5 py-2.5 dark:border-[#1e2d45] dark:bg-[#091020]">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-100 px-3.5 py-2.5 dark:border-[#1e2d45] dark:bg-[#091020]">
         <div class="flex min-w-0 items-center gap-2.5">
             <span class="noc-box-blue inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg">
                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -144,16 +153,15 @@
     <div x-show="!minimized" x-transition.opacity.duration.150ms class="flex min-h-0 flex-1 flex-col">
         {{-- Search & Filter Toolbar --}}
         @if (isset($toolbar))
-            <div class="shrink-0 border-b border-slate-200 bg-slate-50/70 p-4 dark:border-[#1e2d45] dark:bg-[#0b1325]">
+            <div class="shrink-0 border-b border-slate-200 bg-slate-50 p-4 dark:border-[#1e2d45] dark:bg-[#0b1325]">
                 {{ $toolbar }}
             </div>
         @endif
 
         {{-- Desktop Window Table Pane --}}
         <div
-            x-show="viewMode === 'table'"
-            :class="maximized ? 'min-h-0 flex-1 overflow-auto' : 'max-h-[62vh] overflow-auto'"
-            class="hidden md:block"
+            data-window-pane="table"
+            :class="maximized ? 'min-h-0 flex-1 overflow-auto bg-white dark:bg-[#0f1729]' : 'max-h-[62vh] overflow-auto bg-white dark:bg-[#0f1729]'"
         >
             {{ $table }}
         </div>
@@ -161,15 +169,15 @@
         {{-- Desktop Kotak (Grid) & Mobile Card Pane --}}
         @if (isset($grid))
             <div
-                x-bind:class="viewMode === 'grid' ? 'block' : 'block md:hidden'"
-                :class="maximized ? 'min-h-0 flex-1 overflow-auto' : ''"
+                data-window-pane="grid"
+                :class="maximized ? 'min-h-0 flex-1 overflow-auto bg-white dark:bg-[#0f1729]' : 'max-h-[62vh] overflow-auto bg-white dark:bg-[#0f1729]'"
             >
                 {{ $grid }}
             </div>
         @endif
 
         {{-- Window Status Bar & Pagination --}}
-        <div class="flex shrink-0 flex-col gap-3 border-t border-slate-200 bg-slate-100/80 px-4 py-2.5 text-xs dark:border-[#1e2d45] dark:bg-[#091020] sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex shrink-0 flex-col gap-3 border-t border-slate-200 bg-slate-100 px-4 py-2.5 text-xs dark:border-[#1e2d45] dark:bg-[#091020] sm:flex-row sm:items-center sm:justify-between">
             <div class="flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-600 dark:text-slate-400">
                 <span>
                     Baris <strong class="text-slate-900 dark:text-slate-100">{{ $firstItem }}–{{ $lastItem }}</strong> dari <strong class="text-slate-900 dark:text-slate-100">{{ number_format($total, 0, ',', '.') }}</strong> {{ $unit }}
@@ -185,5 +193,6 @@
                 </div>
             @endif
         </div>
+    </div>
     </div>
 </div>

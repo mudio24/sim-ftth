@@ -2,9 +2,12 @@
 
 namespace App\Livewire\Olts;
 
+use App\Livewire\Concerns\HasNetworkDeleteModal;
 use App\Models\Olt;
+use App\Services\NetworkDeletionService;
 use App\Services\NetworkInfrastructureService;
 use DomainException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
@@ -13,7 +16,7 @@ use Livewire\WithPagination;
 
 class Show extends Component
 {
-    use WithPagination;
+    use HasNetworkDeleteModal, WithPagination;
 
     #[Locked]
     public int $oltId;
@@ -41,17 +44,24 @@ class Show extends Component
             : "OLT {$updated->name} dinonaktifkan.");
     }
 
-    public function confirmDelete(): void
+    protected function resolveDeleteTarget(): ?Model
+    {
+        return $this->confirmingDelete ? Olt::query()->find($this->oltId) : null;
+    }
+
+    public function confirmDelete(NetworkDeletionService $deletionService): void
     {
         $olt = Olt::query()->findOrFail($this->oltId);
         Gate::authorize('delete', $olt);
         $this->confirmingDelete = true;
         $this->errorMessage = null;
+        $this->prepareDeletePlan($olt, $deletionService);
     }
 
     public function cancelDelete(): void
     {
         $this->confirmingDelete = false;
+        $this->resetDeletePlan();
     }
 
     public function deleteConfirmed(NetworkInfrastructureService $service)
@@ -61,12 +71,13 @@ class Show extends Component
 
         try {
             $name = $olt->name;
-            $service->deleteOlt($olt, Auth::user());
+            $service->deleteOlt($olt, Auth::user(), $this->deleteOptions);
+            $this->resetDeletePlan();
             session()->flash('status', "OLT {$name} berhasil dihapus.");
 
             return redirect()->route('olts.index');
         } catch (DomainException $exception) {
-            $this->confirmingDelete = false;
+            $this->deleteModalError = $exception->getMessage();
             $this->errorMessage = $exception->getMessage();
             $this->dispatch('toast', type: 'error', message: $exception->getMessage());
 
@@ -77,7 +88,7 @@ class Show extends Component
     public function render()
     {
         $olt = Olt::query()
-            ->with('area:id,name,code')
+            ->with(['area:id,name,code', 'pop:id,name,code'])
             ->withCount(['pons', 'odps'])
             ->findOrFail($this->oltId);
 

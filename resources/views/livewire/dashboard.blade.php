@@ -348,7 +348,7 @@
     </div>
 
     {{-- Capacity Monitoring, Optical Health & Quick Actions --}}
-    <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
+    <div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
         {{-- ODP Capacity & Optical Health Panel --}}
         <article class="noc-card overflow-hidden xl:col-span-2">
             <div class="noc-stripe-mixed h-1 w-full"></div>
@@ -588,7 +588,7 @@
     @endif
 
     {{-- Charts Grid --}}
-    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-4">
+    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2 xl:grid-cols-4">
         {{-- Customer Status Distribution --}}
         <article class="noc-card p-5">
             <h2 class="text-sm font-bold text-slate-900 dark:text-white">Distribusi status pelanggan</h2>

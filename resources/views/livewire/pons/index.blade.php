@@ -109,44 +109,26 @@
                             <td class="whitespace-nowrap px-4 py-3.5 font-mono font-semibold text-slate-900">{{ $pon->odps_count }} ODP</td>
                             <td class="whitespace-nowrap px-4 py-3.5"><x-status-badge :active="$pon->is_active" /></td>
                             <td class="whitespace-nowrap px-4 py-3.5 text-right">
-                                <div x-data="{ open: false }" class="relative inline-block text-left">
-                                    <button
-                                        type="button"
-                                        @click="open = !open"
-                                        @click.outside="open = false"
-                                        class="inline-flex min-h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                                    >
-                                        Aksi
-                                        <span aria-hidden="true">&#9662;</span>
-                                    </button>
-                                    <div
-                                        x-cloak
-                                        x-show="open"
-                                        x-transition
-                                        class="absolute right-0 z-20 mt-1.5 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-lg"
-                                    >
-                                        <a href="{{ route('pons.show', $pon) }}" class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
-                                        @if ($canManage)
-                                            <a href="{{ route('pons.edit', $pon) }}" class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
-                                            <button
-                                                type="button"
-                                                wire:click="toggleStatus({{ $pon->id }})"
-                                                @click="open = false"
-                                                class="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100"
-                                            >
-                                                {{ $pon->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                wire:click="confirmDelete({{ $pon->id }})"
-                                                @click="open = false"
-                                                class="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50"
-                                            >
-                                                Hapus
-                                            </button>
-                                        @endif
-                                    </div>
-                                </div>
+                                <x-action-dropdown>
+                                    <a href="{{ route('pons.show', $pon) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
+                                    @if ($canManage)
+                                        <a href="{{ route('pons.edit', $pon) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
+                                        <button
+                                            type="button"
+                                            wire:click="toggleStatus({{ $pon->id }})"
+                                            class="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100"
+                                        >
+                                            {{ $pon->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            wire:click="confirmDelete({{ $pon->id }})"
+                                            class="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                                        >
+                                            Hapus
+                                        </button>
+                                    @endif
+                                </x-action-dropdown>
                             </td>
                         </tr>
                     @empty
@@ -205,6 +187,9 @@
     <x-confirm-modal
         :open="$confirmingDeleteId !== null"
         title="Hapus PON"
-        :message="'Yakin ingin menghapus '.$confirmingDeleteLabel.'? PON yang masih memiliki ODP tidak dapat dihapus.'"
+        :message="'Yakin ingin menghapus '.$confirmingDeleteLabel.'?'"
+        :deletePlan="$deletePlan"
+        :selectedOptions="$deleteOptions"
+        :modalError="$deleteModalError"
     />
 </section>

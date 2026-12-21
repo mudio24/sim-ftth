@@ -21,19 +21,41 @@
     @endif
 
     <form wire:submit="save" class="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-        <div>
-            <label for="odp-pon" class="block text-sm font-medium text-slate-700">PON induk <span class="text-rose-600">*</span></label>
-            <select id="odp-pon" wire:model="ponId" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
-                <option value="">Pilih PON induk (PON &rarr; OLT &rarr; Wilayah)</option>
-                @foreach ($pons as $pon)
-                    <option value="{{ $pon->id }}">
-                        PON {{ $pon->pon_number }}{{ $pon->label ? ' ('.$pon->label.')' : '' }}
-                        — {{ $pon->olt?->name ?? 'OLT' }}
-                        {{ $pon->olt?->area ? '('.$pon->olt->area->name.')' : '' }}
-                    </option>
-                @endforeach
-            </select>
-            @error('pon_id') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            <div>
+                <label for="odp-pon" class="block text-sm font-medium text-slate-700">PON induk <span class="text-rose-600">*</span></label>
+                <select id="odp-pon" wire:model.live="ponId" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                    <option value="">Pilih PON induk</option>
+                    @foreach ($pons as $pon)
+                        <option value="{{ $pon->id }}">
+                            PON {{ $pon->pon_number }}{{ $pon->label ? ' ('.$pon->label.')' : '' }}
+                            — {{ $pon->olt?->name ?? 'OLT' }}
+                            {{ $pon->olt?->area ? '('.$pon->olt->area->name.')' : '' }}
+                        </option>
+                    @endforeach
+                </select>
+                @error('pon_id') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="odp-odc" class="block text-sm font-medium text-slate-700">ODC induk (opsional)</label>
+                <select id="odp-odc" wire:model="odcId" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none">
+                    <option value="">— Langsung dari PON / tanpa ODC —</option>
+                    @foreach ($odcs as $odc)
+                        <option value="{{ $odc->id }}">{{ $odc->name }} ({{ $odc->code }})</option>
+                    @endforeach
+                </select>
+                @error('odc_id') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="odp-village" class="block text-sm font-medium text-slate-700">Desa lokasi (opsional)</label>
+                <select id="odp-village" wire:model="areaVillageId" class="mt-2 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none">
+                    <option value="">— Pilih desa —</option>
+                    @foreach ($villages as $village)
+                        <option value="{{ $village->id }}">{{ $village->name }}{{ $village->district ? ' ('.$village->district.')' : '' }}</option>
+                    @endforeach
+                </select>
+                @error('area_village_id') <p class="mt-1.5 text-sm text-rose-700">{{ $message }}</p> @enderror
+            </div>
         </div>
 
         <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">

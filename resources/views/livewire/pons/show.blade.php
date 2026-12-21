@@ -160,5 +160,8 @@
         :open="$confirmingDelete"
         title="Hapus PON"
         :message="'Yakin ingin menghapus PON '.$pon->pon_number.'?'"
+        :deletePlan="$deletePlan"
+        :selectedOptions="$deleteOptions"
+        :modalError="$deleteModalError"
     />
 </section>

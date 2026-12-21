@@ -2,9 +2,12 @@
 
 namespace App\Livewire\Pons;
 
+use App\Livewire\Concerns\HasNetworkDeleteModal;
 use App\Models\Pon;
+use App\Services\NetworkDeletionService;
 use App\Services\NetworkInfrastructureService;
 use DomainException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
@@ -13,7 +16,7 @@ use Livewire\WithPagination;
 
 class Show extends Component
 {
-    use WithPagination;
+    use HasNetworkDeleteModal, WithPagination;
 
     #[Locked]
     public int $ponId;
@@ -41,17 +44,24 @@ class Show extends Component
             : "PON {$updated->pon_number} dinonaktifkan.");
     }
 
-    public function confirmDelete(): void
+    protected function resolveDeleteTarget(): ?Model
+    {
+        return $this->confirmingDelete ? Pon::query()->find($this->ponId) : null;
+    }
+
+    public function confirmDelete(NetworkDeletionService $deletionService): void
     {
         $pon = Pon::query()->findOrFail($this->ponId);
         Gate::authorize('delete', $pon);
         $this->confirmingDelete = true;
         $this->errorMessage = null;
+        $this->prepareDeletePlan($pon, $deletionService);
     }
 
     public function cancelDelete(): void
     {
         $this->confirmingDelete = false;
+        $this->resetDeletePlan();
     }
 
     public function deleteConfirmed(NetworkInfrastructureService $service)
@@ -61,12 +71,13 @@ class Show extends Component
 
         try {
             $ponNumber = $pon->pon_number;
-            $service->deletePon($pon, Auth::user());
+            $service->deletePon($pon, Auth::user(), $this->deleteOptions);
+            $this->resetDeletePlan();
             session()->flash('status', "PON {$ponNumber} berhasil dihapus.");
 
             return redirect()->route('pons.index');
         } catch (DomainException $exception) {
-            $this->confirmingDelete = false;
+            $this->deleteModalError = $exception->getMessage();
             $this->errorMessage = $exception->getMessage();
             $this->dispatch('toast', type: 'error', message: $exception->getMessage());
 

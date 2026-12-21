@@ -217,8 +217,9 @@ class Map extends Component
         $areas = Area::query()->orderBy('name')->get(['id', 'name', 'code']);
         $olts = Olt::query()
             ->when($this->areaId !== '', fn ($query) => $query->where('area_id', (int) $this->areaId))
-            ->orderBy('name')
-            ->get(['id', 'area_id', 'name', 'code']);
+            ->get(['id', 'area_id', 'name', 'code'])
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
         $pons = Pon::query()
             ->with('olt:id,name')
             ->when($this->oltId !== '', fn ($query) => $query->where('olt_id', (int) $this->oltId))
@@ -226,8 +227,11 @@ class Map extends Component
                 $areaId = (int) $this->areaId;
                 $query->whereHas('olt', fn ($oltQuery) => $oltQuery->where('area_id', $areaId));
             })
+            ->orderBy('olt_id')
             ->orderBy('pon_number')
-            ->get(['id', 'olt_id', 'pon_number']);
+            ->get(['id', 'olt_id', 'pon_number'])
+            ->sortBy(fn (Pon $p): string => ($p->olt?->name ?? '').'|'.str_pad((string) $p->pon_number, 6, '0', STR_PAD_LEFT), SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
 
         return view('livewire.odps.map', [
             'markers' => $markers,

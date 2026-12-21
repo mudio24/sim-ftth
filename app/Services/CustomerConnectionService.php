@@ -57,6 +57,9 @@ class CustomerConnectionService
 
             $target->fill([
                 'area_id' => $data['area_id'],
+                'area_village_id' => array_key_exists('area_village_id', $data)
+                    ? $data['area_village_id']
+                    : ($isNew ? null : $target->area_village_id),
                 'name' => $data['name'],
                 'phone' => $data['phone'],
                 'email' => $data['email'],

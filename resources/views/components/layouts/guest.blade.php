@@ -9,9 +9,7 @@
             (function () {
                 const stored = localStorage.getItem('simftth-theme');
                 const preferDark = stored ? stored === 'dark' : true;
-                if (preferDark) {
-                    document.documentElement.classList.add('dark');
-                }
+                document.documentElement.classList.toggle('dark', preferDark);
             })();
         </script>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -27,7 +25,7 @@
                 window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: this.dark ? 'dark' : 'light' } }));
             }
         }"
-        class="noc-grid-canvas min-h-screen bg-slate-50 font-sans text-slate-900 antialiased transition-colors dark:text-slate-100"
+        class="noc-grid-canvas min-h-screen bg-slate-50 font-sans text-slate-900 antialiased transition-colors dark:bg-[#061024] dark:text-slate-100"
     >
         <div class="fixed top-4 right-4 z-40">
             <button

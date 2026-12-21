@@ -3,12 +3,15 @@
 namespace App\Livewire\Odps;
 
 use App\Enums\OdpStatus;
+use App\Livewire\Concerns\HasNetworkDeleteModal;
 use App\Models\Odp;
 use App\Models\OdpNote;
 use App\Models\OdpPhoto;
+use App\Services\NetworkDeletionService;
 use App\Services\OdpCapacityService;
 use App\Services\OdpService;
 use DomainException;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
@@ -17,7 +20,7 @@ use Livewire\WithFileUploads;
 
 class Show extends Component
 {
-    use WithFileUploads;
+    use HasNetworkDeleteModal, WithFileUploads;
 
     #[Locked]
     public int $odpId;
@@ -138,17 +141,24 @@ class Show extends Component
         $this->dispatch('toast', type: 'success', message: 'Foto ODP berhasil dihapus.');
     }
 
-    public function confirmDelete(): void
+    protected function resolveDeleteTarget(): ?Model
+    {
+        return $this->confirmingDelete ? Odp::query()->find($this->odpId) : null;
+    }
+
+    public function confirmDelete(NetworkDeletionService $deletionService): void
     {
         $odp = Odp::query()->findOrFail($this->odpId);
         Gate::authorize('delete', $odp);
         $this->confirmingDelete = true;
         $this->errorMessage = null;
+        $this->prepareDeletePlan($odp, $deletionService);
     }
 
     public function cancelDelete(): void
     {
         $this->confirmingDelete = false;
+        $this->resetDeletePlan();
     }
 
     public function deleteConfirmed(OdpService $service)
@@ -158,12 +168,13 @@ class Show extends Component
 
         try {
             $name = $odp->name;
-            $service->deleteOdp($odp, Auth::user());
+            $service->deleteOdp($odp, Auth::user(), $this->deleteOptions);
+            $this->resetDeletePlan();
             session()->flash('status', "ODP {$name} berhasil dihapus.");
 
             return redirect()->route('odps.index');
         } catch (DomainException $exception) {
-            $this->confirmingDelete = false;
+            $this->deleteModalError = $exception->getMessage();
             $this->errorMessage = $exception->getMessage();
             $this->dispatch('toast', type: 'error', message: $exception->getMessage());
 
@@ -175,8 +186,11 @@ class Show extends Component
     {
         $odp = Odp::query()
             ->with([
+                'odc:id,name,code',
+                'village:id,name,district,regency',
                 'pon:id,olt_id,pon_number,label,sfp_type,sfp_tx_power_dbm',
-                'pon.olt:id,area_id,name,code',
+                'pon.olt:id,area_id,pop_id,name,code',
+                'pon.olt.pop:id,name,code',
                 'pon.olt.area:id,name,code',
                 'ports' => fn ($query) => $query->orderBy('port_number'),
                 'notes' => fn ($query) => $query->with('user:id,name')->latest(),

@@ -89,6 +89,78 @@
         </div>
     </div>
 
+    {{-- SQL Backup & Restore (Admin only) --}}
+    @if ($canManageSql)
+        <div
+            x-data="{
+                includeDelete: true,
+                includeSchema: true,
+                ftthBaseUrl: @js(route('import-export.sql.export', ['scope' => 'ftth_data'])),
+                fullBaseUrl: @js(route('import-export.sql.export', ['scope' => 'full'])),
+                get ftthUrl() {
+                    return this.ftthBaseUrl + (this.includeDelete ? '&include_delete=1' : '&include_delete=0');
+                },
+                get fullUrl() {
+                    return this.fullBaseUrl + (this.includeSchema ? '&include_schema=1' : '&include_schema=0') + (this.includeDelete ? '&include_delete=1' : '&include_delete=0');
+                }
+            }"
+            class="noc-card space-y-4 overflow-hidden p-6"
+        >
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <span class="noc-box-amber inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold">Khusus Admin</span>
+                    <h2 class="mt-2 text-base font-semibold text-slate-900">Export &amp; Import SQL (.sql)</h2>
+                    <p class="mt-0.5 text-sm text-slate-500">Cadangkan dan pulihkan database langsung dalam format <code>.sql</code> kompatibel MariaDB/MySQL &amp; phpMyAdmin.</p>
+                </div>
+                <a
+                    href="{{ route('import-export.sql.import') }}"
+                    wire:navigate
+                    class="noc-box-blue inline-flex min-h-10 items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-bold transition hover:brightness-110"
+                >
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 10l5-5m0 0l5 5m-5-5v12" />
+                    </svg>
+                    <span>Import File SQL</span>
+                </a>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-5 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-700">
+                <label class="inline-flex cursor-pointer items-center gap-2">
+                    <input type="checkbox" x-model="includeDelete" class="h-4 w-4 rounded border-slate-300 text-sky-600">
+                    <span>Sertakan <code>DELETE FROM</code> sebelum <code>INSERT</code> (restore bersih tanpa error duplikat)</span>
+                </label>
+                <label class="inline-flex cursor-pointer items-center gap-2">
+                    <input type="checkbox" x-model="includeSchema" class="h-4 w-4 rounded border-slate-300 text-sky-600">
+                    <span>Sertakan <code>CREATE TABLE</code> (untuk Full Backup)</span>
+                </label>
+            </div>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+                <a
+                    :href="ftthUrl"
+                    class="group flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-sky-300 hover:bg-sky-50/40"
+                >
+                    <div>
+                        <p class="text-sm font-semibold text-slate-900 group-hover:text-sky-800">Export SQL Data FTTH</p>
+                        <p class="mt-1 text-xs text-slate-500">14 tabel jaringan &amp; pelanggan (wilayah, desa, POP, OLT, PON, ODC, ODP, port, pelanggan, riwayat). Aman tanpa menyentuh tabel akun/login.</p>
+                    </div>
+                    <span class="shrink-0 rounded-lg bg-sky-50 p-2 font-mono text-xs font-bold text-sky-700 group-hover:bg-sky-100">.sql</span>
+                </a>
+
+                <a
+                    :href="fullUrl"
+                    class="group flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-amber-300 hover:bg-amber-50/40"
+                >
+                    <div>
+                        <p class="text-sm font-semibold text-slate-900 group-hover:text-amber-800">Export SQL Full Backup</p>
+                        <p class="mt-1 text-xs text-slate-500">Seluruh tabel aplikasi (data FTTH + user, role, permission, activity log, riwayat import).</p>
+                    </div>
+                    <span class="shrink-0 rounded-lg bg-amber-50 p-2 font-mono text-xs font-bold text-amber-700 group-hover:bg-amber-100">.sql</span>
+                </a>
+            </div>
+        </div>
+    @endif
+
     {{-- Import History --}}
     <div class="rounded-2xl border border-slate-200/80 bg-white shadow-xs">
         <div class="flex flex-col gap-3 border-b border-slate-200/80 p-5 sm:flex-row sm:items-center sm:justify-between">

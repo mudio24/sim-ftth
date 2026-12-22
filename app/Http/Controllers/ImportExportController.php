@@ -15,9 +15,11 @@ use App\Models\ActivityLog;
 use App\Models\ImportBatch;
 use App\Services\Excel\ImportSchemaRegistry;
 use App\Services\OdpCapacityService;
+use App\Services\SqlBackupService;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ImportExportController extends Controller
 {
@@ -72,6 +74,17 @@ class ImportExportController extends Controller
         ]);
 
         return Excel::download($export, $filename);
+    }
+
+    public function exportSql(Request $request, SqlBackupService $sqlBackup): StreamedResponse
+    {
+        abort_unless($request->user()?->can('manage-sql-backup'), 403);
+
+        $scope = $request->query('scope') === 'full' ? 'full' : 'ftth_data';
+        $includeDelete = $request->boolean('include_delete');
+        $includeSchema = $request->boolean('include_schema');
+
+        return $sqlBackup->streamExport($scope, $includeDelete, $includeSchema, $request->user());
     }
 
     public function downloadErrors(Request $request, ImportBatch $batch): BinaryFileResponse

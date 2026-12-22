@@ -63,6 +63,7 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('manage-users', fn (User $user): bool => $user->is_active && $user->hasPermissionTo('manage-users'));
         Gate::define('manage-roles', fn (User $user): bool => $user->is_active && $user->hasPermissionTo('manage-roles'));
+        Gate::define('manage-sql-backup', fn (User $user): bool => $user->is_active && $user->hasRole('admin'));
 
         Livewire::addPersistentMiddleware([
             EnsureUserIsActive::class,

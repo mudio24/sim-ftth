@@ -16,6 +16,7 @@ use App\Livewire\Dashboard;
 use App\Livewire\ImportExport\ImportWizard;
 use App\Livewire\ImportExport\Index as ImportExportIndex;
 use App\Livewire\ImportExport\ShowBatch as ImportExportShowBatch;
+use App\Livewire\ImportExport\SqlImport;
 use App\Livewire\Odcs\Index as OdcIndex;
 use App\Livewire\Odcs\OdcForm;
 use App\Livewire\Odcs\Show as OdcShow;
@@ -122,6 +123,11 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/export/{entity}', [ImportExportController::class, 'export'])->name('export');
         Route::get('/batches/{batch}', ImportExportShowBatch::class)->name('batches.show');
         Route::get('/batches/{batch}/errors', [ImportExportController::class, 'downloadErrors'])->name('batches.errors');
+
+        Route::middleware('can:manage-sql-backup')->prefix('sql')->name('sql.')->group(function () {
+            Route::get('/export', [ImportExportController::class, 'exportSql'])->name('export');
+            Route::get('/import', SqlImport::class)->name('import');
+        });
     });
 
     Route::middleware('can:manage-users')->prefix('users')->name('users.')->group(function () {

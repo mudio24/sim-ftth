@@ -163,9 +163,9 @@
         </div>
         <div class="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
             @forelse ($pops as $pop)
-                <a href="{{ route('pops.show', $pop) }}" class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-sky-400">
+                <a href="{{ route('pops.show', $pop) }}" class="group rounded-xl border border-slate-200 bg-slate-50/70 p-4 transition hover:border-sky-400">
                     <div class="flex items-start justify-between gap-2">
-                        <p class="font-bold text-slate-900">{{ $pop->name }}</p>
+                        <p class="font-bold text-sky-700 group-hover:underline">{{ $pop->name }}</p>
                         <x-status-badge :active="$pop->is_active" />
                     </div>
                     <p class="mt-1 font-mono text-xs text-slate-500">{{ $pop->code }} &middot; {{ $pop->olts_count }} OLT</p>

@@ -3,6 +3,7 @@
 namespace App\Livewire\Olts;
 
 use App\Livewire\Concerns\HasNetworkDeleteModal;
+use App\Models\Customer;
 use App\Models\Olt;
 use App\Services\NetworkDeletionService;
 use App\Services\NetworkInfrastructureService;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -85,6 +87,12 @@ class Show extends Component
         }
     }
 
+    #[On('quick-customer-added')]
+    public function refreshAfterQuickAdd(): void
+    {
+        // Trigger re-render so connected customer count refreshes immediately
+    }
+
     public function render()
     {
         $olt = Olt::query()
@@ -99,10 +107,16 @@ class Show extends Component
             ->orderBy('pon_number')
             ->paginate(10);
 
+        $connectedCustomersCount = Customer::query()
+            ->whereHas('odpPort.odp.pon', fn ($query) => $query->where('olt_id', $olt->id))
+            ->count();
+
         return view('livewire.olts.show', [
             'olt' => $olt,
             'pons' => $pons,
+            'connectedCustomersCount' => $connectedCustomersCount,
             'canManage' => Gate::allows('update', $olt),
+            'canManageCustomers' => Gate::allows('create', Customer::class),
         ])->layout('components.layouts.app', [
             'title' => 'Detail OLT',
             'pageTitle' => $olt->name,

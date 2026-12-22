@@ -28,7 +28,7 @@
     @endif
 
     {{-- Summary Counters --}}
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Jumlah PON</p>
             <p class="mt-2 text-2xl font-bold text-slate-900">{{ $olt->pons_count }}</p>
@@ -36,6 +36,10 @@
         <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">ODP terhubung</p>
             <p class="mt-2 text-2xl font-bold text-slate-900">{{ $olt->odps_count }}</p>
+        </article>
+        <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pelanggan terhubung</p>
+            <p class="mt-2 text-2xl font-bold text-slate-900">{{ $connectedCustomersCount }}</p>
         </article>
         <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Status</p>
@@ -98,11 +102,22 @@
                 <h2 class="text-base font-semibold text-slate-900">Daftar PON pada OLT ini</h2>
                 <p class="mt-0.5 text-sm text-slate-500">Port PON yang terhubung ke {{ $olt->name }}.</p>
             </div>
-            @if ($canManage)
-                <a href="{{ route('pons.create', ['olt_id' => $olt->id]) }}" class="inline-flex min-h-9 items-center rounded-xl bg-sky-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-800">
-                    + Tambah PON
-                </a>
-            @endif
+            <div class="flex flex-wrap items-center gap-2">
+                @if ($canManageCustomers)
+                    <button
+                        type="button"
+                        @click="$dispatch('open-quick-add-customer')"
+                        class="noc-box-blue inline-flex min-h-9 items-center rounded-xl px-3.5 py-2 text-xs font-bold transition hover:brightness-110"
+                    >
+                        + Tambah Pelanggan
+                    </button>
+                @endif
+                @if ($canManage)
+                    <a href="{{ route('pons.create', ['olt_id' => $olt->id]) }}" wire:navigate class="inline-flex min-h-9 items-center rounded-xl bg-sky-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-800">
+                        + Tambah PON
+                    </a>
+                @endif
+            </div>
         </div>
 
         <div class="overflow-x-auto">
@@ -147,4 +162,8 @@
         :selectedOptions="$deleteOptions"
         :modalError="$deleteModalError"
     />
+
+    @if ($canManageCustomers)
+        <livewire:components.quick-add-customer-modal :olt-id="$olt->id" :key="'quick-add-olt-'.$olt->id" />
+    @endif
 </section>

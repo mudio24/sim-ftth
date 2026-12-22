@@ -76,7 +76,11 @@
                 <h2 class="text-base font-semibold text-slate-900">Daftar ODP pada PON ini</h2>
                 <p class="mt-0.5 text-sm text-slate-500">Data ODP yang terhubung ke PON {{ $pon->pon_number }}.</p>
             </div>
-            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">Modul ODP pada Tahap berikutnya</span>
+            @if ($canManageOdp)
+                <a href="{{ route('odps.create', ['pon_id' => $pon->id]) }}" wire:navigate class="noc-box-blue inline-flex min-h-9 items-center rounded-xl px-3.5 py-2 text-xs font-bold transition hover:brightness-110">
+                    + Tambah ODP
+                </a>
+            @endif
         </div>
 
         <div class="overflow-x-auto">
@@ -116,9 +120,20 @@
     </article>
 
     <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-        <div class="border-b border-slate-200 px-6 py-4">
-            <h2 class="text-base font-semibold text-slate-900">Riwayat Redaman Optik PON Ini</h2>
-            <p class="mt-0.5 text-xs text-slate-500">Pelacakan nilai redaman dari Out SFP PON hingga ODP dan pelanggan.</p>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
+            <div>
+                <h2 class="text-base font-semibold text-slate-900">Riwayat Redaman Optik PON Ini</h2>
+                <p class="mt-0.5 text-xs text-slate-500">Pelacakan nilai redaman dari Out SFP PON hingga ODP dan pelanggan.</p>
+            </div>
+            @if ($canManageCustomers)
+                <button
+                    type="button"
+                    @click="$dispatch('open-quick-add-customer')"
+                    class="noc-box-blue inline-flex min-h-9 items-center rounded-xl px-3.5 py-2 text-xs font-bold transition hover:brightness-110"
+                >
+                    + Tambah Pelanggan
+                </button>
+            @endif
         </div>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
@@ -139,7 +154,13 @@
                         <tr>
                             <td class="whitespace-nowrap px-5 py-3 text-slate-600">{{ $optical->measured_at?->format('d M Y H:i') ?? '—' }}</td>
                             <td class="whitespace-nowrap px-5 py-3 text-slate-700">{{ $optical->odp?->name ?? '—' }}</td>
-                            <td class="px-5 py-3 font-medium text-slate-900">{{ $optical->customer?->name ?? '—' }}</td>
+                            <td class="px-5 py-3 font-medium text-slate-900">
+                                @if ($optical->customer)
+                                    <a href="{{ route('customers.show', $optical->customer) }}" wire:navigate class="hover:text-sky-700 hover:underline">{{ $optical->customer->name }}</a>
+                                @else
+                                    —
+                                @endif
+                            </td>
                             <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->sfp_type ?: '—' }} {{ $optical->olt_tx_dbm !== null ? '('.$optical->olt_tx_dbm.' dBm)' : '' }}</td>
                             <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->odp_in_dbm !== null ? $optical->odp_in_dbm.' dBm' : '—' }}</td>
                             <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->odp_out_dbm !== null ? $optical->odp_out_dbm.' dBm' : '—' }}</td>
@@ -164,4 +185,8 @@
         :selectedOptions="$deleteOptions"
         :modalError="$deleteModalError"
     />
+
+    @if ($canManageCustomers)
+        <livewire:components.quick-add-customer-modal :pon-id="$pon->id" :key="'quick-add-pon-'.$pon->id" />
+    @endif
 </section>

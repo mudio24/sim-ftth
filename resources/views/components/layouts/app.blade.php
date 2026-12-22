@@ -374,7 +374,7 @@
                                 @can('view-capacity')
                                     <li>
                                         <a
-                                            href="{{ route('odps.index') }}"
+                                            href="{{ route('odps.index', ['capacity' => $alerts['full_odps'] > 0 ? 'full' : ($alerts['near_full_odps'] > 0 ? 'near_full' : 'all')]) }}"
                                             wire:navigate
                                             @click="mobileMenuOpen = false"
                                             class="flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white"
@@ -637,7 +637,7 @@
                                     <ul class="divide-y divide-slate-100 text-xs dark:divide-slate-800">
                                         @if ($alerts['full_odps'] > 0)
                                             <li>
-                                                <a href="{{ route('odps.map', ['capacityFilter' => 'full']) }}" class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                                                <a href="{{ route('odps.index', ['capacity' => 'full']) }}" wire:navigate class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70">
                                                     <span class="font-medium text-slate-700 dark:text-slate-200">ODP penuh (0 port sisa)</span>
                                                     <span class="rounded-full bg-rose-100 px-2 py-0.5 font-mono font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">{{ $alerts['full_odps'] }}</span>
                                                 </a>
@@ -645,7 +645,7 @@
                                         @endif
                                         @if ($alerts['near_full_odps'] > 0)
                                             <li>
-                                                <a href="{{ route('odps.map', ['capacityFilter' => 'near_full']) }}" class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70">
+                                                <a href="{{ route('odps.index', ['capacity' => 'near_full']) }}" wire:navigate class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70">
                                                     <span class="font-medium text-slate-700 dark:text-slate-200">ODP hampir penuh (&ge;70%)</span>
                                                     <span class="noc-box-amber rounded-full px-2 py-0.5 font-mono font-bold">{{ $alerts['near_full_odps'] }}</span>
                                                 </a>

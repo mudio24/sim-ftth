@@ -42,6 +42,9 @@ class Index extends Component
     #[Url(except: 'all')]
     public string $status = 'all';
 
+    #[Url(except: 'all')]
+    public string $capacity = 'all';
+
     public ?int $confirmingDeleteId = null;
 
     public string $confirmingDeleteName = '';
@@ -81,6 +84,18 @@ class Index extends Component
 
     public function updatedStatus(): void
     {
+        $this->resetPage();
+    }
+
+    public function updatedCapacity(): void
+    {
+        $this->resetPage();
+    }
+
+    public function setCapacity(string $capacity): void
+    {
+        $allowed = ['all', 'available', 'near_full', 'full', 'maintenance', 'inactive', 'unconfigured'];
+        $this->capacity = in_array($capacity, $allowed, true) ? $capacity : 'all';
         $this->resetPage();
     }
 
@@ -151,6 +166,12 @@ class Index extends Component
     {
         Gate::authorize('viewAny', Odp::class);
 
+        $capacitySummary = $capacityService->getDashboardSummary();
+        $validCapacities = ['available', 'near_full', 'full', 'maintenance', 'inactive', 'unconfigured'];
+        $capacityIds = in_array($this->capacity, $validCapacities, true)
+            ? $capacityService->getOdpIdsByClassification($this->capacity)
+            : null;
+
         $odps = Odp::query()
             ->with([
                 'odc:id,name,code',
@@ -182,6 +203,15 @@ class Index extends Component
             ->when($this->ponId !== '', fn ($query) => $query->where('pon_id', (int) $this->ponId))
             ->when($this->odcId !== '', fn ($query) => $query->where('odc_id', (int) $this->odcId))
             ->when($this->status !== 'all', fn ($query) => $query->where('status', $this->status))
+            ->when($capacityIds !== null, function ($query) use ($capacityIds): void {
+                if ($capacityIds === []) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+
+                $query->whereIn('id', $capacityIds);
+            })
             ->orderBy('name')
             ->paginate(15);
 
@@ -217,6 +247,7 @@ class Index extends Component
         return view('livewire.odps.index', [
             'odps' => $odps,
             'capacities' => $capacities,
+            'capacitySummary' => $capacitySummary,
             'areas' => $areas,
             'olts' => $olts,
             'pons' => $pons,

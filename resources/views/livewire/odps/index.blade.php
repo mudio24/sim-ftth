@@ -34,6 +34,52 @@
     >
         <x-slot:toolbar>
             <div class="space-y-3">
+                @php
+                    $totalCapacityCount = array_sum($capacitySummary);
+                    $capacityChips = [
+                        ['key' => 'all', 'label' => 'Semua', 'count' => $totalCapacityCount, 'activeClass' => 'noc-box-blue'],
+                        ['key' => 'full', 'label' => 'Penuh', 'count' => $capacitySummary['full'], 'activeClass' => 'noc-box-orange'],
+                        ['key' => 'near_full', 'label' => 'Hampir penuh', 'count' => $capacitySummary['near_full'], 'activeClass' => 'noc-box-amber'],
+                        ['key' => 'available', 'label' => 'Tersedia', 'count' => $capacitySummary['available'], 'activeClass' => 'bg-emerald-600 text-white border-transparent'],
+                        ['key' => 'maintenance', 'label' => 'Maintenance', 'count' => $capacitySummary['maintenance'], 'activeClass' => 'bg-slate-700 text-white border-transparent'],
+                    ];
+                    if ($capacitySummary['inactive'] > 0 || $capacity === 'inactive') {
+                        $capacityChips[] = ['key' => 'inactive', 'label' => 'Nonaktif', 'count' => $capacitySummary['inactive'], 'activeClass' => 'bg-slate-700 text-white border-transparent'];
+                    }
+                    if ($capacitySummary['unconfigured'] > 0 || $capacity === 'unconfigured') {
+                        $capacityChips[] = ['key' => 'unconfigured', 'label' => 'Tanpa port', 'count' => $capacitySummary['unconfigured'], 'activeClass' => 'bg-slate-700 text-white border-transparent'];
+                    }
+                @endphp
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter kondisi kapasitas ODP">
+                        @foreach ($capacityChips as $chip)
+                            <button
+                                type="button"
+                                wire:click="setCapacity('{{ $chip['key'] }}')"
+                                @class([
+                                    'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition',
+                                    $chip['activeClass'].' border-transparent' => $capacity === $chip['key'],
+                                    'border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:text-sky-700' => $capacity !== $chip['key'],
+                                ])
+                            >
+                                <span>{{ $chip['label'] }}</span>
+                                <span class="font-mono text-[11px] opacity-85">{{ $chip['count'] }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+
+                    @if ($capacity !== 'all')
+                        <a
+                            href="{{ route('odps.map', ['layerFilter' => 'odps', 'capacityFilter' => $capacity]) }}"
+                            wire:navigate
+                            class="inline-flex min-h-8 items-center text-xs font-semibold text-sky-700 hover:underline"
+                        >
+                            Lihat di Peta &rarr;
+                        </a>
+                    @endif
+                </div>
+
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
                     <div>
                         <label for="odp-search" class="sr-only">Cari ODP</label>
@@ -194,8 +240,12 @@
                     @empty
                         <tr>
                             <td colspan="5" class="px-5 py-12 text-center">
-                                <p class="text-sm font-semibold text-slate-700">Belum ada data ODP</p>
-                                <p class="mt-1 text-xs text-slate-500">Tambahkan ODP baru atau sesuaikan filter pencarian.</p>
+                                <p class="text-sm font-semibold text-slate-700">
+                                    {{ $capacity === 'full' ? 'Tidak ada ODP penuh saat ini' : 'Belum ada data ODP' }}
+                                </p>
+                                <p class="mt-1 text-xs text-slate-500">
+                                    {{ $capacity !== 'all' ? 'Coba pilih kategori kapasitas lain atau sesuaikan filter pencarian.' : 'Tambahkan ODP baru atau sesuaikan filter pencarian.' }}
+                                </p>
                             </td>
                         </tr>
                     @endforelse

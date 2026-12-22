@@ -111,22 +111,7 @@ class OdpCapacityService
     public function getDashboardSummary(): array
     {
         $threshold = $this->nearFullThreshold();
-
-        $perOdpQuery = DB::table('odps')
-            ->leftJoin('odp_ports', 'odps.id', '=', 'odp_ports.odp_id')
-            ->groupBy('odps.id', 'odps.status')
-            ->selectRaw(
-                'odps.id, odps.status as odp_status, COUNT(odp_ports.id) as total_ports, '.
-                'SUM(CASE WHEN odp_ports.status = ? THEN 1 ELSE 0 END) as occupied_ports, '.
-                'SUM(CASE WHEN odp_ports.status = ? THEN 1 ELSE 0 END) as reserved_ports, '.
-                'SUM(CASE WHEN odp_ports.status = ? THEN 1 ELSE 0 END) as damaged_ports',
-                [
-                    OdpPortStatus::Occupied->value,
-                    OdpPortStatus::Reserved->value,
-                    OdpPortStatus::Damaged->value,
-                ]
-            );
-
+        $perOdpQuery = $this->perOdpStatsSubquery();
         $availableExpr = '(total_ports - occupied_ports - reserved_ports - damaged_ports)';
 
         $summary = DB::query()
@@ -159,6 +144,57 @@ class OdpCapacityService
             'inactive' => (int) ($summary?->inactive_count ?? 0),
             'unconfigured' => (int) ($summary?->unconfigured_count ?? 0),
         ];
+    }
+
+    /**
+     * Ambil daftar ID ODP sesuai klasifikasi kapasitas (satu sumber aturan dengan getDashboardSummary).
+     *
+     * @return list<int>
+     */
+    public function getOdpIdsByClassification(string $classification): array
+    {
+        $threshold = $this->nearFullThreshold();
+        $availableExpr = '(total_ports - occupied_ports - reserved_ports - damaged_ports)';
+
+        $query = DB::query()->fromSub($this->perOdpStatsSubquery(), 'odp_stats');
+
+        match ($classification) {
+            'maintenance' => $query->where('odp_status', OdpStatus::Maintenance->value),
+            'inactive' => $query->where('odp_status', OdpStatus::Inactive->value),
+            'unconfigured' => $query->where('odp_status', OdpStatus::Active->value)->where('total_ports', 0),
+            'full' => $query->where('odp_status', OdpStatus::Active->value)
+                ->where('total_ports', '>', 0)
+                ->whereRaw("{$availableExpr} <= 0"),
+            'near_full' => $query->where('odp_status', OdpStatus::Active->value)
+                ->where('total_ports', '>', 0)
+                ->whereRaw("{$availableExpr} > 0")
+                ->whereRaw('(occupied_ports * 100.0 / total_ports) >= (? + 0.0)', [$threshold]),
+            'available' => $query->where('odp_status', OdpStatus::Active->value)
+                ->where('total_ports', '>', 0)
+                ->whereRaw("{$availableExpr} > 0")
+                ->whereRaw('(occupied_ports * 100.0 / total_ports) < (? + 0.0)', [$threshold]),
+            default => $query->whereRaw('1 = 0'),
+        };
+
+        return $query->pluck('id')->map(static fn ($id): int => (int) $id)->all();
+    }
+
+    private function perOdpStatsSubquery()
+    {
+        return DB::table('odps')
+            ->leftJoin('odp_ports', 'odps.id', '=', 'odp_ports.odp_id')
+            ->groupBy('odps.id', 'odps.status')
+            ->selectRaw(
+                'odps.id, odps.status as odp_status, COUNT(odp_ports.id) as total_ports, '.
+                'SUM(CASE WHEN odp_ports.status = ? THEN 1 ELSE 0 END) as occupied_ports, '.
+                'SUM(CASE WHEN odp_ports.status = ? THEN 1 ELSE 0 END) as reserved_ports, '.
+                'SUM(CASE WHEN odp_ports.status = ? THEN 1 ELSE 0 END) as damaged_ports',
+                [
+                    OdpPortStatus::Occupied->value,
+                    OdpPortStatus::Reserved->value,
+                    OdpPortStatus::Damaged->value,
+                ]
+            );
     }
 
     public function recordSnapshot(Odp $odp, ?User $actor = null): OdpCapacityHistory

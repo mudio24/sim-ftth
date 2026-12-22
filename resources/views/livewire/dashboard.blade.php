@@ -86,7 +86,7 @@
             'value' => $stats['fullOdps'],
             'hint' => '0 port available tersisa',
             'style' => $stats['fullOdps'] > 0 ? 'solid-amber' : 'stripe-amber',
-            'url' => $capabilities['viewNetwork'] ? route('odps.map', ['capacityFilter' => 'full']) : null,
+            'url' => $capabilities['viewNetwork'] ? route('odps.index', ['capacity' => 'full']) : null,
             'tag' => $stats['fullOdps'] > 0 ? 'KRITIS' : 'AMAN',
         ],
         [
@@ -94,7 +94,7 @@
             'value' => $stats['nearFullOdps'],
             'hint' => 'Pemakaian ≥ '.config('ftth.capacity.near_full_threshold_percent', 70).'%',
             'style' => 'stripe-amber',
-            'url' => $capabilities['viewNetwork'] ? route('odps.map', ['capacityFilter' => 'near_full']) : null,
+            'url' => $capabilities['viewNetwork'] ? route('odps.index', ['capacity' => 'near_full']) : null,
             'tag' => $stats['nearFullOdps'] > 0 ? 'WARNING' : 'AMAN',
         ],
     ];
@@ -370,26 +370,26 @@
                     </div>
                 @else
                     <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        <div class="rounded-2xl border border-cyan-200 bg-gradient-to-br from-blue-50 to-cyan-50 p-4 dark:border-cyan-500/30 dark:from-blue-600/20 dark:to-cyan-500/15">
+                        <a href="{{ route('odps.index', ['capacity' => 'available']) }}" wire:navigate class="rounded-2xl border border-cyan-200 bg-gradient-to-br from-blue-50 to-cyan-50 p-4 transition hover:border-cyan-400 dark:border-cyan-500/30 dark:from-blue-600/20 dark:to-cyan-500/15">
                             <p class="text-xs font-bold text-blue-800 dark:text-cyan-300">ODP tersedia</p>
                             <p class="mt-2 font-mono text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{{ $capacitySummary['available'] }}</p>
                             <p class="mt-1 text-[11px] text-blue-700/80 dark:text-cyan-200/75">Pemakaian &lt; {{ config('ftth.capacity.near_full_threshold_percent', 70) }}%</p>
-                        </div>
-                        <div class="rounded-2xl border border-amber-300 bg-gradient-to-br from-orange-50 to-yellow-50 p-4 dark:border-amber-400/35 dark:from-orange-500/20 dark:to-yellow-400/15">
+                        </a>
+                        <a href="{{ route('odps.index', ['capacity' => 'near_full']) }}" wire:navigate class="rounded-2xl border border-amber-300 bg-gradient-to-br from-orange-50 to-yellow-50 p-4 transition hover:border-orange-400 dark:border-amber-400/35 dark:from-orange-500/20 dark:to-yellow-400/15">
                             <p class="text-xs font-bold text-orange-800 dark:text-amber-300">ODP hampir penuh</p>
                             <p class="mt-2 font-mono text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{{ $capacitySummary['near_full'] }}</p>
                             <p class="mt-1 text-[11px] text-orange-700/80 dark:text-amber-200/75">Pemakaian ≥ {{ config('ftth.capacity.near_full_threshold_percent', 70) }}%</p>
-                        </div>
-                        <div class="noc-box-amber rounded-2xl p-4">
+                        </a>
+                        <a href="{{ route('odps.index', ['capacity' => 'full']) }}" wire:navigate class="noc-box-amber rounded-2xl p-4 transition hover:brightness-105">
                             <p class="text-xs font-extrabold text-slate-950">ODP penuh</p>
                             <p class="mt-2 font-mono text-2xl font-extrabold tabular-nums text-slate-950">{{ $capacitySummary['full'] }}</p>
                             <p class="mt-1 text-[11px] font-semibold text-slate-900/80">0 port available</p>
-                        </div>
-                        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/70">
+                        </a>
+                        <a href="{{ route('odps.index', ['capacity' => 'maintenance']) }}" wire:navigate class="rounded-2xl border border-slate-200 bg-slate-50 p-4 transition hover:border-slate-400 dark:border-slate-700 dark:bg-slate-800/70">
                             <p class="text-xs font-bold text-slate-700 dark:text-slate-300">ODP maintenance</p>
                             <p class="mt-2 font-mono text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{{ $capacitySummary['maintenance'] }}</p>
                             <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Status maintenance</p>
-                        </div>
+                        </a>
                     </div>
 
                     @if ($capacitySummary['inactive'] > 0 || $capacitySummary['unconfigured'] > 0 || $splitterOdpsCount > 0)
@@ -538,7 +538,7 @@
                     </a>
 
                     @if ($capabilities['viewCapacity'])
-                        <a href="{{ route('odps.map', ['capacityFilter' => 'full']) }}" class="flex min-h-10 items-center justify-between rounded-xl border border-amber-300/80 bg-amber-50/70 px-3.5 py-2 text-sm font-semibold text-orange-800 transition hover:bg-amber-100 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20">
+                        <a href="{{ route('odps.index', ['capacity' => 'full']) }}" wire:navigate class="flex min-h-10 items-center justify-between rounded-xl border border-amber-300/80 bg-amber-50/70 px-3.5 py-2 text-sm font-semibold text-orange-800 transition hover:bg-amber-100 dark:border-amber-500/35 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20">
                             <span>Lihat ODP penuh</span>
                             <span class="font-mono text-xs font-bold">{{ $stats['fullOdps'] }}</span>
                         </a>
@@ -556,9 +556,14 @@
                     <h2 class="text-base font-bold text-slate-900 dark:text-white">Watchlist ODP prioritas tinggi</h2>
                     <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">ODP penuh &amp; hampir penuh yang perlu evaluasi slot atau penambahan splitter.</p>
                 </div>
-                <a href="{{ route('odps.map', ['capacityFilter' => 'full']) }}" class="text-xs font-bold text-orange-600 hover:text-orange-700 dark:text-amber-400">
-                    Lihat di peta &rarr;
-                </a>
+                <div class="flex flex-wrap items-center gap-3 text-xs font-bold">
+                    <a href="{{ route('odps.index', ['capacity' => 'full']) }}" wire:navigate class="text-sky-700 hover:underline">
+                        Lihat daftar penuh &rarr;
+                    </a>
+                    <a href="{{ route('odps.map', ['capacityFilter' => 'full']) }}" wire:navigate class="text-orange-600 hover:text-orange-700 dark:text-amber-400">
+                        Lihat di peta &rarr;
+                    </a>
+                </div>
             </div>
             <div class="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
                 @foreach ($priorityOdps as $item)

@@ -168,7 +168,7 @@ class Index extends Component
                 'area:id,name,code',
                 'village:id,name,district',
                 'odpPort:id,odp_id,port_number,status',
-                'odpPort.odp:id,pon_id,odc_id,area_village_id,name,code',
+                'odpPort.odp:id,pon_id,odc_id,area_village_id,name,code,latitude,longitude',
                 'odpPort.odp.odc:id,name,code',
                 'odpPort.odp.pon:id,olt_id,pon_number',
                 'odpPort.odp.pon.olt:id,area_id,pop_id,name',

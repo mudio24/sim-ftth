@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -180,6 +181,12 @@ class Show extends Component
 
             return null;
         }
+    }
+
+    #[On('optical-power-recorded')]
+    public function refreshAfterOpticalRecord(): void
+    {
+        // Trigger re-render so latest optical values and history refresh immediately.
     }
 
     public function render(OdpCapacityService $capacityService)

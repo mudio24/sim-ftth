@@ -351,15 +351,26 @@
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[1px]" role="dialog" aria-modal="true">
             <form wire:submit="saveOpticalMeasurement" class="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
                 <h2 class="text-lg font-bold text-slate-900">Catat Redaman Optik</h2>
+                @if ($pon || $odp)
+                    <div class="space-y-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+                        @if ($pon)
+                            <p>
+                                Acuan SFP PON:
+                                <span class="font-semibold text-slate-800">{{ $pon->sfp_type ?: '—' }}</span>
+                                <span class="font-mono text-slate-700">({{ $pon->sfp_tx_power_dbm !== null ? $pon->sfp_tx_power_dbm.' dBm' : 'TX belum diisi' }})</span>
+                                <span class="text-slate-500">— diubah melalui edit data PON.</span>
+                            </p>
+                        @endif
+                        @if ($odp)
+                            <p>
+                                Acuan IN ODP:
+                                <span class="font-mono font-semibold text-slate-800">{{ $odp->in_power_dbm !== null ? $odp->in_power_dbm.' dBm' : 'belum diisi' }}</span>
+                                <span class="text-slate-500">— diubah melalui edit data ODP.</span>
+                            </p>
+                        @endif
+                    </div>
+                @endif
                 <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label for="opt-tx" class="block text-xs font-medium text-slate-700">Out SFP OLT (dBm)</label>
-                        <input id="opt-tx" type="text" inputmode="decimal" wire:model="opticalOltTx" placeholder="5.50" class="mt-1 block min-h-10 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm">
-                    </div>
-                    <div>
-                        <label for="opt-in" class="block text-xs font-medium text-slate-700">IN ODP (dBm)</label>
-                        <input id="opt-in" type="text" inputmode="decimal" wire:model="opticalOdpIn" placeholder="-15.20" class="mt-1 block min-h-10 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm">
-                    </div>
                     <div>
                         <label for="opt-out" class="block text-xs font-medium text-slate-700">OUT ODP (dBm)</label>
                         <input id="opt-out" type="text" inputmode="decimal" wire:model="opticalOdpOut" placeholder="-18.50" class="mt-1 block min-h-10 w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm">

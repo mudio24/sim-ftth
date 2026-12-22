@@ -30,10 +30,6 @@ class Show extends Component
 
     public bool $showOpticalModal = false;
 
-    public string $opticalOltTx = '';
-
-    public string $opticalOdpIn = '';
-
     public string $opticalOdpOut = '';
 
     public string $opticalCustomerRx = '';
@@ -103,10 +99,7 @@ class Show extends Component
         Gate::authorize('update', $customer);
 
         $odp = $customer->odpPort?->odp;
-        $pon = $odp?->pon;
 
-        $this->opticalOltTx = $pon?->sfp_tx_power_dbm !== null ? (string) $pon->sfp_tx_power_dbm : '';
-        $this->opticalOdpIn = $odp?->in_power_dbm !== null ? (string) $odp->in_power_dbm : '';
         $this->opticalOdpOut = $odp?->out_power_dbm !== null ? (string) $odp->out_power_dbm : '';
         $this->opticalCustomerRx = $customer->rx_power_dbm !== null ? (string) $customer->rx_power_dbm : '';
         $this->opticalNotes = '';
@@ -124,14 +117,10 @@ class Show extends Component
         Gate::authorize('update', $customer);
 
         $validated = validator([
-            'opticalOltTx' => $this->opticalOltTx !== '' ? str_replace(',', '.', trim($this->opticalOltTx)) : null,
-            'opticalOdpIn' => $this->opticalOdpIn !== '' ? str_replace(',', '.', trim($this->opticalOdpIn)) : null,
             'opticalOdpOut' => $this->opticalOdpOut !== '' ? str_replace(',', '.', trim($this->opticalOdpOut)) : null,
             'opticalCustomerRx' => $this->opticalCustomerRx !== '' ? str_replace(',', '.', trim($this->opticalCustomerRx)) : null,
             'opticalNotes' => trim($this->opticalNotes) !== '' ? trim($this->opticalNotes) : null,
         ], [
-            'opticalOltTx' => ['nullable', 'numeric', 'between:-30,30'],
-            'opticalOdpIn' => ['nullable', 'numeric', 'between:-60,20'],
             'opticalOdpOut' => ['nullable', 'numeric', 'between:-60,20'],
             'opticalCustomerRx' => ['required', 'numeric', 'between:-60,10'],
             'opticalNotes' => ['nullable', 'string', 'max:1000'],
@@ -141,8 +130,6 @@ class Show extends Component
 
         $opticalService->recordMeasurement([
             'customer_id' => $customer->id,
-            'olt_tx_dbm' => $validated['opticalOltTx'],
-            'odp_in_dbm' => $validated['opticalOdpIn'],
             'odp_out_dbm' => $validated['opticalOdpOut'],
             'customer_rx_dbm' => $validated['opticalCustomerRx'],
             'notes' => $validated['opticalNotes'],

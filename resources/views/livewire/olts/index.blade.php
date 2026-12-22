@@ -125,26 +125,33 @@
                             <td class="whitespace-nowrap px-4 py-3.5 font-mono font-semibold text-slate-900">{{ $olt->pons_count }} PON</td>
                             <td class="whitespace-nowrap px-4 py-3.5"><x-status-badge :active="$olt->is_active" /></td>
                             <td class="whitespace-nowrap px-4 py-3.5 text-right">
-                                <x-action-dropdown>
-                                    <a href="{{ route('olts.show', $olt) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
-                                    @if ($canManage)
-                                        <a href="{{ route('olts.edit', $olt) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
-                                        <button
-                                            type="button"
-                                            wire:click="toggleStatus({{ $olt->id }})"
-                                            class="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100"
-                                        >
-                                            {{ $olt->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            wire:click="confirmDelete({{ $olt->id }})"
-                                            class="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50"
-                                        >
-                                            Hapus
-                                        </button>
-                                    @endif
-                                </x-action-dropdown>
+                                <div class="inline-flex items-center justify-end gap-2">
+                                    <x-map-action-button
+                                        :latitude="$olt->latitude"
+                                        :longitude="$olt->longitude"
+                                        title="Buka lokasi OLT di Google Maps"
+                                    />
+                                    <x-action-dropdown>
+                                        <a href="{{ route('olts.show', $olt) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
+                                        @if ($canManage)
+                                            <a href="{{ route('olts.edit', $olt) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
+                                            <button
+                                                type="button"
+                                                wire:click="toggleStatus({{ $olt->id }})"
+                                                class="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100"
+                                            >
+                                                {{ $olt->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                            </button>
+                                            <button
+                                                type="button"
+                                                wire:click="confirmDelete({{ $olt->id }})"
+                                                class="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                                            >
+                                                Hapus
+                                            </button>
+                                        @endif
+                                    </x-action-dropdown>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -181,6 +188,12 @@
                             </div>
                             <div class="flex flex-wrap gap-2 pt-1">
                                 <a href="{{ route('olts.show', $olt) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Detail</a>
+                                <x-map-action-button
+                                    :latitude="$olt->latitude"
+                                    :longitude="$olt->longitude"
+                                    title="Buka lokasi OLT di Google Maps"
+                                    :compact="true"
+                                />
                                 @if ($canManage)
                                     <a href="{{ route('olts.edit', $olt) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Edit</a>
                                     <button type="button" wire:click="toggleStatus({{ $olt->id }})" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">

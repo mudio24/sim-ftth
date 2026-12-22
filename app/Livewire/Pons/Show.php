@@ -3,7 +3,6 @@
 namespace App\Livewire\Pons;
 
 use App\Livewire\Concerns\HasNetworkDeleteModal;
-use App\Models\Customer;
 use App\Models\Odp;
 use App\Models\Pon;
 use App\Services\NetworkDeletionService;
@@ -88,10 +87,10 @@ class Show extends Component
         }
     }
 
-    #[On('quick-customer-added')]
-    public function refreshAfterQuickAdd(): void
+    #[On('optical-power-recorded')]
+    public function refreshAfterOpticalRecord(): void
     {
-        // Trigger re-render so optical history and counts refresh immediately
+        // Trigger re-render so optical history and SFP values refresh immediately.
     }
 
     public function render()
@@ -122,7 +121,6 @@ class Show extends Component
             'opticalHistories' => $opticalHistories,
             'canManage' => Gate::allows('update', $pon),
             'canManageOdp' => Gate::allows('create', Odp::class),
-            'canManageCustomers' => Gate::allows('create', Customer::class),
             'displayTitle' => $displayTitle,
         ])->layout('components.layouts.app', [
             'title' => 'Detail PON',

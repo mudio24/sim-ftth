@@ -120,20 +120,9 @@
     </article>
 
     <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
-            <div>
-                <h2 class="text-base font-semibold text-slate-900">Riwayat Redaman Optik PON Ini</h2>
-                <p class="mt-0.5 text-xs text-slate-500">Pelacakan nilai redaman dari Out SFP PON hingga ODP dan pelanggan.</p>
-            </div>
-            @if ($canManageCustomers)
-                <button
-                    type="button"
-                    @click="$dispatch('open-quick-add-customer')"
-                    class="noc-box-blue inline-flex min-h-9 items-center rounded-xl px-3.5 py-2 text-xs font-bold transition hover:brightness-110"
-                >
-                    + Tambah Pelanggan
-                </button>
-            @endif
+        <div class="border-b border-slate-200 px-6 py-4">
+            <h2 class="text-base font-semibold text-slate-900">Riwayat Redaman Optik PON Ini</h2>
+            <p class="mt-0.5 text-xs text-slate-500">Pelacakan nilai redaman dari Out SFP PON hingga ODP dan pelanggan.</p>
         </div>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
@@ -147,11 +136,14 @@
                         <th class="px-5 py-3 font-semibold">OUT ODP</th>
                         <th class="px-5 py-3 font-semibold">RX Pelanggan</th>
                         <th class="px-5 py-3 font-semibold">Total Loss</th>
+                        @if ($canManage)
+                            <th class="px-5 py-3 text-right font-semibold">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($opticalHistories as $optical)
-                        <tr>
+                        <tr wire:key="pon-optical-{{ $optical->id }}">
                             <td class="whitespace-nowrap px-5 py-3 text-slate-600">{{ $optical->measured_at?->format('d M Y H:i') ?? '—' }}</td>
                             <td class="whitespace-nowrap px-5 py-3 text-slate-700">{{ $optical->odp?->name ?? '—' }}</td>
                             <td class="px-5 py-3 font-medium text-slate-900">
@@ -166,10 +158,21 @@
                             <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->odp_out_dbm !== null ? $optical->odp_out_dbm.' dBm' : '—' }}</td>
                             <td class="whitespace-nowrap px-5 py-3 font-mono font-semibold text-slate-900">{{ $optical->customer_rx_dbm !== null ? $optical->customer_rx_dbm.' dBm' : '—' }}</td>
                             <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-600">{{ $optical->total_loss_db !== null ? $optical->total_loss_db.' dB' : '—' }}</td>
+                            @if ($canManage)
+                                <td class="whitespace-nowrap px-5 py-3 text-right">
+                                    <button
+                                        type="button"
+                                        @click="$dispatch('open-optical-power-modal', { customerId: {{ $optical->customer_id ?? 'null' }}, odpId: {{ $optical->odp_id ?? 'null' }} })"
+                                        class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-sky-700 hover:border-sky-300 hover:bg-sky-50"
+                                    >
+                                        Perbarui
+                                    </button>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-5 py-6 text-center text-sm text-slate-500">Belum ada riwayat pengukuran redaman pada PON ini.</td>
+                            <td colspan="{{ $canManage ? 9 : 8 }}" class="px-5 py-6 text-center text-sm text-slate-500">Belum ada riwayat pengukuran redaman pada PON ini.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -186,7 +189,7 @@
         :modalError="$deleteModalError"
     />
 
-    @if ($canManageCustomers)
-        <livewire:components.quick-add-customer-modal :pon-id="$pon->id" :key="'quick-add-pon-'.$pon->id" />
+    @if ($canManage)
+        <livewire:components.optical-power-modal :pon-id="$pon->id" :key="'optical-modal-pon-'.$pon->id" />
     @endif
 </section>

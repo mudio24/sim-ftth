@@ -117,8 +117,6 @@ class OpticalAndSplitterFeatureTest extends TestCase
         Livewire::actingAs($this->admin)
             ->test(CustomerShow::class, ['customer' => $customer])
             ->call('openOpticalModal')
-            ->set('opticalOltTx', '6.50')
-            ->set('opticalOdpIn', '-14.20')
             ->set('opticalOdpOut', '-18.40')
             ->set('opticalCustomerRx', '-21.50')
             ->set('opticalNotes', 'Cek berkala teknisi')

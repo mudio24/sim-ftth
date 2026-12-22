@@ -144,6 +144,18 @@
                                 \App\Enums\CustomerStatus::Pending => 'bg-sky-50 text-sky-800',
                                 \App\Enums\CustomerStatus::Inactive => 'bg-slate-100 text-slate-600',
                             };
+                            $connectedOdp = $customer->odpPort?->odp;
+                            $hasCustomerCoords = $customer->latitude !== null && $customer->longitude !== null;
+                            $hasOdpCoords = ! $hasCustomerCoords && $connectedOdp && $connectedOdp->latitude !== null && $connectedOdp->longitude !== null;
+                            $mapLat = $hasCustomerCoords ? $customer->latitude : ($hasOdpCoords ? $connectedOdp->latitude : null);
+                            $mapLng = $hasCustomerCoords ? $customer->longitude : ($hasOdpCoords ? $connectedOdp->longitude : null);
+                            $mapLabel = $hasOdpCoords ? 'Peta ODP' : 'Peta';
+                            $mapTitle = $hasCustomerCoords
+                                ? 'Buka lokasi pelanggan di Google Maps'
+                                : ($hasOdpCoords ? 'GPS pelanggan belum diisi — buka lokasi ODP di Google Maps' : null);
+                            $internalMapUrl = $hasCustomerCoords
+                                ? route('odps.map', ['layerFilter' => 'customers', 'search' => $customer->name])
+                                : ($hasOdpCoords ? route('odps.map', ['layerFilter' => 'odps', 'search' => $connectedOdp->code]) : null);
                         @endphp
                         <tr wire:key="customer-row-{{ $customer->id }}" class="hover:bg-slate-50/70">
                             <td class="px-5 py-4">
@@ -180,18 +192,31 @@
                                 </div>
                             </td>
                             <td class="whitespace-nowrap px-5 py-4 text-right">
-                                <x-action-dropdown width="w-48" buttonClass="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                                    <a href="{{ route('customers.show', $customer) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
-                                    @if ($canManage)
-                                        <a href="{{ route('customers.connection', $customer) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-sky-700 hover:bg-sky-50">Kelola koneksi</a>
-                                        <a href="{{ route('customers.edit', $customer) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
-                                        @if ($customer->status !== \App\Enums\CustomerStatus::Inactive)
-                                            <button type="button" wire:click="confirmDeactivate({{ $customer->id }})" class="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">
-                                                Nonaktifkan
-                                            </button>
+                                <div class="inline-flex items-center justify-end gap-2">
+                                    <x-map-action-button
+                                        :latitude="$mapLat"
+                                        :longitude="$mapLng"
+                                        :label="$mapLabel"
+                                        :title="$mapTitle"
+                                    />
+                                    <x-action-dropdown width="w-52" buttonClass="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                                        <a href="{{ route('customers.show', $customer) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
+                                        @if ($internalMapUrl)
+                                            <a href="{{ $internalMapUrl }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-sky-700 hover:bg-sky-50">
+                                                {{ $hasOdpCoords ? 'Lihat ODP di Peta Jaringan' : 'Lihat di Peta Jaringan' }}
+                                            </a>
                                         @endif
-                                    @endif
-                                </x-action-dropdown>
+                                        @if ($canManage)
+                                            <a href="{{ route('customers.connection', $customer) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-sky-700 hover:bg-sky-50">Kelola koneksi</a>
+                                            <a href="{{ route('customers.edit', $customer) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
+                                            @if ($customer->status !== \App\Enums\CustomerStatus::Inactive)
+                                                <button type="button" wire:click="confirmDeactivate({{ $customer->id }})" class="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">
+                                                    Nonaktifkan
+                                                </button>
+                                            @endif
+                                        @endif
+                                    </x-action-dropdown>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -209,6 +234,17 @@
         {{-- Mobile Card List --}}
         <div class="divide-y divide-slate-100 md:hidden">
             @forelse ($customers as $customer)
+                @php
+                    $cardOdp = $customer->odpPort?->odp;
+                    $cardHasCustomerCoords = $customer->latitude !== null && $customer->longitude !== null;
+                    $cardHasOdpCoords = ! $cardHasCustomerCoords && $cardOdp && $cardOdp->latitude !== null && $cardOdp->longitude !== null;
+                    $cardMapLat = $cardHasCustomerCoords ? $customer->latitude : ($cardHasOdpCoords ? $cardOdp->latitude : null);
+                    $cardMapLng = $cardHasCustomerCoords ? $customer->longitude : ($cardHasOdpCoords ? $cardOdp->longitude : null);
+                    $cardMapLabel = $cardHasOdpCoords ? 'Peta ODP' : 'Peta';
+                    $cardMapTitle = $cardHasCustomerCoords
+                        ? 'Buka lokasi pelanggan di Google Maps'
+                        : ($cardHasOdpCoords ? 'GPS pelanggan belum diisi — buka lokasi ODP di Google Maps' : null);
+                @endphp
                 <article wire:key="customer-card-{{ $customer->id }}" class="space-y-3 p-4">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
@@ -226,6 +262,12 @@
                     </div>
                     <div class="flex flex-wrap gap-2 pt-1">
                         <a href="{{ route('customers.show', $customer) }}" class="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">Detail</a>
+                        <x-map-action-button
+                            :latitude="$cardMapLat"
+                            :longitude="$cardMapLng"
+                            :label="$cardMapLabel"
+                            :title="$cardMapTitle"
+                        />
                         @if ($canManage)
                             <a href="{{ route('customers.connection', $customer) }}" class="inline-flex min-h-9 items-center rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800">Koneksi</a>
                             <a href="{{ route('customers.edit', $customer) }}" class="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">Edit</a>

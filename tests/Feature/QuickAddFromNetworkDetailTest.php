@@ -72,7 +72,8 @@ class QuickAddFromNetworkDetailTest extends TestCase
             ->assertOk()
             ->assertSee('+ Tambah ODP')
             ->assertSee(route('odps.create', ['pon_id' => $pon->id]), false)
-            ->assertSee('+ Tambah Pelanggan')
+            ->assertDontSee('+ Perbarui Redaman')
+            ->assertDontSee('+ Tambah Pelanggan')
             ->assertDontSee('Modul ODP pada Tahap berikutnya');
 
         Livewire::actingAs($this->admin)

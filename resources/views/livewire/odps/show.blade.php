@@ -308,22 +308,42 @@
                         <th class="px-5 py-3 font-semibold">OUT ODP</th>
                         <th class="px-5 py-3 font-semibold">RX Pelanggan</th>
                         <th class="px-5 py-3 font-semibold">Total Loss</th>
+                        @if ($canManageOdp)
+                            <th class="px-5 py-3 text-right font-semibold">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($odp->opticalPowerHistories as $optical)
-                        <tr>
+                        <tr wire:key="odp-optical-{{ $optical->id }}">
                             <td class="whitespace-nowrap px-5 py-3 text-slate-600">{{ $optical->measured_at?->format('d M Y H:i') ?? '—' }}</td>
-                            <td class="px-5 py-3 font-medium text-slate-900">{{ $optical->customer?->name ?? 'Level ODP' }}</td>
+                            <td class="px-5 py-3 font-medium text-slate-900">
+                                @if ($optical->customer)
+                                    <a href="{{ route('customers.show', $optical->customer) }}" wire:navigate class="hover:text-sky-700 hover:underline">{{ $optical->customer->name }}</a>
+                                @else
+                                    Level ODP
+                                @endif
+                            </td>
                             <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->sfp_type ?: '—' }} {{ $optical->olt_tx_dbm !== null ? '('.$optical->olt_tx_dbm.' dBm)' : '' }}</td>
                             <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->odp_in_dbm !== null ? $optical->odp_in_dbm.' dBm' : '—' }}</td>
                             <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->odp_out_dbm !== null ? $optical->odp_out_dbm.' dBm' : '—' }}</td>
                             <td class="whitespace-nowrap px-5 py-3 font-mono font-semibold text-slate-900">{{ $optical->customer_rx_dbm !== null ? $optical->customer_rx_dbm.' dBm' : '—' }}</td>
                             <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-600">{{ $optical->total_loss_db !== null ? $optical->total_loss_db.' dB' : '—' }}</td>
+                            @if ($canManageOdp)
+                                <td class="whitespace-nowrap px-5 py-3 text-right">
+                                    <button
+                                        type="button"
+                                        @click="$dispatch('open-optical-power-modal', { customerId: {{ $optical->customer_id ?? 'null' }}, odpId: {{ $odp->id }} })"
+                                        class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-sky-700 hover:border-sky-300 hover:bg-sky-50"
+                                    >
+                                        Perbarui
+                                    </button>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-5 py-6 text-center text-sm text-slate-500">Belum ada catatan riwayat redaman optik pada ODP ini.</td>
+                            <td colspan="{{ $canManageOdp ? 8 : 7 }}" class="px-5 py-6 text-center text-sm text-slate-500">Belum ada catatan riwayat redaman optik pada ODP ini.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -339,4 +359,8 @@
         :selectedOptions="$deleteOptions"
         :modalError="$deleteModalError"
     />
+
+    @if ($canManageOdp)
+        <livewire:components.optical-power-modal :odp-id="$odp->id" :key="'optical-modal-odp-'.$odp->id" />
+    @endif
 </section>

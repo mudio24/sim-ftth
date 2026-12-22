@@ -86,13 +86,20 @@
                             <td class="whitespace-nowrap px-4 py-3.5 font-mono font-semibold">{{ $odc->odps_count }} ODP</td>
                             <td class="whitespace-nowrap px-4 py-3.5"><span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold">{{ $odc->status->label() }}</span></td>
                             <td class="whitespace-nowrap px-4 py-3.5 text-right">
-                                <x-action-dropdown width="w-40">
-                                    <a href="{{ route('odcs.show', $odc) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
-                                    @if ($canManage)
-                                        <a href="{{ route('odcs.edit', $odc) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
-                                        <button type="button" wire:click="confirmDelete({{ $odc->id }})" class="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">Hapus</button>
-                                    @endif
-                                </x-action-dropdown>
+                                <div class="inline-flex items-center justify-end gap-2">
+                                    <x-map-action-button
+                                        :latitude="$odc->latitude"
+                                        :longitude="$odc->longitude"
+                                        title="Buka lokasi ODC di Google Maps"
+                                    />
+                                    <x-action-dropdown width="w-40">
+                                        <a href="{{ route('odcs.show', $odc) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
+                                        @if ($canManage)
+                                            <a href="{{ route('odcs.edit', $odc) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
+                                            <button type="button" wire:click="confirmDelete({{ $odc->id }})" class="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">Hapus</button>
+                                        @endif
+                                    </x-action-dropdown>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -118,6 +125,12 @@
                             <p class="text-xs text-slate-600">{{ $odc->pon?->olt?->pop?->name ?? $odc->area?->name }} &middot; {{ $odc->pon?->olt?->name }} P{{ $odc->pon?->pon_number }} &middot; <strong class="font-mono">{{ $odc->odps_count }}</strong> ODP</p>
                             <div class="flex flex-wrap gap-2 pt-1">
                                 <a href="{{ route('odcs.show', $odc) }}" class="rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Detail</a>
+                                <x-map-action-button
+                                    :latitude="$odc->latitude"
+                                    :longitude="$odc->longitude"
+                                    title="Buka lokasi ODC di Google Maps"
+                                    :compact="true"
+                                />
                                 @if ($canManage)
                                     <a href="{{ route('odcs.edit', $odc) }}" class="rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Edit</a>
                                 @endif

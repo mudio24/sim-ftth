@@ -31,7 +31,7 @@ class SqlImport extends Component
     public bool $confirmed = false;
 
     /**
-     * @var array{executed: int, ignored: int, tables: list<string>, has_ddl: bool}|null
+     * @var array{executed: int, ignored: int, tables: list<string>, has_ddl: bool, backup_file: string}|null
      */
     public ?array $result = null;
 
@@ -133,11 +133,13 @@ class SqlImport extends Component
         $this->resetValidation();
     }
 
-    public function render()
+    public function render(SqlBackupService $sqlBackup)
     {
         Gate::authorize('manage-sql-backup');
 
-        return view('livewire.import-export.sql-import')
+        return view('livewire.import-export.sql-import', [
+            'safetyBackups' => $sqlBackup->listSafetyBackups(),
+        ])
             ->layout('components.layouts.app', [
                 'title' => 'Import SQL',
                 'pageTitle' => 'Import Backup SQL (.sql)',

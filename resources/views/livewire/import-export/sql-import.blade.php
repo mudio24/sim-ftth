@@ -29,6 +29,20 @@
                 Sebanyak <strong>{{ $result['executed'] }}</strong> statement berhasil dieksekusi
                 ({{ $result['ignored'] }} statement sesi diabaikan) pada <strong>{{ count($result['tables']) }}</strong> tabel.
             </p>
+            @if (! empty($result['backup_file']))
+                <div class="rounded-xl border border-emerald-300 bg-white/80 px-4 py-3 text-xs text-emerald-900">
+                    <p>
+                        Backup otomatis sebelum import tersimpan sebagai
+                        <span class="font-mono font-semibold">{{ $result['backup_file'] }}</span>.
+                    </p>
+                    <a
+                        href="{{ route('import-export.sql.backups.download', $result['backup_file']) }}"
+                        class="mt-1.5 inline-flex items-center font-bold text-sky-700 hover:underline"
+                    >
+                        Unduh backup sebelum import (.sql) &darr;
+                    </a>
+                </div>
+            @endif
             <div class="flex flex-wrap gap-1.5">
                 @foreach ($result['tables'] as $tbl)
                     <span class="rounded-full bg-white px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">{{ $tbl }}</span>
@@ -49,10 +63,9 @@
     @if (! $analysis && ! $result)
         <form wire:submit="preview" class="noc-card space-y-5 p-6">
             <div>
-                <h2 class="text-base font-semibold text-slate-900">1. Unggah File SQL</h2>
+                <h2 class="text-base font-semibold text-slate-900">1. Pilih File Backup SQL</h2>
                 <p class="mt-1 text-xs text-slate-500">
-                    Disarankan mengunduh backup SQL terlebih dahulu sebelum melakukan import. Sistem otomatis memblokir perintah berbahaya
-                    (<code>GRANT</code>, <code>DROP DATABASE</code>, <code>USE</code>, <code>OUTFILE</code>, komentar <code>/*!...*/</code>, serta tabel sistem seperti <code>migrations</code>/<code>sessions</code>).
+                    Sistem akan memeriksa isi file terlebih dahulu sebelum data berubah, dan otomatis membuat cadangan data saat ini tepat sebelum proses dijalankan. Perintah berbahaya atau yang menyentuh sistem inti aplikasi akan ditolak otomatis.
                 </p>
             </div>
 
@@ -70,7 +83,7 @@
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-                <a href="{{ route('import-export.sql.export', ['scope' => 'ftth_data', 'include_delete' => 1]) }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                <a href="{{ route('import-export.sql.export', ['scope' => 'ftth_data']) }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
                     Cadangkan Data FTTH Dulu (.sql)
                 </a>
                 <button
@@ -175,7 +188,13 @@
                     <form wire:submit="execute" class="space-y-4 border-t border-slate-200 pt-4">
                         <label class="flex items-start gap-2.5 text-xs text-slate-700">
                             <input type="checkbox" wire:model="confirmed" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-sky-600">
-                            <span>Saya memahami bahwa import SQL akan mengubah data di database dan sudah memastikan backup saat ini aman.</span>
+                            <span>
+                                @if ($analysis['has_destructive'])
+                                    <strong class="text-rose-700">Saya sadar file ini akan MENGHAPUS / MENIMPA data lama</strong> pada tabel yang tercantum di atas. (Sistem juga akan otomatis menyimpan backup penuh database tepat sebelum import dijalankan.)
+                                @else
+                                    Saya memahami bahwa import SQL akan menambahkan/mengubah data di database. (Sistem otomatis menyimpan backup penuh database tepat sebelum import dijalankan.)
+                                @endif
+                            </span>
                         </label>
                         @error('confirmed') <p class="text-xs font-medium text-rose-700">{{ $message }}</p> @enderror
 
@@ -186,10 +205,10 @@
                             <button
                                 type="submit"
                                 wire:loading.attr="disabled"
-                                class="inline-flex min-h-10 items-center rounded-xl bg-amber-600 px-5 py-2 text-sm font-bold text-white transition hover:bg-amber-700 disabled:opacity-60"
+                                class="inline-flex min-h-10 items-center rounded-xl {{ $analysis['has_destructive'] ? 'bg-rose-700 hover:bg-rose-800' : 'bg-amber-600 hover:bg-amber-700' }} px-5 py-2 text-sm font-bold text-white transition disabled:opacity-60"
                             >
-                                <span wire:loading.remove wire:target="execute">Jalankan Import SQL</span>
-                                <span wire:loading wire:target="execute">Menjalankan...</span>
+                                <span wire:loading.remove wire:target="execute">{{ $analysis['has_destructive'] ? 'Backup Otomatis & Timpa Data' : 'Backup Otomatis & Jalankan Import' }}</span>
+                                <span wire:loading wire:target="execute">Membackup &amp; menjalankan...</span>
                             </button>
                         </div>
                     </form>
@@ -197,4 +216,50 @@
             </div>
         </div>
     @endif
+
+    {{-- Auto Safety Backups Created Before Every SQL Import --}}
+    <div class="noc-card overflow-hidden">
+        <div class="border-b border-slate-200 px-6 py-4">
+            <h2 class="text-base font-semibold text-slate-900">Backup Otomatis Sebelum Import SQL</h2>
+            <p class="mt-0.5 text-xs text-slate-500">
+                Setiap kali import SQL dijalankan, sistem otomatis menyimpan salinan penuh database saat itu di server (maks. {{ \App\Services\SqlBackupService::MAX_SAFETY_BACKUPS }} file terbaru) agar Anda bisa memulihkan data bila salah file.
+            </p>
+        </div>
+
+        @if (empty($safetyBackups))
+            <div class="px-6 py-8 text-center text-xs text-slate-500">
+                Belum ada backup otomatis. Backup akan dibuat otomatis saat Anda menjalankan import SQL pertama.
+            </div>
+        @else
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
+                    <thead class="bg-slate-50 uppercase tracking-wide text-slate-500">
+                        <tr>
+                            <th class="px-6 py-3 font-semibold">Nama File Backup</th>
+                            <th class="px-6 py-3 font-semibold">Waktu Dibuat</th>
+                            <th class="px-6 py-3 font-semibold">Ukuran</th>
+                            <th class="px-6 py-3 text-right font-semibold">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach ($safetyBackups as $backup)
+                            <tr>
+                                <td class="whitespace-nowrap px-6 py-3 font-mono font-medium text-slate-900">{{ $backup['filename'] }}</td>
+                                <td class="whitespace-nowrap px-6 py-3 text-slate-600">{{ date('d M Y H:i:s', $backup['created_at']) }}</td>
+                                <td class="whitespace-nowrap px-6 py-3 font-mono text-slate-600">{{ number_format($backup['size_bytes'] / 1024, 1) }} KB</td>
+                                <td class="whitespace-nowrap px-6 py-3 text-right">
+                                    <a
+                                        href="{{ route('import-export.sql.backups.download', $backup['filename']) }}"
+                                        class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 font-semibold text-sky-700 hover:border-sky-300 hover:bg-sky-50"
+                                    >
+                                        Unduh .sql
+                                    </a>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </div>
 </section>

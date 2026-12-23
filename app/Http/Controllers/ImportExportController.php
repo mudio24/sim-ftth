@@ -87,6 +87,19 @@ class ImportExportController extends Controller
         return $sqlBackup->streamExport($scope, $includeDelete, $includeSchema, $request->user());
     }
 
+    public function downloadSafetyBackup(Request $request, string $filename, SqlBackupService $sqlBackup): BinaryFileResponse
+    {
+        abort_unless($request->user()?->can('manage-sql-backup'), 403);
+
+        $path = $sqlBackup->resolveSafetyBackupPath($filename);
+        abort_if($path === null, 404);
+
+        return response()->download($path, basename($path), [
+            'Content-Type' => 'application/sql; charset=UTF-8',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+        ]);
+    }
+
     public function downloadErrors(Request $request, ImportBatch $batch): BinaryFileResponse
     {
         abort_unless($request->user()?->can('import-export'), 403);

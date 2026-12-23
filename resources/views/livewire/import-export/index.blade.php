@@ -93,15 +93,19 @@
     @if ($canManageSql)
         <div
             x-data="{
-                includeDelete: true,
-                includeSchema: true,
+                mode: 'safe',
                 ftthBaseUrl: @js(route('import-export.sql.export', ['scope' => 'ftth_data'])),
                 fullBaseUrl: @js(route('import-export.sql.export', ['scope' => 'full'])),
+                get querySuffix() {
+                    if (this.mode === 'replace') return '&include_delete=1&include_schema=0';
+                    if (this.mode === 'migrate') return '&include_delete=0&include_schema=1';
+                    return '&include_delete=0&include_schema=0';
+                },
                 get ftthUrl() {
-                    return this.ftthBaseUrl + (this.includeDelete ? '&include_delete=1' : '&include_delete=0');
+                    return this.ftthBaseUrl + this.querySuffix;
                 },
                 get fullUrl() {
-                    return this.fullBaseUrl + (this.includeSchema ? '&include_schema=1' : '&include_schema=0') + (this.includeDelete ? '&include_delete=1' : '&include_delete=0');
+                    return this.fullBaseUrl + this.querySuffix;
                 }
             }"
             class="noc-card space-y-4 overflow-hidden p-6"
@@ -110,7 +114,7 @@
                 <div>
                     <span class="noc-box-amber inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold">Khusus Admin</span>
                     <h2 class="mt-2 text-base font-semibold text-slate-900">Export &amp; Import SQL (.sql)</h2>
-                    <p class="mt-0.5 text-sm text-slate-500">Cadangkan dan pulihkan database langsung dalam format <code>.sql</code> kompatibel MariaDB/MySQL &amp; phpMyAdmin.</p>
+                    <p class="mt-0.5 text-sm text-slate-500">Simpan cadangan (backup) atau pulihkan data aplikasi dalam format <code>.sql</code>.</p>
                 </div>
                 <a
                     href="{{ route('import-export.sql.import') }}"
@@ -124,15 +128,74 @@
                 </a>
             </div>
 
-            <div class="flex flex-wrap items-center gap-5 rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-xs text-slate-700">
-                <label class="inline-flex cursor-pointer items-center gap-2">
-                    <input type="checkbox" x-model="includeDelete" class="h-4 w-4 rounded border-slate-300 text-sky-600">
-                    <span>Sertakan <code>DELETE FROM</code> sebelum <code>INSERT</code> (restore bersih tanpa error duplikat)</span>
-                </label>
-                <label class="inline-flex cursor-pointer items-center gap-2">
-                    <input type="checkbox" x-model="includeSchema" class="h-4 w-4 rounded border-slate-300 text-sky-600">
-                    <span>Sertakan <code>CREATE TABLE</code> (untuk Full Backup)</span>
-                </label>
+            <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4 text-xs text-slate-700">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <p class="font-bold uppercase tracking-wide text-slate-600">Pilih Mode File Backup</p>
+                    <span
+                        x-show="mode === 'safe'"
+                        class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800"
+                    >
+                        Mode Aman: Tidak menghapus data lama
+                    </span>
+                    <span
+                        x-show="mode === 'migrate'"
+                        x-cloak
+                        class="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-bold text-sky-700"
+                    >
+                        Mode Pindah Server: Isi + struktur tabel
+                    </span>
+                    <span
+                        x-show="mode === 'replace'"
+                        x-cloak
+                        class="inline-flex items-center rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-800"
+                    >
+                        Hati-hati: Data lama akan dihapus &amp; diganti!
+                    </span>
+                </div>
+
+                <div class="grid gap-3 md:grid-cols-3" role="radiogroup" aria-label="Pilih mode export SQL">
+                    <label
+                        class="flex cursor-pointer items-start gap-2.5 rounded-xl border bg-white p-3.5 transition"
+                        :class="mode === 'safe' ? 'border-emerald-300 ring-2 ring-emerald-200/60' : 'border-slate-200 hover:border-slate-300'"
+                    >
+                        <input type="radio" name="sql_export_mode" value="safe" x-model="mode" class="mt-0.5 h-4 w-4 border-slate-300 text-emerald-600">
+                        <span>
+                            <span class="block font-bold text-slate-900">1. Tambah Data Saja</span>
+                            <span class="mt-0.5 inline-block text-[10px] font-bold uppercase tracking-wide text-emerald-700">Default · Paling Aman</span>
+                            <span class="mt-1 block text-[11px] leading-relaxed text-slate-500">
+                                Tidak menghapus data lama. Cocok untuk backup rutin atau menambah data baru (otomatis batal jika ada data dobel).
+                            </span>
+                        </span>
+                    </label>
+
+                    <label
+                        class="flex cursor-pointer items-start gap-2.5 rounded-xl border bg-white p-3.5 transition"
+                        :class="mode === 'migrate' ? 'border-sky-400 ring-2 ring-sky-200/60' : 'border-slate-200 hover:border-slate-300'"
+                    >
+                        <input type="radio" name="sql_export_mode" value="migrate" x-model="mode" class="mt-0.5 h-4 w-4 border-slate-300 text-sky-600">
+                        <span>
+                            <span class="block font-bold text-slate-900">2. Pindah ke Server Baru</span>
+                            <span class="mt-0.5 inline-block text-[10px] font-bold uppercase tracking-wide text-sky-700">Database Kosong</span>
+                            <span class="mt-1 block text-[11px] leading-relaxed text-slate-500">
+                                Menyertakan susunan tabel sekaligus isinya. Pakai hanya saat pindah ke database baru yang masih kosong.
+                            </span>
+                        </span>
+                    </label>
+
+                    <label
+                        class="flex cursor-pointer items-start gap-2.5 rounded-xl border bg-white p-3.5 transition"
+                        :class="mode === 'replace' ? 'border-rose-300 ring-2 ring-rose-200/60' : 'border-slate-200 hover:border-slate-300'"
+                    >
+                        <input type="radio" name="sql_export_mode" value="replace" x-model="mode" class="mt-0.5 h-4 w-4 border-slate-300 text-rose-600">
+                        <span>
+                            <span class="block font-bold text-slate-900">3. Ganti Total Data Lama</span>
+                            <span class="mt-0.5 inline-block text-[10px] font-bold uppercase tracking-wide text-rose-700">Hati-hati · Timpa</span>
+                            <span class="mt-1 block text-[11px] leading-relaxed text-slate-500">
+                                Menghapus semua data lama lalu menggantinya dengan isi file ini. Pakai hanya saat ingin reset ke kondisi backup.
+                            </span>
+                        </span>
+                    </label>
+                </div>
             </div>
 
             <div class="grid gap-3 sm:grid-cols-2">
@@ -141,8 +204,8 @@
                     class="group flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-sky-300 hover:bg-sky-50/40"
                 >
                     <div>
-                        <p class="text-sm font-semibold text-slate-900 group-hover:text-sky-800">Export SQL Data FTTH</p>
-                        <p class="mt-1 text-xs text-slate-500">14 tabel jaringan &amp; pelanggan (wilayah, desa, POP, OLT, PON, ODC, ODP, port, pelanggan, riwayat). Aman tanpa menyentuh tabel akun/login.</p>
+                        <p class="text-sm font-semibold text-slate-900 group-hover:text-sky-800">Backup Data FTTH</p>
+                        <p class="mt-1 text-xs text-slate-500">Data jaringan &amp; pelanggan saja (wilayah, desa, POP, OLT, PON, ODC, ODP, port, pelanggan, riwayat). Akun &amp; password login tidak ikut.</p>
                     </div>
                     <span class="shrink-0 rounded-lg bg-sky-50 p-2 font-mono text-xs font-bold text-sky-700 group-hover:bg-sky-100">.sql</span>
                 </a>
@@ -152,8 +215,8 @@
                     class="group flex items-start justify-between gap-3 rounded-xl border border-slate-200 p-4 transition hover:border-amber-300 hover:bg-amber-50/40"
                 >
                     <div>
-                        <p class="text-sm font-semibold text-slate-900 group-hover:text-amber-800">Export SQL Full Backup</p>
-                        <p class="mt-1 text-xs text-slate-500">Seluruh tabel aplikasi (data FTTH + user, role, permission, activity log, riwayat import).</p>
+                        <p class="text-sm font-semibold text-slate-900 group-hover:text-amber-800">Backup Semua Data (Full)</p>
+                        <p class="mt-1 text-xs text-slate-500">Semua data sekaligus: jaringan, pelanggan, akun user, hak akses, riwayat aktivitas, dan riwayat import.</p>
                     </div>
                     <span class="shrink-0 rounded-lg bg-amber-50 p-2 font-mono text-xs font-bold text-amber-700 group-hover:bg-amber-100">.sql</span>
                 </a>

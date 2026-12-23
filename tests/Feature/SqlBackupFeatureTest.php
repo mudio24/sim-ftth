@@ -142,6 +142,59 @@ class SqlBackupFeatureTest extends TestCase
             'user_id' => $this->admin->id,
             'action' => 'sql.imported',
         ]);
+
+        // Verify pre-import safety backup was created and is downloadable only by Admin
+        $backups = app(SqlBackupService::class)->listSafetyBackups();
+        $this->assertNotEmpty($backups);
+        $backupFile = $backups[0]['filename'];
+
+        $this->actingAs($this->admin)
+            ->get(route('import-export.sql.backups.download', $backupFile))
+            ->assertOk();
+
+        $this->actingAs($this->operator)
+            ->get(route('import-export.sql.backups.download', $backupFile))
+            ->assertForbidden();
+
+        $this->actingAs($this->admin)
+            ->get(route('import-export.sql.backups.download', 'invalid-name.sql'))
+            ->assertNotFound();
+    }
+
+    public function test_create_table_with_delete_and_failing_insert_rolls_back_dml_atomically(): void
+    {
+        Storage::fake('local');
+
+        $area = Area::query()->create(['code' => 'SAFE1', 'name' => 'Data Lama Aman', 'is_active' => true]);
+
+        $sql = implode("\n", [
+            'CREATE TABLE IF NOT EXISTS `areas` (`id` INTEGER PRIMARY KEY, `code` TEXT, `name` TEXT);',
+            'DELETE FROM `areas`;',
+            "INSERT INTO `areas` (`id`, `code`, `name`, `is_active`) VALUES (1, 'DUP', 'Baru 1', 1);",
+            "INSERT INTO `areas` (`id`, `code`, `name`, `is_active`) VALUES (1, 'DUP', 'Gagal Duplicate PK', 1);",
+        ]);
+
+        $service = app(SqlBackupService::class);
+        $analysis = $service->analyzeSql($sql);
+        $this->assertTrue($analysis['can_execute']);
+        $this->assertTrue($analysis['has_ddl']);
+        $this->assertFalse($analysis['has_non_create_ddl']);
+
+        try {
+            $service->executeImport($sql, $this->admin, 'broken-mixed.sql');
+            $this->fail('Seharusnya melempar DomainException karena duplicate PK.');
+        } catch (\DomainException) {
+            // Expected rollback!
+        }
+
+        // Old row must still exist intact because DELETE + INSERT ran inside DB::transaction()
+        $this->assertDatabaseHas('areas', ['id' => $area->id, 'code' => 'SAFE1', 'name' => 'Data Lama Aman']);
+
+        // Safety backup created before execution contains the old row
+        $backups = $service->listSafetyBackups();
+        $this->assertNotEmpty($backups);
+        $backupContent = Storage::disk('local')->get(SqlBackupService::SAFETY_BACKUP_DIR.'/'.$backups[0]['filename']);
+        $this->assertStringContainsString('Data Lama Aman', (string) $backupContent);
     }
 
     public function test_analyzer_blocks_dangerous_sql_and_system_tables(): void
@@ -172,7 +225,12 @@ class SqlBackupFeatureTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('import-export.index'))
             ->assertOk()
-            ->assertSee('Export &amp; Import SQL (.sql)', false);
+            ->assertSee('Export &amp; Import SQL (.sql)', false)
+            ->assertSee("mode: 'safe'", false)
+            ->assertSee('1. Tambah Data Saja')
+            ->assertSee('2. Pindah ke Server Baru')
+            ->assertSee('3. Ganti Total Data Lama')
+            ->assertSee('Mode Aman: Tidak menghapus data lama');
 
         // Default operator is blocked from import/export & SQL backup
         $this->actingAs($this->operator)
@@ -188,7 +246,7 @@ class SqlBackupFeatureTest extends TestCase
         $this->actingAs($this->operator->fresh())
             ->get(route('import-export.index'))
             ->assertOk()
-            ->assertDontSee('Export SQL Data FTTH');
+            ->assertDontSee('Backup Data FTTH');
 
         $this->actingAs($this->operator->fresh())
             ->get(route('import-export.sql.export'))

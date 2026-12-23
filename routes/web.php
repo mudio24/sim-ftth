@@ -127,6 +127,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::middleware('can:manage-sql-backup')->prefix('sql')->name('sql.')->group(function () {
             Route::get('/export', [ImportExportController::class, 'exportSql'])->name('export');
             Route::get('/import', SqlImport::class)->name('import');
+            Route::get('/backups/{filename}', [ImportExportController::class, 'downloadSafetyBackup'])->name('backups.download');
         });
     });
 

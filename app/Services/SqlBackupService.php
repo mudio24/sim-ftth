@@ -7,6 +7,8 @@ use App\Models\User;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use PDO;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -67,6 +69,10 @@ class SqlBackupService
         'job_batches',
         'failed_jobs',
     ];
+
+    public const SAFETY_BACKUP_DIR = 'sql-backups';
+
+    public const MAX_SAFETY_BACKUPS = 15;
 
     /**
      * Daftar tabel yang akan diekspor berdasarkan cakupan.
@@ -179,6 +185,7 @@ class SqlBackupService
      *     ignored_statements: int,
      *     tables: list<array{name: string, counts: array<string, int>, total: int}>,
      *     has_ddl: bool,
+     *     has_non_create_ddl: bool,
      *     has_destructive: bool,
      *     warnings: list<string>,
      *     errors: list<string>,
@@ -196,6 +203,7 @@ class SqlBackupService
         $executableCount = 0;
         $ignoredCount = 0;
         $hasDdl = false;
+        $hasNonCreateDdl = false;
         $hasDestructive = false;
 
         foreach ($parsed['statements'] as $index => $statement) {
@@ -256,6 +264,10 @@ class SqlBackupService
                 $hasDdl = true;
             }
 
+            if (in_array($verb, ['DROP', 'ALTER', 'TRUNCATE'], true)) {
+                $hasNonCreateDdl = true;
+            }
+
             if (in_array($verb, ['DROP', 'TRUNCATE', 'DELETE'], true)) {
                 $hasDestructive = true;
             }
@@ -274,11 +286,13 @@ class SqlBackupService
         }
 
         if ($hasDestructive) {
-            $warnings[] = 'File SQL mengandung perintah penghapusan data (DELETE / TRUNCATE / DROP). Pastikan Anda sudah mencadangkan data saat ini.';
+            $warnings[] = 'PERHATIAN — File SQL mengandung perintah penghapusan/timpa total (DELETE / TRUNCATE / DROP). Data lama pada tabel yang tercantum akan DIHAPUS lalu diganti dengan isi file ini. Backup otomatis tetap dibuat sebelum eksekusi.';
         }
 
-        if ($hasDdl) {
-            $warnings[] = 'File SQL mengandung perintah struktur tabel (DDL). Pada MariaDB/MySQL, perintah DDL bersifat auto-commit dan tidak bisa di-rollback penuh jika gagal di tengah jalan.';
+        if ($hasNonCreateDdl) {
+            $warnings[] = 'File SQL mengandung perintah perubahan struktur tabel (DROP / ALTER / TRUNCATE). Pada MariaDB/MySQL, perintah tersebut bersifat auto-commit sehingga tidak dapat di-rollback penuh jika gagal di tengah jalan.';
+        } elseif ($hasDdl) {
+            $warnings[] = 'File SQL memuat CREATE TABLE IF NOT EXISTS (dijalankan terpisah sebelum transaksi data sehingga proses DELETE + INSERT tetap terlindungi rollback jika gagal).';
         }
 
         if (isset($tableStats['users']) || isset($tableStats['roles']) || isset($tableStats['permissions'])) {
@@ -297,6 +311,7 @@ class SqlBackupService
             'ignored_statements' => $ignoredCount,
             'tables' => array_values($tableStats),
             'has_ddl' => $hasDdl,
+            'has_non_create_ddl' => $hasNonCreateDdl,
             'has_destructive' => $hasDestructive,
             'warnings' => $warnings,
             'errors' => array_values(array_unique($errors)),
@@ -305,9 +320,91 @@ class SqlBackupService
     }
 
     /**
+     * Buat backup otomatis penuh sebelum import SQL dijalankan.
+     */
+    public function createSafetyBackup(): string
+    {
+        $disk = Storage::disk('local');
+        $filename = 'auto-backup-before-import-'.now()->format('Ymd-His').'-'.Str::lower(Str::random(6)).'.sql';
+        $relativePath = self::SAFETY_BACKUP_DIR.'/'.$filename;
+
+        $dump = $this->generateDump('full', true, false);
+        $disk->put($relativePath, $dump);
+
+        $this->pruneSafetyBackups();
+
+        return $filename;
+    }
+
+    /**
+     * Ambil daftar file backup otomatis sebelum import (terbaru di atas).
+     *
+     * @return list<array{filename: string, size_bytes: int, created_at: int}>
+     */
+    public function listSafetyBackups(): array
+    {
+        $disk = Storage::disk('local');
+        if (! $disk->exists(self::SAFETY_BACKUP_DIR)) {
+            return [];
+        }
+
+        $items = [];
+        foreach ($disk->files(self::SAFETY_BACKUP_DIR) as $path) {
+            $name = basename($path);
+            if (! $this->isValidSafetyBackupFilename($name)) {
+                continue;
+            }
+
+            $items[] = [
+                'filename' => $name,
+                'size_bytes' => (int) $disk->size($path),
+                'created_at' => (int) $disk->lastModified($path),
+            ];
+        }
+
+        usort($items, static fn (array $a, array $b): int => $b['created_at'] <=> $a['created_at']);
+
+        return $items;
+    }
+
+    public function resolveSafetyBackupPath(string $filename): ?string
+    {
+        $clean = basename($filename);
+        if (! $this->isValidSafetyBackupFilename($clean)) {
+            return null;
+        }
+
+        $relativePath = self::SAFETY_BACKUP_DIR.'/'.$clean;
+        $disk = Storage::disk('local');
+        if (! $disk->exists($relativePath)) {
+            return null;
+        }
+
+        return $disk->path($relativePath);
+    }
+
+    private function isValidSafetyBackupFilename(string $filename): bool
+    {
+        return preg_match('/^auto-backup-before-import-\d{8}-\d{6}-[a-z0-9]{6}\.sql$/', $filename) === 1;
+    }
+
+    private function pruneSafetyBackups(): void
+    {
+        $disk = Storage::disk('local');
+        $backups = $this->listSafetyBackups();
+        if (count($backups) <= self::MAX_SAFETY_BACKUPS) {
+            return;
+        }
+
+        foreach (array_slice($backups, self::MAX_SAFETY_BACKUPS) as $old) {
+            $disk->delete(self::SAFETY_BACKUP_DIR.'/'.$old['filename']);
+        }
+    }
+
+    /**
      * Eksekusi file SQL yang telah lolos validasi keamanan.
      *
-     * @return array{executed: int, ignored: int, tables: list<string>, has_ddl: bool}
+     * @return array{executed: int, ignored: int, tables: list<string>, has_ddl: bool, backup_file: string}
      */
     public function executeImport(string $sql, User $actor, string $filename): array
     {
@@ -316,12 +413,16 @@ class SqlBackupService
             throw new DomainException(implode(' ', array_slice($analysis['errors'], 0, 3)));
         }
 
+        // Selalu buat backup otomatis penuh sebelum mengubah data di database.
+        $backupFile = $this->createSafetyBackup();
+
         $parsed = $this->tokenizeStatements($sql);
         $connection = DB::connection();
         $driver = $connection->getDriverName();
         $pdo = $connection->getPdo();
 
-        $executableStatements = [];
+        $createTableStatements = [];
+        $dataStatements = [];
         $ignoredCount = 0;
 
         foreach ($parsed['statements'] as $statement) {
@@ -336,12 +437,18 @@ class SqlBackupService
                 continue;
             }
 
-            $executableStatements[] = $statement;
+            if (! $analysis['has_non_create_ddl'] && preg_match('/^CREATE\s+TABLE\s+/i', $skeleton) === 1) {
+                $createTableStatements[] = $statement;
+
+                continue;
+            }
+
+            $dataStatements[] = $statement;
         }
 
         $executed = 0;
-        $runStatements = function () use ($executableStatements, $pdo, &$executed): void {
-            foreach ($executableStatements as $index => $statement) {
+        $runBatch = function (array $statements) use ($pdo, &$executed): void {
+            foreach ($statements as $index => $statement) {
                 try {
                     $pdo->exec($statement);
                     $executed++;
@@ -359,10 +466,18 @@ class SqlBackupService
         $this->setForeignKeyChecks($driver, $pdo, false);
 
         try {
-            if ($analysis['has_ddl']) {
-                $runStatements();
+            if ($analysis['has_non_create_ddl']) {
+                // DROP/ALTER/TRUNCATE menyebabkan auto-commit di MariaDB/MySQL.
+                $runBatch($dataStatements);
             } else {
-                DB::transaction($runStatements);
+                // Pisahkan CREATE TABLE IF NOT EXISTS dulu, baru jalankan seluruh DML dalam satu transaksi atomik.
+                if ($createTableStatements !== []) {
+                    $runBatch($createTableStatements);
+                }
+
+                if ($dataStatements !== []) {
+                    DB::transaction(static fn () => $runBatch($dataStatements));
+                }
             }
         } finally {
             $this->setForeignKeyChecks($driver, $pdo, true);
@@ -376,9 +491,11 @@ class SqlBackupService
             'description' => sprintf('Menjalankan import SQL (%s) — %d statement pada %d tabel.', $filename, $executed, count($touchedTables)),
             'properties' => [
                 'filename' => $filename,
+                'backup_file' => $backupFile,
                 'executed_statements' => $executed,
                 'ignored_statements' => $ignoredCount,
                 'has_ddl' => $analysis['has_ddl'],
+                'has_non_create_ddl' => $analysis['has_non_create_ddl'],
                 'has_destructive' => $analysis['has_destructive'],
                 'tables' => $touchedTables,
             ],
@@ -389,6 +506,7 @@ class SqlBackupService
             'ignored' => $ignoredCount,
             'tables' => $touchedTables,
             'has_ddl' => $analysis['has_ddl'],
+            'backup_file' => $backupFile,
         ];
     }
 

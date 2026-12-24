@@ -5,6 +5,7 @@ namespace App\Livewire\ImportExport;
 use App\Enums\ImportBatchStatus;
 use App\Enums\ImportEntityType;
 use App\Models\ImportBatch;
+use App\Services\SqlBackupService;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -19,6 +20,14 @@ class Index extends Component
 
     #[Url(except: 'all')]
     public string $statusFilter = 'all';
+
+    #[Url(as: 'metode', except: 'excel')]
+    public string $method = 'excel';
+
+    public function setMethod(string $method): void
+    {
+        $this->method = $method === 'sql' && Gate::allows('manage-sql-backup') ? 'sql' : 'excel';
+    }
 
     public function mount(): void
     {
@@ -35,9 +44,13 @@ class Index extends Component
         $this->resetPage();
     }
 
-    public function render()
+    public function render(SqlBackupService $sqlBackup)
     {
         Gate::authorize('viewAny', ImportBatch::class);
+
+        $canManageSql = Gate::allows('manage-sql-backup');
+        $method = $this->method === 'sql' && $canManageSql ? 'sql' : 'excel';
+        $this->method = $method;
 
         $batches = ImportBatch::query()
             ->with('user')
@@ -64,7 +77,9 @@ class Index extends Component
                 ['key' => 'ports', 'label' => 'Export Port ODP', 'desc' => 'Detail seluruh port ODP, status, dan pelanggan aktif'],
                 ['key' => 'customers', 'label' => 'Export Pelanggan', 'desc' => 'Data pelanggan, paket, status, ODP, port, dan SN ONU'],
             ],
-            'canManageSql' => Gate::allows('manage-sql-backup'),
+            'canManageSql' => $canManageSql,
+            'method' => $method,
+            'safetyBackups' => $method === 'sql' ? $sqlBackup->listSafetyBackups() : [],
         ])->layout('components.layouts.app', [
             'title' => 'Import & Export Excel',
             'pageTitle' => 'Import dan Export Data Excel',

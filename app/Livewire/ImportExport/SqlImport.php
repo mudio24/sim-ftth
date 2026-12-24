@@ -142,11 +142,11 @@ class SqlImport extends Component
         ])
             ->layout('components.layouts.app', [
                 'title' => 'Import SQL',
-                'pageTitle' => 'Import Backup SQL (.sql)',
-                'pageDescription' => 'Validasi keamanan dan preview perintah SQL sebelum dijalankan ke database SIM FTTH (khusus Admin).',
+                'pageTitle' => 'Import File SQL (.sql)',
+                'pageDescription' => 'Periksa dan preview file SQL sebelum dijalankan ke database SIM FTTH (khusus Admin).',
                 'breadcrumbs' => [
                     ['label' => 'Dashboard', 'url' => route('dashboard')],
-                    ['label' => 'Import/Export', 'url' => route('import-export.index')],
+                    ['label' => 'Import/Export', 'url' => route('import-export.index', ['metode' => 'sql'])],
                     ['label' => 'Import SQL'],
                 ],
             ]);

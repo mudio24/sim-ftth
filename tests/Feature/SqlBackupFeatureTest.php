@@ -222,15 +222,24 @@ class SqlBackupFeatureTest extends TestCase
 
     public function test_only_admin_can_access_sql_export_and_import(): void
     {
+        // Tab default adalah Excel: konten SQL tidak ikut tampil
         $this->actingAs($this->admin)
             ->get(route('import-export.index'))
+            ->assertOk()
+            ->assertSee('Metode Excel (.xlsx / .csv)')
+            ->assertSee('Metode SQL (.sql)')
+            ->assertDontSee('1. Tambah Data Saja');
+
+        $this->actingAs($this->admin)
+            ->get(route('import-export.index', ['metode' => 'sql']))
             ->assertOk()
             ->assertSee('Export &amp; Import SQL (.sql)', false)
             ->assertSee("mode: 'safe'", false)
             ->assertSee('1. Tambah Data Saja')
             ->assertSee('2. Pindah ke Server Baru')
             ->assertSee('3. Ganti Total Data Lama')
-            ->assertSee('Mode Aman: Tidak menghapus data lama');
+            ->assertSee('Mode Aman: Tidak menghapus data lama')
+            ->assertDontSee('Riwayat Import Data');
 
         // Default operator is blocked from import/export & SQL backup
         $this->actingAs($this->operator)
@@ -247,6 +256,23 @@ class SqlBackupFeatureTest extends TestCase
             ->get(route('import-export.index'))
             ->assertOk()
             ->assertDontSee('Backup Data FTTH');
+
+        // Halaman Import SQL: judul bersih (tanpa &amp;amp;) dan penunjuk langkah tampil
+        $this->actingAs($this->admin)
+            ->get(route('import-export.sql.import'))
+            ->assertOk()
+            ->assertSee('Import File SQL (.sql)')
+            ->assertSee('Pilih file .sql')
+            ->assertSee('Periksa &amp; preview', false)
+            ->assertDontSee('&amp;amp;', false);
+
+        // Operator tidak melihat tab SQL, bahkan jika memaksa ?metode=sql
+        $this->actingAs($this->operator->fresh())
+            ->get(route('import-export.index', ['metode' => 'sql']))
+            ->assertOk()
+            ->assertDontSee('Backup Data FTTH')
+            ->assertDontSee('Metode SQL (.sql)')
+            ->assertSee('Riwayat Import Data');
 
         $this->actingAs($this->operator->fresh())
             ->get(route('import-export.sql.export'))

@@ -1,20 +1,52 @@
 <section class="space-y-6">
     <x-page-header
-        eyebrow="Khusus Admin · Backup &amp; Restore"
-        title="Import Backup SQL (.sql)"
-        description="Unggah file .sql untuk diperiksa keamanan dan daftar tabelnya terlebih dahulu sebelum dijalankan."
+        eyebrow="Import · Pulihkan data dari file SQL (khusus Admin)"
+        title="Import File SQL (.sql)"
+        description="Memasukkan isi file cadangan ke database. File diperiksa dulu dan Anda bisa melihat preview sebelum ada data yang berubah."
         :breadcrumbs="[
             ['label' => 'Dashboard', 'url' => route('dashboard')],
-            ['label' => 'Import/Export', 'url' => route('import-export.index')],
+            ['label' => 'Import/Export', 'url' => route('import-export.index', ['metode' => 'sql'])],
             ['label' => 'Import SQL'],
         ]"
     >
         <x-slot:actions>
-            <a href="{{ route('import-export.index') }}" wire:navigate class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                &larr; Kembali ke Import/Export
+            <a href="{{ route('import-export.index', ['metode' => 'sql']) }}" wire:navigate class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                &larr; Kembali ke Export/Import SQL
             </a>
         </x-slot:actions>
     </x-page-header>
+
+    {{-- Penunjuk langkah --}}
+    @php
+        $currentStep = $result ? 3 : ($analysis ? 2 : 1);
+        $steps = [
+            1 => 'Pilih file .sql',
+            2 => 'Periksa & preview',
+            3 => 'Konfirmasi & jalankan',
+        ];
+    @endphp
+    <ol class="grid gap-2 sm:grid-cols-3" aria-label="Langkah import SQL">
+        @foreach ($steps as $number => $label)
+            <li
+                @class([
+                    'flex items-center gap-2.5 rounded-xl border px-4 py-2.5 text-xs font-semibold',
+                    'border-amber-300 bg-amber-50 text-amber-900' => $number === $currentStep,
+                    'border-emerald-200 bg-emerald-50 text-emerald-800' => $number < $currentStep,
+                    'border-slate-200 bg-white text-slate-500' => $number > $currentStep,
+                ])
+            >
+                <span
+                    @class([
+                        'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold',
+                        'bg-amber-500 text-white' => $number === $currentStep,
+                        'bg-emerald-500 text-white' => $number < $currentStep,
+                        'bg-slate-200 text-slate-600' => $number > $currentStep,
+                    ])
+                >{{ $number < $currentStep ? '✓' : $number }}</span>
+                <span>{{ $label }}</span>
+            </li>
+        @endforeach
+    </ol>
 
     @if ($errorMessage)
         <div role="alert" class="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-medium text-rose-800">
@@ -61,11 +93,14 @@
 
     {{-- Step 1: Upload Form --}}
     @if (! $analysis && ! $result)
-        <form wire:submit="preview" class="noc-card space-y-5 p-6">
+        <form wire:submit="preview" class="noc-card overflow-hidden">
+            <div class="noc-stripe-amber h-1 w-full"></div>
+            <div class="space-y-5 p-6">
             <div>
-                <h2 class="text-base font-semibold text-slate-900">1. Pilih File Backup SQL</h2>
+                <span class="inline-flex items-center rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-amber-800">Import · Langkah 1</span>
+                <h2 class="mt-2 text-base font-semibold text-slate-900">Pilih File Backup SQL</h2>
                 <p class="mt-1 text-xs text-slate-500">
-                    Sistem akan memeriksa isi file terlebih dahulu sebelum data berubah, dan otomatis membuat cadangan data saat ini tepat sebelum proses dijalankan. Perintah berbahaya atau yang menyentuh sistem inti aplikasi akan ditolak otomatis.
+                    Sistem memeriksa isi file terlebih dahulu sebelum data berubah, dan otomatis membuat cadangan data saat ini tepat sebelum proses dijalankan. Perintah berbahaya atau yang menyentuh sistem inti aplikasi akan ditolak otomatis.
                 </p>
             </div>
 
@@ -76,7 +111,7 @@
                     type="file"
                     wire:model="sqlFile"
                     accept=".sql,.txt,text/plain,application/sql"
-                    class="mt-2 block w-full text-sm text-slate-600 file:mr-4 file:rounded-xl file:border-0 file:bg-sky-700 file:px-4 file:py-2.5 file:text-xs file:font-semibold file:text-white hover:file:bg-sky-800"
+                    class="mt-2 block w-full text-sm text-slate-600 file:mr-4 file:rounded-xl file:border-0 file:bg-amber-500 file:px-4 file:py-2.5 file:text-xs file:font-bold file:text-slate-950 hover:file:bg-amber-400"
                 >
                 @error('sqlFile') <p class="mt-1.5 text-xs font-medium text-rose-700">{{ $message }}</p> @enderror
                 <p wire:loading wire:target="sqlFile" class="mt-2 text-xs font-medium text-sky-700">Mengunggah file...</p>
@@ -84,16 +119,17 @@
 
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
                 <a href="{{ route('import-export.sql.export', ['scope' => 'ftth_data']) }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
-                    Cadangkan Data FTTH Dulu (.sql)
+                    Belum punya backup? Export Data FTTH dulu (.sql)
                 </a>
                 <button
                     type="submit"
                     wire:loading.attr="disabled"
-                    class="noc-box-blue inline-flex min-h-10 items-center rounded-xl px-5 py-2 text-sm font-bold transition hover:brightness-110 disabled:opacity-60"
+                    class="inline-flex min-h-10 items-center rounded-xl bg-amber-500 px-5 py-2 text-sm font-bold text-slate-950 transition hover:bg-amber-400 disabled:opacity-60"
                 >
-                    <span wire:loading.remove wire:target="preview">Analisis &amp; Preview SQL</span>
-                    <span wire:loading wire:target="preview">Menganalisis...</span>
+                    <span wire:loading.remove wire:target="preview">Periksa &amp; Preview File</span>
+                    <span wire:loading wire:target="preview">Memeriksa...</span>
                 </button>
+            </div>
             </div>
         </form>
     @endif

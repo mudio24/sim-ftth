@@ -129,7 +129,7 @@
                 <thead class="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                     <tr>
                         <th class="px-5 py-3 font-semibold">Pelanggan</th>
-                        <th class="px-5 py-3 font-semibold">Kontak &amp; Alamat</th>
+                        <th class="px-5 py-3 font-semibold">Alamat</th>
                         <th class="px-5 py-3 font-semibold">Jalur Jaringan</th>
                         <th class="px-5 py-3 font-semibold">Status</th>
                         <th class="px-5 py-3 text-right font-semibold">Aksi</th>
@@ -161,11 +161,10 @@
                             <td class="px-5 py-4">
                                 <a href="{{ route('customers.show', $customer) }}" class="font-semibold text-slate-900 hover:text-sky-700">{{ $customer->name }}</a>
                             </td>
-                            <td class="px-5 py-4 text-xs text-slate-600">
-                                <p class="font-medium text-slate-800">{{ $customer->phone ?: '—' }}</p>
-                                @if ($customer->address)
-                                    <p class="mt-0.5 line-clamp-1 max-w-xs text-slate-500">{{ $customer->address }}</p>
-                                @endif
+                            <td class="px-5 py-4 text-xs text-slate-700">
+                                <p class="min-w-[13rem] max-w-sm whitespace-normal leading-relaxed">
+                                    {{ $customer->address ?: '—' }}
+                                </p>
                             </td>
                             <td class="px-5 py-4 text-xs text-slate-600">
                                 @if ($customer->odpPort && $customer->odpPort->odp)
@@ -253,7 +252,7 @@
                         <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">{{ $customer->status->label() }}</span>
                     </div>
                     <div class="text-xs text-slate-600">
-                        <p>{{ $customer->phone ?: 'Tanpa nomor HP' }} &middot; {{ $customer->area?->name ?? '—' }}</p>
+                        <p class="leading-relaxed text-slate-700">{{ $customer->address ?: 'Alamat belum diisi' }}</p>
                         @if ($customer->odpPort && $customer->odpPort->odp)
                             <p class="mt-0.5 font-medium text-slate-800">{{ $customer->odpPort->odp->name }} · Port {{ $customer->odpPort->port_number }}</p>
                         @else

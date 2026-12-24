@@ -7,6 +7,7 @@ use App\Models\AreaVillage;
 use App\Models\Odc;
 use App\Models\Odp;
 use App\Models\Pon;
+use App\Services\AppSettingsService;
 use App\Services\OdpService;
 use App\Support\CoordinateParser;
 use DomainException;
@@ -85,6 +86,10 @@ class OdpForm extends Component
         }
 
         Gate::authorize('create', Odp::class);
+
+        $settings = app(AppSettingsService::class);
+        $this->portCapacity = $settings->defaultOdpPortCapacity();
+        $this->additionalSplitterRatio = $settings->defaultSplitterRatio();
 
         $preselectedPon = request()->query('pon_id');
         if ($preselectedPon !== null && Pon::query()->whereKey($preselectedPon)->exists()) {

@@ -4,6 +4,7 @@ namespace App\Livewire\Pons;
 
 use App\Models\Olt;
 use App\Models\Pon;
+use App\Services\AppSettingsService;
 use App\Services\NetworkInfrastructureService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -48,6 +49,8 @@ class PonForm extends Component
         }
 
         Gate::authorize('create', Pon::class);
+
+        $this->sfpType = app(AppSettingsService::class)->defaultSfpType();
 
         $preselectedOlt = request()->query('olt_id');
         if ($preselectedOlt !== null && Olt::query()->whereKey($preselectedOlt)->exists()) {

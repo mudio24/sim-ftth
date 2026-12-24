@@ -27,7 +27,7 @@
         @endif
 
         @if ($eyebrow)
-            <p class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500 dark:from-cyan-400 dark:to-amber-300">
+            <p class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400">
                 {{ $eyebrow }}
             </p>
         @endif

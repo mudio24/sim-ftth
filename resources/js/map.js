@@ -45,12 +45,18 @@ function createTileLayer(key) {
     });
 }
 
-function addThemeAwareTiles(map, withSwitcher = false) {
+function addThemeAwareTiles(map, withSwitcher = false, preferredBasemap = 'satellite') {
     const streetLayer = createTileLayer('street');
     const darkLayer = createTileLayer('dark');
     const satelliteLayer = createTileLayer('satellite');
 
-    satelliteLayer.addTo(map);
+    const layersByKey = {
+        satellite: satelliteLayer,
+        dark: darkLayer,
+        street: streetLayer,
+    };
+    const defaultLayer = layersByKey[preferredBasemap] ?? satelliteLayer;
+    defaultLayer.addTo(map);
 
     if (withSwitcher) {
         L.control.layers(
@@ -68,11 +74,11 @@ function addThemeAwareTiles(map, withSwitcher = false) {
 function markerColor(classification) {
     switch (classification) {
         case 'available':
-            return '#06b6d4';
+            return '#0284c7';
         case 'near_full':
-            return '#facc15';
+            return '#eab308';
         case 'full':
-            return '#ea580c';
+            return '#dc2626';
         default:
             return '#64748b';
     }
@@ -80,8 +86,8 @@ function markerColor(classification) {
 
 function createPulseIcon(classification) {
     const isFull = classification === 'full';
-    const dotColor = isFull ? '#ea580c' : '#f59e0b';
-    const pulseColor = isFull ? 'rgba(234, 88, 12, 0.58)' : 'rgba(250, 204, 21, 0.52)';
+    const dotColor = isFull ? '#dc2626' : '#eab308';
+    const pulseColor = isFull ? 'rgba(220, 38, 38, 0.58)' : 'rgba(234, 179, 8, 0.52)';
 
     return L.divIcon({
         className: 'ftth-pulse-wrapper',
@@ -95,13 +101,13 @@ function createPulseIcon(classification) {
 function customerStatusColors(status) {
     switch (status) {
         case 'active':
-            return { fill: '#0ea5e9', stroke: '#075985' };
+            return { fill: '#10b981', stroke: '#ffffff' };
         case 'pending':
-            return { fill: '#8b5cf6', stroke: '#5b21b6' };
+            return { fill: '#8b5cf6', stroke: '#ffffff' };
         case 'isolated':
-            return { fill: '#f97316', stroke: '#9a3412' };
+            return { fill: '#ec4899', stroke: '#ffffff' };
         default:
-            return { fill: '#94a3b8', stroke: '#475569' };
+            return { fill: '#cbd5e1', stroke: '#334155' };
     }
 }
 
@@ -227,8 +233,19 @@ function initNetworkMaps() {
             customerMarkers = [];
         }
 
-        const map = L.map(el, { zoomControl: true }).setView(DEFAULT_VIEW, 8);
-        addThemeAwareTiles(map, true);
+        const parsedLat = parseFloat(el.dataset.defaultLat || '');
+        const parsedLng = parseFloat(el.dataset.defaultLng || '');
+        const parsedZoom = parseInt(el.dataset.defaultZoom || '', 10);
+        const parsedRxCrit = parseFloat(el.dataset.rxCriticalThreshold || '');
+
+        const defaultLat = Number.isFinite(parsedLat) ? parsedLat : DEFAULT_VIEW[0];
+        const defaultLng = Number.isFinite(parsedLng) ? parsedLng : DEFAULT_VIEW[1];
+        const defaultZoom = Number.isFinite(parsedZoom) ? parsedZoom : 8;
+        const preferredBasemap = el.dataset.basemap || 'satellite';
+        const rxCriticalThreshold = Number.isFinite(parsedRxCrit) ? parsedRxCrit : -27;
+
+        const map = L.map(el, { zoomControl: true }).setView([defaultLat, defaultLng], defaultZoom);
+        addThemeAwareTiles(map, true, preferredBasemap);
 
         const bounds = [];
 
@@ -238,7 +255,7 @@ function initNetworkMaps() {
                     L.polyline(
                         [[cust.odp_lat, cust.odp_lng], [cust.lat, cust.lng]],
                         {
-                            color: '#22d3ee',
+                            color: '#34d399',
                             weight: 1.8,
                             opacity: 0.72,
                             dashArray: '4 4',
@@ -258,7 +275,7 @@ function initNetworkMaps() {
                 ? `<div style="font-size:11px;margin-top:4px">ODP: <strong>${escapeHtml(item.odp_code)}</strong>${item.port_number ? ` &middot; Port ${escapeHtml(item.port_number)}` : ''}</div>`
                 : `<div style="font-size:11px;opacity:0.75;margin-top:4px">ODP: Belum terhubung</div>`;
 
-            const rxColor = item.rx_power_dbm && parseFloat(item.rx_power_dbm) < -27 ? '#f97316' : '#06b6d4';
+            const rxColor = item.rx_power_dbm && parseFloat(item.rx_power_dbm) < rxCriticalThreshold ? '#f97316' : '#06b6d4';
             const rxLine = item.rx_power_dbm
                 ? `<div style="font-size:11px;margin-top:2px">RX ONU: <strong style="color:${rxColor}">${escapeHtml(item.rx_power_dbm)} dBm</strong></div>`
                 : '';
@@ -271,13 +288,13 @@ function initNetworkMaps() {
 
             marker.bindPopup(
                 `<div style="min-width:190px;max-width:250px">` +
-                `<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#38bdf8">Pelanggan &middot; ${escapeHtml(item.status_label)}</div>` +
+                `<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#10b981">Pelanggan &middot; ${escapeHtml(item.status_label)}</div>` +
                 `<div style="font-size:13px;font-weight:700;margin-top:2px">${escapeHtml(item.name)}</div>` +
                 addrLine +
                 odpLine +
                 rxLine +
                 `<div style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap">` +
-                `<a href="${escapeHtml(item.detail_url)}" style="font-size:12px;font-weight:700;color:#0ea5e9;text-decoration:none">Detail pelanggan &rarr;</a>` +
+                `<a href="${escapeHtml(item.detail_url)}" style="font-size:12px;font-weight:700;color:#059669;text-decoration:none">Detail pelanggan &rarr;</a>` +
                 `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="font-size:12px;font-weight:600;color:#f59e0b;text-decoration:none">Google Maps &nearr;</a>` +
                 `</div>` +
                 `</div>`,
@@ -314,7 +331,7 @@ function initNetworkMaps() {
 
             marker.bindPopup(
                 `<div style="min-width:190px;max-width:250px">` +
-                `<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:${isCritical ? '#f97316' : '#06b6d4'}">ODP &middot; ${escapeHtml(item.code)}</div>` +
+                `<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:${isCritical ? '#dc2626' : '#0284c7'}">ODP &middot; ${escapeHtml(item.code)}</div>` +
                 `<div style="font-size:13px;font-weight:700;margin-top:2px">${escapeHtml(item.name)}</div>` +
                 `<div style="font-size:12px;margin-top:4px">Status: <strong>${escapeHtml(item.label)}</strong> (${item.available_ports}/${item.total_ports} port tersedia)</div>` +
                 splitterLine +

@@ -52,7 +52,7 @@
         aria-labelledby="confirm-modal-title"
     >
         <div class="my-auto w-full {{ $planItems !== [] ? 'max-w-xl' : 'max-w-md' }} overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-            <div class="h-1 w-full bg-gradient-to-r from-orange-500 via-amber-400 to-rose-500"></div>
+            <div class="h-1 w-full bg-rose-500/85"></div>
             <div class="p-6">
                 <div class="flex items-start justify-between gap-3">
                     <div>
@@ -190,7 +190,7 @@
                         type="button"
                         wire:click="{{ $confirmAction }}"
                         wire:loading.attr="disabled"
-                        class="inline-flex min-h-10 items-center justify-center rounded-xl bg-gradient-to-r from-orange-600 to-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-md hover:from-orange-500 hover:to-rose-500 disabled:opacity-60"
+                        class="inline-flex min-h-10 items-center justify-center rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-rose-500 disabled:opacity-60"
                     >
                         {{ $confirmLabel }}
                     </button>

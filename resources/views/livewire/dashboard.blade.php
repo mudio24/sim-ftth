@@ -32,11 +32,11 @@
     $damagedPct = $totalPorts > 0 ? round(($portSummary['damaged'] / $totalPorts) * 100, 1) : 0;
     $availablePct = $totalPorts > 0 ? max(0, round(100 - $usedPct - $reservedPct - $damagedPct, 1)) : 0;
 
-    $statCards = [
+    $totalCards = [
         [
             'label' => 'Total wilayah',
             'value' => $stats['totalAreas'],
-            'hint' => 'Wilayah layanan terdaftar',
+            'hint' => 'Wilayah layanan',
             'style' => 'stripe-blue',
             'url' => $capabilities['viewNetwork'] ? route('areas.index') : null,
             'tag' => $stats['totalAreas'] > 0 ? 'NOMINAL' : 'KOSONG',
@@ -44,7 +44,7 @@
         [
             'label' => 'Total OLT',
             'value' => $stats['totalOlts'],
-            'hint' => 'Perangkat OLT terdaftar',
+            'hint' => 'Perangkat OLT',
             'style' => 'stripe-blue',
             'url' => $capabilities['viewNetwork'] ? route('olts.index') : null,
             'tag' => $stats['totalOlts'] > 0 ? 'AKTIF' : 'KOSONG',
@@ -52,7 +52,7 @@
         [
             'label' => 'Total PON',
             'value' => $stats['totalPons'],
-            'hint' => 'Port PON aktif & terdaftar',
+            'hint' => 'Port PON terdaftar',
             'style' => 'stripe-blue',
             'url' => $capabilities['viewNetwork'] ? route('pons.index') : null,
             'tag' => $stats['totalPons'] > 0 ? 'ONLINE' : 'KOSONG',
@@ -60,7 +60,7 @@
         [
             'label' => 'Total ODP',
             'value' => $stats['totalOdps'],
-            'hint' => $splitterOdpsCount > 0 ? "{$splitterOdpsCount} memakai splitter tambahan" : 'Titik distribusi ODP',
+            'hint' => $splitterOdpsCount > 0 ? "{$splitterOdpsCount} splitter tambahan" : 'Titik distribusi ODP',
             'style' => 'stripe-blue',
             'url' => $capabilities['viewNetwork'] ? route('odps.index') : null,
             'tag' => $stats['totalOdps'] > 0 ? 'TERPETA' : 'KOSONG',
@@ -69,33 +69,50 @@
             'label' => 'Total pelanggan',
             'value' => $stats['totalCustomers'],
             'hint' => 'Semua status koneksi',
-            'style' => 'stripe-mixed',
+            'style' => 'stripe-emerald',
             'url' => $capabilities['viewNetwork'] ? route('customers.index') : null,
             'tag' => $stats['totalCustomers'] > 0 ? 'TERDATA' : 'KOSONG',
         ],
+    ];
+
+    $statusCardGroups = [
         [
-            'label' => 'Pelanggan aktif',
-            'value' => $stats['activeCustomers'],
-            'hint' => 'Koneksi status aktif',
-            'style' => 'solid-blue',
-            'url' => $capabilities['viewNetwork'] ? route('customers.index', ['status' => 'active']) : null,
-            'tag' => $stats['activeCustomers'] > 0 ? 'CONNECTED' : 'KOSONG',
+            'title' => 'Status Koneksi Pelanggan',
+            'wrapperClass' => 'lg:col-span-4',
+            'gridClass' => 'grid grid-cols-1 gap-2.5',
+            'cards' => [
+                [
+                    'label' => 'Pelanggan aktif',
+                    'value' => $stats['activeCustomers'],
+                    'hint' => 'Koneksi status aktif',
+                    'style' => 'solid-emerald',
+                    'url' => $capabilities['viewNetwork'] ? route('customers.index', ['status' => 'active']) : null,
+                    'tag' => $stats['activeCustomers'] > 0 ? 'CONNECTED' : 'KOSONG',
+                ],
+            ],
         ],
         [
-            'label' => 'ODP penuh',
-            'value' => $stats['fullOdps'],
-            'hint' => '0 port available tersisa',
-            'style' => $stats['fullOdps'] > 0 ? 'solid-amber' : 'stripe-amber',
-            'url' => $capabilities['viewNetwork'] ? route('odps.index', ['capacity' => 'full']) : null,
-            'tag' => $stats['fullOdps'] > 0 ? 'KRITIS' : 'AMAN',
-        ],
-        [
-            'label' => 'ODP hampir penuh',
-            'value' => $stats['nearFullOdps'],
-            'hint' => 'Pemakaian ≥ '.config('ftth.capacity.near_full_threshold_percent', 70).'%',
-            'style' => 'stripe-amber',
-            'url' => $capabilities['viewNetwork'] ? route('odps.index', ['capacity' => 'near_full']) : null,
-            'tag' => $stats['nearFullOdps'] > 0 ? 'WARNING' : 'AMAN',
+            'title' => 'Indikator Kapasitas ODP',
+            'wrapperClass' => 'lg:col-span-8',
+            'gridClass' => 'grid grid-cols-1 gap-2.5 sm:grid-cols-2',
+            'cards' => [
+                [
+                    'label' => 'ODP penuh',
+                    'value' => $stats['fullOdps'],
+                    'hint' => '0 port available tersisa',
+                    'style' => $stats['fullOdps'] > 0 ? 'solid-amber' : 'stripe-amber',
+                    'url' => $capabilities['viewNetwork'] ? route('odps.index', ['capacity' => 'full']) : null,
+                    'tag' => $stats['fullOdps'] > 0 ? 'KRITIS' : 'AMAN',
+                ],
+                [
+                    'label' => 'ODP hampir penuh',
+                    'value' => $stats['nearFullOdps'],
+                    'hint' => 'Pemakaian ≥ '.($nearFullThreshold ?? 70).'%',
+                    'style' => 'stripe-amber',
+                    'url' => $capabilities['viewNetwork'] ? route('odps.index', ['capacity' => 'near_full']) : null,
+                    'tag' => $stats['nearFullOdps'] > 0 ? 'WARNING' : 'AMAN',
+                ],
+            ],
         ],
     ];
 
@@ -112,7 +129,7 @@
                     $customerBreakdown['inactive'],
                     $customerBreakdown['pending'],
                 ],
-                'backgroundColor' => ['#0ea5e9', '#f59e0b', '#64748b', '#2563eb'],
+                'backgroundColor' => ['#10b981', '#ec4899', '#64748b', '#8b5cf6'],
                 'borderWidth' => 0,
                 'hoverOffset' => 6,
             ]],
@@ -195,9 +212,12 @@
     $optOkPct = $optMeasured > 0 ? round(($opticalHealth['optimal'] / $optMeasured) * 100, 1) : 0;
     $optWarnPct = $optMeasured > 0 ? round(($opticalHealth['warning'] / $optMeasured) * 100, 1) : 0;
     $optCritPct = $optMeasured > 0 ? round(($opticalHealth['critical'] / $optMeasured) * 100, 1) : 0;
+    $rxOptMinLabel = $rxOptimalMin ?? -24;
+    $rxCritLabel = $rxCriticalThreshold ?? -27;
+    $pollSeconds = max(30, (int) ($refreshSeconds ?? 60));
 @endphp
 
-<section class="space-y-6" @if ($autoRefresh) wire:poll.60s="refreshDashboard" @endif>
+<section class="space-y-6" @if ($autoRefresh) wire:poll.{{ $pollSeconds }}s="refreshDashboard" @endif>
     <x-page-header
         :eyebrow="$roleMeta['eyebrow']"
         title="Dashboard"
@@ -209,10 +229,10 @@
                 type="button"
                 wire:click="toggleAutoRefresh"
                 class="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition {{ $autoRefresh ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300' : 'border-slate-300 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400' }}"
-                title="Aktifkan atau jeda pembaruan otomatis tiap 60 detik"
+                title="Aktifkan atau jeda pembaruan otomatis tiap {{ $pollSeconds }} detik"
             >
                 <span class="h-2 w-2 rounded-full {{ $autoRefresh ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400' }}"></span>
-                <span>{{ $autoRefresh ? 'Auto-Live 60d' : 'Jeda Live' }}</span>
+                <span>{{ $autoRefresh ? "Auto-Live {$pollSeconds}d" : 'Jeda Live' }}</span>
             </button>
             <span class="hidden font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400 sm:inline">
                 Sync: {{ $lastRefreshedAt }}
@@ -293,58 +313,35 @@
         </div>
     @endif
 
-    {{-- 8 Core NOC Statistics Cards (Blue-Cyan & Orange-Yellow Gradient Combination) --}}
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        @foreach ($statCards as $card)
-            @php
-                $isSolid = in_array($card['style'], ['solid-blue', 'solid-amber'], true);
-                $cardClasses = match ($card['style']) {
-                    'solid-blue' => 'noc-box-blue rounded-2xl transition hover:-translate-y-0.5 hover:brightness-105',
-                    'solid-amber' => 'noc-box-amber rounded-2xl transition hover:-translate-y-0.5 hover:brightness-105',
-                    default => 'noc-card overflow-hidden transition hover:-translate-y-0.5 hover:border-sky-400/70 dark:hover:border-cyan-500/50',
-                };
-                $stripeClass = match ($card['style']) {
-                    'stripe-amber' => 'noc-stripe-amber',
-                    'stripe-mixed' => 'noc-stripe-mixed',
-                    default => 'noc-stripe-blue',
-                };
-                $badgeClasses = match ($card['style']) {
-                    'solid-blue' => 'bg-white/20 text-white',
-                    'solid-amber' => 'bg-slate-950/15 text-slate-950',
-                    'stripe-amber' => 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
-                    default => 'bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-cyan-300',
-                };
-            @endphp
-            @if ($card['url'])
-                <a href="{{ $card['url'] }}" class="group block {{ $cardClasses }}">
-            @else
-                <article class="{{ $cardClasses }}">
-            @endif
-                @if (! $isSolid)
-                    <div class="{{ $stripeClass }} h-1 w-full"></div>
-                @endif
-                <div class="p-5">
-                    <div class="flex items-start justify-between gap-2">
-                        <p class="text-xs font-bold uppercase tracking-wider {{ $card['style'] === 'solid-blue' ? 'text-sky-100' : ($card['style'] === 'solid-amber' ? 'text-slate-900/80' : 'text-slate-500 dark:text-slate-400') }}">
-                            {{ $card['label'] }}
-                        </p>
-                        <span class="rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider {{ $badgeClasses }}">
-                            {{ $card['tag'] }}
-                        </span>
+    {{-- Grouped & Compact NOC Statistics Cards --}}
+    <div class="space-y-3">
+        {{-- Group 1: Seluruh Indikator Total --}}
+        <div>
+            <p class="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Total Infrastruktur &amp; Pelanggan
+            </p>
+            <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+                @foreach ($totalCards as $card)
+                    <x-dashboard-stat-card :card="$card" />
+                @endforeach
+            </div>
+        </div>
+
+        {{-- Group 2 & 3: Status Pelanggan vs Indikator Kapasitas ODP (Dipisah Jelas) --}}
+        <div class="grid grid-cols-1 gap-3 lg:grid-cols-12">
+            @foreach ($statusCardGroups as $group)
+                <div class="{{ $group['wrapperClass'] }}">
+                    <p class="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                        {{ $group['title'] }}
+                    </p>
+                    <div class="{{ $group['gridClass'] }}">
+                        @foreach ($group['cards'] as $card)
+                            <x-dashboard-stat-card :card="$card" />
+                        @endforeach
                     </div>
-                    <p class="mt-3 font-mono text-3xl font-extrabold tracking-tight tabular-nums {{ $card['style'] === 'solid-blue' ? 'text-white' : ($card['style'] === 'solid-amber' ? 'text-slate-950' : 'text-slate-900 dark:text-white') }}">
-                        {{ number_format($card['value'], 0, ',', '.') }}
-                    </p>
-                    <p class="mt-1.5 text-xs {{ $card['style'] === 'solid-blue' ? 'text-sky-100/90' : ($card['style'] === 'solid-amber' ? 'text-slate-900/75 font-medium' : 'text-slate-500 dark:text-slate-400') }}">
-                        {{ $card['hint'] }}
-                    </p>
                 </div>
-            @if ($card['url'])
-                </a>
-            @else
-                </article>
-            @endif
-        @endforeach
+            @endforeach
+        </div>
     </div>
 
     {{-- Capacity Monitoring, Optical Health & Quick Actions --}}
@@ -370,15 +367,15 @@
                     </div>
                 @else
                     <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        <a href="{{ route('odps.index', ['capacity' => 'available']) }}" wire:navigate class="rounded-2xl border border-cyan-200 bg-gradient-to-br from-blue-50 to-cyan-50 p-4 transition hover:border-cyan-400 dark:border-cyan-500/30 dark:from-blue-600/20 dark:to-cyan-500/15">
+                        <a href="{{ route('odps.index', ['capacity' => 'available']) }}" wire:navigate class="rounded-2xl border border-sky-200 bg-sky-50 p-4 transition hover:border-sky-400 dark:border-sky-500/30 dark:bg-sky-500/15">
                             <p class="text-xs font-bold text-blue-800 dark:text-cyan-300">ODP tersedia</p>
                             <p class="mt-2 font-mono text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{{ $capacitySummary['available'] }}</p>
-                            <p class="mt-1 text-[11px] text-blue-700/80 dark:text-cyan-200/75">Pemakaian &lt; {{ config('ftth.capacity.near_full_threshold_percent', 70) }}%</p>
+                            <p class="mt-1 text-[11px] text-blue-700/80 dark:text-cyan-200/75">Pemakaian &lt; {{ $nearFullThreshold ?? 70 }}%</p>
                         </a>
-                        <a href="{{ route('odps.index', ['capacity' => 'near_full']) }}" wire:navigate class="rounded-2xl border border-amber-300 bg-gradient-to-br from-orange-50 to-yellow-50 p-4 transition hover:border-orange-400 dark:border-amber-400/35 dark:from-orange-500/20 dark:to-yellow-400/15">
+                        <a href="{{ route('odps.index', ['capacity' => 'near_full']) }}" wire:navigate class="rounded-2xl border border-amber-200 bg-amber-50 p-4 transition hover:border-amber-400 dark:border-amber-400/35 dark:bg-amber-500/15">
                             <p class="text-xs font-bold text-orange-800 dark:text-amber-300">ODP hampir penuh</p>
                             <p class="mt-2 font-mono text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{{ $capacitySummary['near_full'] }}</p>
-                            <p class="mt-1 text-[11px] text-orange-700/80 dark:text-amber-200/75">Pemakaian ≥ {{ config('ftth.capacity.near_full_threshold_percent', 70) }}%</p>
+                            <p class="mt-1 text-[11px] text-orange-700/80 dark:text-amber-200/75">Pemakaian ≥ {{ $nearFullThreshold ?? 70 }}%</p>
                         </a>
                         <a href="{{ route('odps.index', ['capacity' => 'full']) }}" wire:navigate class="noc-box-amber rounded-2xl p-4 transition hover:brightness-105">
                             <p class="text-xs font-extrabold text-slate-950">ODP penuh</p>
@@ -417,8 +414,8 @@
                     </div>
                     <div class="mt-2.5 flex h-3 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                         @if ($totalPorts > 0)
-                            <div class="bg-gradient-to-r from-blue-600 to-cyan-400 transition-all" style="width: {{ $usedPct }}%" title="Terpakai: {{ $portSummary['occupied'] }} ({{ $usedPct }}%)"></div>
-                            <div class="bg-gradient-to-r from-orange-500 to-yellow-400 transition-all" style="width: {{ $reservedPct }}%" title="Cadangan: {{ $portSummary['reserved'] }} ({{ $reservedPct }}%)"></div>
+                            <div class="bg-sky-500 transition-all" style="width: {{ $usedPct }}%" title="Terpakai: {{ $portSummary['occupied'] }} ({{ $usedPct }}%)"></div>
+                            <div class="bg-amber-400 transition-all" style="width: {{ $reservedPct }}%" title="Cadangan: {{ $portSummary['reserved'] }} ({{ $reservedPct }}%)"></div>
                             <div class="bg-rose-500 transition-all" style="width: {{ $damagedPct }}%" title="Rusak: {{ $portSummary['damaged'] }} ({{ $damagedPct }}%)"></div>
                             <div class="bg-emerald-400/70 dark:bg-emerald-500/40 transition-all" style="width: {{ $availablePct }}%" title="Tersedia: {{ $portSummary['available'] }} ({{ $availablePct }}%)"></div>
                         @endif
@@ -451,21 +448,21 @@
                     </div>
                     <div class="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                         <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
-                            <p class="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">Optimal (&ge; -24)</p>
+                            <p class="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">Optimal (&ge; {{ $rxOptMinLabel }})</p>
                             <p class="mt-0.5 font-mono text-base font-extrabold tabular-nums text-emerald-900 dark:text-emerald-200">{{ number_format($opticalHealth['optimal'], 0, ',', '.') }}</p>
                             @if ($optMeasured > 0)
                                 <p class="font-mono text-[10px] text-emerald-700/80 dark:text-emerald-300/70">{{ $optOkPct }}%</p>
                             @endif
                         </div>
                         <div class="rounded-xl border border-amber-300 bg-amber-50/80 px-3 py-2.5 dark:border-amber-400/35 dark:bg-amber-500/10">
-                            <p class="text-[11px] font-semibold text-amber-800 dark:text-amber-300">Warning (-24..-27)</p>
+                            <p class="text-[11px] font-semibold text-amber-800 dark:text-amber-300">Warning ({{ $rxOptMinLabel }}..{{ $rxCritLabel }})</p>
                             <p class="mt-0.5 font-mono text-base font-extrabold tabular-nums text-amber-900 dark:text-amber-200">{{ number_format($opticalHealth['warning'], 0, ',', '.') }}</p>
                             @if ($optMeasured > 0)
                                 <p class="font-mono text-[10px] text-amber-700/80 dark:text-amber-300/70">{{ $optWarnPct }}%</p>
                             @endif
                         </div>
                         <div class="rounded-xl border border-rose-200 bg-rose-50/80 px-3 py-2.5 dark:border-rose-500/35 dark:bg-rose-500/10">
-                            <p class="text-[11px] font-semibold text-rose-800 dark:text-rose-300">Kritis (&lt; -27 dBm)</p>
+                            <p class="text-[11px] font-semibold text-rose-800 dark:text-rose-300">Kritis (&lt; {{ $rxCritLabel }} dBm)</p>
                             <p class="mt-0.5 font-mono text-base font-extrabold tabular-nums text-rose-900 dark:text-rose-200">{{ number_format($opticalHealth['critical'], 0, ',', '.') }}</p>
                             @if ($optMeasured > 0)
                                 <p class="font-mono text-[10px] text-rose-700/80 dark:text-rose-300/70">{{ $optCritPct }}%</p>
@@ -578,7 +575,7 @@
                             </span>
                         </div>
                         <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                            <div class="h-full rounded-full {{ $item['classification'] === 'full' ? 'bg-gradient-to-r from-orange-600 to-rose-500' : 'bg-gradient-to-r from-orange-500 to-yellow-400' }}" style="width: {{ min(100, $item['utilization']) }}%"></div>
+                            <div class="h-full rounded-full {{ $item['classification'] === 'full' ? 'bg-rose-500' : 'bg-amber-400' }}" style="width: {{ min(100, $item['utilization']) }}%"></div>
                         </div>
                         <div class="mt-2.5 flex items-center justify-between gap-2 text-[11px] text-slate-600 dark:text-slate-400">
                             <span class="font-mono">Sisa: <strong>{{ $item['available_ports'] }}</strong>/{{ $item['total_ports'] }} port</span>

@@ -52,6 +52,7 @@ class SqlBackupService
         'activity_logs',
         'import_batches',
         'import_errors',
+        'app_settings',
     ];
 
     /**
@@ -392,11 +393,12 @@ class SqlBackupService
     {
         $disk = Storage::disk('local');
         $backups = $this->listSafetyBackups();
-        if (count($backups) <= self::MAX_SAFETY_BACKUPS) {
+        $maxKeep = app(AppSettingsService::class)->maxSafetyBackups();
+        if (count($backups) <= $maxKeep) {
             return;
         }
 
-        foreach (array_slice($backups, self::MAX_SAFETY_BACKUPS) as $old) {
+        foreach (array_slice($backups, $maxKeep) as $old) {
             $disk->delete(self::SAFETY_BACKUP_DIR.'/'.$old['filename']);
         }
     }

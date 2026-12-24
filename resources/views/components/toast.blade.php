@@ -23,8 +23,8 @@
             x-transition
             class="pointer-events-auto flex items-start justify-between gap-3 overflow-hidden rounded-2xl border px-4 py-3 text-sm font-medium shadow-xl backdrop-blur-md"
             :class="toast.type === 'error'
-                ? 'border-orange-400/50 bg-gradient-to-r from-orange-600/95 to-rose-600/95 text-white'
-                : 'border-cyan-400/40 bg-gradient-to-r from-blue-600/95 to-cyan-600/95 text-white'"
+                ? 'border-rose-400/50 bg-rose-600/95 text-white'
+                : 'border-sky-400/40 bg-sky-700/95 text-white'"
             :role="toast.type === 'error' ? 'alert' : 'status'"
         >
             <span x-text="toast.message"></span>

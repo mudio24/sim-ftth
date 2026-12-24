@@ -1,18 +1,34 @@
+@php
+    $brand = $appBrand ?? [
+        'app_name' => (string) config('app.name', 'SIM FTTH'),
+        'app_subtitle' => 'NOC Command Center',
+        'company_name' => 'ISP FTTH Operations',
+        'logo_url' => null,
+        'logo_mime' => 'image/png',
+    ];
+    $brandInitials = mb_strtoupper(mb_substr(trim($brand['app_name']) ?: 'FT', 0, 2));
+@endphp
 <x-layouts.guest title="Masuk">
     <section class="w-full max-w-md">
         <div class="mb-7 text-center">
-            <div class="noc-box-blue mx-auto flex h-16 w-16 items-center justify-center rounded-2xl text-xl font-extrabold tracking-tight ring-4 ring-sky-500/20 dark:ring-cyan-400/20">
-                FT
-            </div>
+            @if ($brand['logo_url'])
+                <div class="mx-auto flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-2 shadow-sm ring-4 ring-sky-500/20 dark:border-slate-700 dark:bg-slate-900 dark:ring-cyan-400/20">
+                    <img src="{{ $brand['logo_url'] }}" alt="{{ $brand['app_name'] }}" class="h-full w-full object-contain">
+                </div>
+            @else
+                <div class="noc-box-blue mx-auto flex h-16 w-16 items-center justify-center rounded-2xl text-xl font-extrabold tracking-tight ring-4 ring-sky-500/20 dark:ring-cyan-400/20">
+                    {{ $brandInitials }}
+                </div>
+            @endif
             <div class="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
                 <span class="relative flex h-2 w-2">
                     <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
                     <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
                 </span>
-                NOC Command Center
+                {{ $brand['app_subtitle'] }}
             </div>
-            <h1 class="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Masuk ke SIM FTTH</h1>
-            <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-400">Gunakan akun yang telah dibuat oleh administrator.</p>
+            <h1 class="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Masuk ke {{ $brand['app_name'] }}</h1>
+            <p class="mt-1.5 text-sm text-slate-600 dark:text-slate-400">{{ $brand['company_name'] }} &mdash; Gunakan akun yang dibuat administrator.</p>
         </div>
 
         <form method="POST" action="{{ route('login.store') }}" class="noc-card overflow-hidden">

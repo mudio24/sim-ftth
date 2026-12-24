@@ -113,8 +113,8 @@
                             @php
                                 $slotTheme = match ($port->status) {
                                     \App\Enums\OdpPortStatus::Available => 'border-emerald-300 bg-white text-emerald-900 hover:border-emerald-500 dark:border-emerald-500/40 dark:bg-slate-900 dark:text-emerald-300',
-                                    \App\Enums\OdpPortStatus::Occupied => 'border-sky-400 bg-gradient-to-br from-blue-600/10 to-cyan-500/15 text-sky-900 hover:border-cyan-400 dark:border-cyan-500/50 dark:from-blue-600/25 dark:to-cyan-500/20 dark:text-cyan-200',
-                                    \App\Enums\OdpPortStatus::Reserved => 'border-amber-400 bg-gradient-to-br from-orange-500/10 to-yellow-400/20 text-amber-900 hover:border-orange-500 dark:border-amber-400/50 dark:from-orange-500/20 dark:to-yellow-400/15 dark:text-amber-300',
+                                    \App\Enums\OdpPortStatus::Occupied => 'border-sky-300 bg-sky-50 text-sky-900 hover:border-sky-500 dark:border-sky-500/40 dark:bg-sky-500/15 dark:text-sky-200',
+                                    \App\Enums\OdpPortStatus::Reserved => 'border-amber-300 bg-amber-50 text-amber-900 hover:border-amber-500 dark:border-amber-400/40 dark:bg-amber-500/15 dark:text-amber-300',
                                     \App\Enums\OdpPortStatus::Damaged => 'border-rose-400 bg-rose-50 text-rose-900 hover:border-rose-500 dark:border-rose-500/50 dark:bg-rose-500/15 dark:text-rose-300',
                                 };
                                 $ledClass = match ($port->status) {

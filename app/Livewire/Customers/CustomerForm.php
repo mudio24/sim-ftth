@@ -6,6 +6,7 @@ use App\Enums\CustomerStatus;
 use App\Models\Area;
 use App\Models\AreaVillage;
 use App\Models\Customer;
+use App\Services\AppSettingsService;
 use App\Services\CustomerConnectionService;
 use App\Support\CoordinateParser;
 use Illuminate\Support\Facades\Auth;
@@ -76,6 +77,8 @@ class CustomerForm extends Component
         }
 
         Gate::authorize('create', Customer::class);
+
+        $this->status = app(AppSettingsService::class)->defaultCustomerStatus();
     }
 
     public function updatedAreaId(): void

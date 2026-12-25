@@ -15,11 +15,17 @@ function initSimftthPwa() {
     if ('serviceWorker' in navigator) {
         const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
         if (window.isSecureContext || isLocalhost) {
-            window.addEventListener('load', () => {
+            const registerSw = () => {
                 navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {
                     // Ignore SW registration failure silently in restricted environments.
                 });
-            });
+            };
+
+            if (document.readyState === 'complete') {
+                registerSw();
+            } else {
+                window.addEventListener('load', registerSw, { once: true });
+            }
         }
     }
 
@@ -60,6 +66,7 @@ function registerPwaAlpineComponent() {
     window.Alpine.data('simftthPwaBanner', () => ({
         canInstall: Boolean(window.__simftthDeferredInstallPrompt) && !window.__simftthIsStandalone,
         installed: Boolean(window.__simftthIsStandalone),
+        showManualHint: false,
         dismissed: false,
         init() {
             try {
@@ -74,10 +81,14 @@ function registerPwaAlpineComponent() {
             window.addEventListener('simftth:pwa-installed', () => {
                 this.installed = true;
                 this.canInstall = false;
+                this.showManualHint = false;
             });
         },
         async install() {
-            await window.__simftthTriggerPwaInstall?.();
+            const triggered = await window.__simftthTriggerPwaInstall?.();
+            if (!triggered) {
+                this.showManualHint = !this.showManualHint;
+            }
         },
         dismiss() {
             this.dismissed = true;

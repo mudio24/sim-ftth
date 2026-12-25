@@ -563,7 +563,7 @@
 
                 {{-- Sidebar Footer --}}
                 <div class="shrink-0 space-y-2 border-t border-slate-200/80 bg-slate-50/80 px-4 py-3 dark:border-slate-800/90 dark:bg-slate-900/70">
-                    <div x-data="simftthPwaBanner" x-show="canInstall && !installed" x-cloak class="md:hidden">
+                    <div x-data="simftthPwaBanner" x-show="!installed" x-cloak class="md:hidden">
                         <button
                             type="button"
                             @click="install()"
@@ -572,8 +572,11 @@
                             <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
                             </svg>
-                            <span>Install Aplikasi Android</span>
+                            <span x-text="canInstall ? 'Install Aplikasi Android' : 'Pasang ke Layar Utama'"></span>
                         </button>
+                        <p x-show="showManualHint" x-cloak class="mt-1.5 rounded-lg bg-slate-200/80 px-2.5 py-1.5 text-[11px] leading-snug text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                            Ketuk menu browser (<strong>⋮</strong> atau <strong>Share</strong>) lalu pilih <strong>Install app / Add to Home screen</strong>.
+                        </p>
                     </div>
                     <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-950/60">
                         <div>

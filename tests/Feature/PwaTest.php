@@ -43,7 +43,7 @@ class PwaTest extends TestCase
         $this->get(route('pwa.icon', ['size' => 'maskable-512']))->assertOk()->assertHeader('Content-Type', 'image/png');
 
         $this->get(route('pwa.offline'))->assertOk()->assertSee('Tidak Ada Koneksi Internet');
-        $this->get(route('login'))->assertOk()->assertSee('/manifest.webmanifest');
+        $this->get(route('login'))->assertOk()->assertSee('/pwa/manifest');
     }
 
     public function test_manifest_and_pwa_icons_reflect_custom_branding_and_logo(): void
@@ -65,7 +65,7 @@ class PwaTest extends TestCase
         $manifest = $this->get(route('pwa.manifest'))->assertOk()->json();
         $this->assertSame('NOC JME Mobile — Subang NOC', $manifest['name']);
         $this->assertSame('NOC JME Mobile', $manifest['short_name']);
-        $this->assertStringContainsString('/pwa-icon/192.png?v=', $manifest['icons'][0]['src']);
+        $this->assertStringContainsString('/branding/pwa-icon/192?v=', $manifest['icons'][0]['src']);
 
         $this->get(route('pwa.icon', ['size' => '192']))->assertOk()->assertHeader('Content-Type', 'image/png');
     }

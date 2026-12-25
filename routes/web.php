@@ -44,8 +44,9 @@ use App\Livewire\Users\UserForm;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/branding/logo', [BrandingController::class, 'logo'])->name('branding.logo');
-Route::get('/manifest.webmanifest', [BrandingController::class, 'manifest'])->name('pwa.manifest');
-Route::get('/pwa-icon/{size}.png', [BrandingController::class, 'pwaIcon'])
+Route::get('/pwa/manifest', [BrandingController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/manifest.webmanifest', [BrandingController::class, 'manifest'])->name('pwa.manifest.legacy');
+Route::get('/branding/pwa-icon/{size}', [BrandingController::class, 'pwaIcon'])
     ->whereIn('size', ['192', '512', 'maskable-512'])
     ->name('pwa.icon');
 Route::view('/offline', 'pwa.offline')->name('pwa.offline');

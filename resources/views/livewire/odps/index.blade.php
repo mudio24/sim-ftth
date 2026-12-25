@@ -1,4 +1,4 @@
-<section class="space-y-6">
+<section class="space-y-3 sm:space-y-6">
     <x-page-header
         eyebrow="Manajemen Jaringan"
         title="Manajemen ODP"
@@ -9,11 +9,11 @@
         ]"
     >
         <x-slot:actions>
-            <a href="{{ route('odps.map') }}" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+            <a href="{{ route('odps.map') }}" class="inline-flex min-h-8 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
                 Peta ODP
             </a>
             @if ($canManage)
-                <a href="{{ route('odps.create') }}" class="noc-box-blue inline-flex min-h-10 items-center justify-center rounded-xl px-4 py-2 text-sm font-bold transition hover:brightness-110">
+                <a href="{{ route('odps.create') }}" class="noc-box-blue inline-flex min-h-8 items-center justify-center rounded-xl px-3 py-1.5 text-xs font-bold transition hover:brightness-110 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
                     + Tambah ODP
                 </a>
             @endif
@@ -33,7 +33,12 @@
         unit="ODP"
     >
         <x-slot:toolbar>
-            <div class="space-y-3">
+            @php
+                $activeOdpFilterCount = collect([$areaId, $oltId, $ponId, $odcId])
+                    ->filter(fn ($v) => $v !== '')
+                    ->count() + ($status !== 'all' ? 1 : 0);
+            @endphp
+            <div x-data="{ filterOpen: false }" class="space-y-2.5 sm:space-y-3">
                 @php
                     $totalCapacityCount = array_sum($capacitySummary);
                     $capacityChips = [
@@ -52,13 +57,13 @@
                 @endphp
 
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter kondisi kapasitas ODP">
+                    <div class="flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0" role="group" aria-label="Filter kondisi kapasitas ODP">
                         @foreach ($capacityChips as $chip)
                             <button
                                 type="button"
                                 wire:click="setCapacity('{{ $chip['key'] }}')"
                                 @class([
-                                    'inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition',
+                                    'inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition sm:px-3',
                                     $chip['activeClass'].' border-transparent' => $capacity === $chip['key'],
                                     'border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:text-sky-700' => $capacity !== $chip['key'],
                                 ])
@@ -80,20 +85,31 @@
                     @endif
                 </div>
 
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
-                    <div>
+                <div class="grid grid-cols-1 gap-2 sm:gap-3 md:grid-cols-6">
+                    <div class="flex items-center gap-2 md:block">
                         <label for="odp-search" class="sr-only">Cari ODP</label>
                         <input
                             id="odp-search"
                             type="search"
                             wire:model.live.debounce.300ms="search"
                             placeholder="Cari kode, nama, ODC, desa, alamat..."
-                            class="block min-h-10 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-sky-600 focus:outline-none"
+                            class="block min-h-9 w-full flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-sky-600 focus:outline-none sm:min-h-10 sm:px-3.5 sm:py-2 sm:text-sm"
                         >
+                        <button
+                            type="button"
+                            @click="filterOpen = !filterOpen"
+                            class="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition md:hidden {{ $activeOdpFilterCount > 0 ? 'border-sky-400 bg-sky-50 text-sky-800 dark:border-sky-500/40 dark:bg-sky-500/15 dark:text-sky-300' : 'border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200' }}"
+                        >
+                            <span>Filter</span>
+                            @if ($activeOdpFilterCount > 0)
+                                <span class="noc-box-blue rounded-full px-1.5 py-0.5 font-mono text-[10px]">{{ $activeOdpFilterCount }}</span>
+                            @endif
+                        </button>
                     </div>
+                    <div :class="filterOpen ? 'grid' : 'hidden md:contents'" class="grid-cols-2 gap-2 md:contents">
                     <div>
                         <label for="odp-area-filter" class="sr-only">Filter wilayah</label>
-                        <select id="odp-area-filter" wire:model.live="areaId" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none">
+                        <select id="odp-area-filter" wire:model.live="areaId" class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-sky-600 focus:outline-none sm:min-h-10 sm:px-3 sm:py-2 sm:text-sm">
                             <option value="">Semua wilayah</option>
                             @foreach ($areas as $area)
                                 <option value="{{ $area->id }}">{{ $area->name }} ({{ $area->code }})</option>
@@ -102,7 +118,7 @@
                     </div>
                     <div>
                         <label for="odp-olt-filter" class="sr-only">Filter OLT</label>
-                        <select id="odp-olt-filter" wire:model.live="oltId" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none">
+                        <select id="odp-olt-filter" wire:model.live="oltId" class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-sky-600 focus:outline-none sm:min-h-10 sm:px-3 sm:py-2 sm:text-sm">
                             <option value="">Semua OLT</option>
                             @foreach ($olts as $olt)
                                 <option value="{{ $olt->id }}">{{ $olt->name }} ({{ $olt->code }})</option>
@@ -111,7 +127,7 @@
                     </div>
                     <div>
                         <label for="odp-pon-filter" class="sr-only">Filter PON</label>
-                        <select id="odp-pon-filter" wire:model.live="ponId" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none">
+                        <select id="odp-pon-filter" wire:model.live="ponId" class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-sky-600 focus:outline-none sm:min-h-10 sm:px-3 sm:py-2 sm:text-sm">
                             <option value="">Semua PON</option>
                             @foreach ($pons as $pon)
                                 <option value="{{ $pon->id }}">{{ $pon->olt?->name ? $pon->olt->name.' — ' : '' }}PON {{ $pon->pon_number }}</option>
@@ -120,7 +136,7 @@
                     </div>
                     <div>
                         <label for="odp-odc-filter" class="sr-only">Filter ODC</label>
-                        <select id="odp-odc-filter" wire:model.live="odcId" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none">
+                        <select id="odp-odc-filter" wire:model.live="odcId" class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-sky-600 focus:outline-none sm:min-h-10 sm:px-3 sm:py-2 sm:text-sm">
                             <option value="">Semua ODC</option>
                             @foreach ($odcs as $odc)
                                 <option value="{{ $odc->id }}">{{ $odc->name }} ({{ $odc->code }})</option>
@@ -129,12 +145,13 @@
                     </div>
                     <div>
                         <label for="odp-status-filter" class="sr-only">Filter status</label>
-                        <select id="odp-status-filter" wire:model.live="status" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none">
+                        <select id="odp-status-filter" wire:model.live="status" class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-sky-600 focus:outline-none sm:min-h-10 sm:px-3 sm:py-2 sm:text-sm">
                             <option value="all">Semua status</option>
                             <option value="active">Active</option>
                             <option value="maintenance">Maintenance</option>
                             <option value="inactive">Inactive</option>
                         </select>
+                    </div>
                     </div>
                 </div>
                 <div wire:loading.delay class="text-xs font-medium text-sky-700">Memuat data ODP...</div>

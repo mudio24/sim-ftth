@@ -1,32 +1,49 @@
 import L from 'leaflet';
 
 const BASEMAPS = {
+    satellite: {
+        label: 'Satelit + Jalan & Toko',
+        url: 'https://mt{s}.google.com/vt/lyrs=y&hl=id&x={x}&y={y}&z={z}',
+        attribution: '&copy; Google Maps',
+        subdomains: ['0', '1', '2', '3'],
+        maxNativeZoom: 20,
+        maxZoom: 21,
+    },
+    roadmap: {
+        label: 'Peta Jalan & Toko',
+        url: 'https://mt{s}.google.com/vt/lyrs=m&hl=id&x={x}&y={y}&z={z}',
+        attribution: '&copy; Google Maps',
+        subdomains: ['0', '1', '2', '3'],
+        maxNativeZoom: 20,
+        maxZoom: 21,
+    },
+    esri: {
+        label: 'Satelit Esri + Label',
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        attribution: 'Tiles &copy; Esri, Maxar &mdash; Labels &copy; CARTO',
+        maxNativeZoom: 17,
+        maxZoom: 21,
+        overlayUrl: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png',
+        overlayMaxNativeZoom: 18,
+    },
     street: {
-        label: 'Street (OSM)',
+        label: 'OpenStreetMap (POI)',
         url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        maxZoom: 19,
+        maxNativeZoom: 19,
+        maxZoom: 21,
     },
     dark: {
-        label: 'NOC Dark',
+        label: 'NOC Dark (+ Label)',
         url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-        maxZoom: 19,
-    },
-    satellite: {
-        label: 'Satelit',
-        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
-        maxZoom: 19,
+        maxNativeZoom: 19,
+        maxZoom: 21,
     },
 };
 
 const DEFAULT_VIEW = [-6.5, 107.6];
 const mapInstances = new WeakMap();
-
-function isDarkMode() {
-    return document.documentElement.classList.contains('dark');
-}
 
 function destroyMapIfPresent(element) {
     const existing = mapInstances.get(element);
@@ -37,33 +54,79 @@ function destroyMapIfPresent(element) {
 }
 
 function createTileLayer(key) {
-    const cfg = BASEMAPS[key] ?? BASEMAPS.street;
-
-    return L.tileLayer(cfg.url, {
-        maxZoom: cfg.maxZoom,
+    const cfg = BASEMAPS[key] ?? BASEMAPS.satellite;
+    const baseOptions = {
+        maxNativeZoom: cfg.maxNativeZoom ?? 19,
+        maxZoom: cfg.maxZoom ?? 21,
         attribution: cfg.attribution,
-    });
+    };
+
+    if (cfg.subdomains) {
+        baseOptions.subdomains = cfg.subdomains;
+    }
+
+    const baseTile = L.tileLayer(cfg.url, baseOptions);
+
+    if (cfg.overlayUrl) {
+        const labelTile = L.tileLayer(cfg.overlayUrl, {
+            maxNativeZoom: cfg.overlayMaxNativeZoom ?? 18,
+            maxZoom: cfg.maxZoom ?? 21,
+            pane: 'overlayPane',
+        });
+
+        return L.layerGroup([baseTile, labelTile]);
+    }
+
+    return baseTile;
 }
 
 function addThemeAwareTiles(map, withSwitcher = false, preferredBasemap = 'satellite') {
+    const satelliteLayer = createTileLayer('satellite');
+    const roadmapLayer = createTileLayer('roadmap');
+    const esriLayer = createTileLayer('esri');
     const streetLayer = createTileLayer('street');
     const darkLayer = createTileLayer('dark');
-    const satelliteLayer = createTileLayer('satellite');
 
     const layersByKey = {
         satellite: satelliteLayer,
-        dark: darkLayer,
+        roadmap: roadmapLayer,
+        esri: esriLayer,
         street: streetLayer,
+        dark: darkLayer,
     };
-    const defaultLayer = layersByKey[preferredBasemap] ?? satelliteLayer;
+
+    const selectedKey = layersByKey[preferredBasemap] ? preferredBasemap : 'satellite';
+    const defaultLayer = layersByKey[selectedKey];
     defaultLayer.addTo(map);
+
+    // Fallback automatically to Esri+Labels if Google tiles are unreachable on restricted networks
+    if (selectedKey === 'satellite' || selectedKey === 'roadmap') {
+        let errorCount = 0;
+        let loadedAny = false;
+        let fallbackTriggered = false;
+
+        defaultLayer.on('tileload', () => {
+            loadedAny = true;
+        });
+
+        defaultLayer.on('tileerror', () => {
+            errorCount += 1;
+            if (!loadedAny && !fallbackTriggered && errorCount >= 4 && map.hasLayer(defaultLayer)) {
+                fallbackTriggered = true;
+                map.removeLayer(defaultLayer);
+                esriLayer.addTo(map);
+            }
+        });
+    }
 
     if (withSwitcher) {
         L.control.layers(
             {
                 [BASEMAPS.satellite.label]: satelliteLayer,
-                [BASEMAPS.dark.label]: darkLayer,
+                [BASEMAPS.roadmap.label]: roadmapLayer,
+                [BASEMAPS.esri.label]: esriLayer,
                 [BASEMAPS.street.label]: streetLayer,
+                [BASEMAPS.dark.label]: darkLayer,
             },
             null,
             { position: 'topright', collapsed: true },
@@ -133,7 +196,7 @@ function initDetailMaps() {
             return;
         }
 
-        const map = L.map(el, { zoomControl: true }).setView([lat, lng], 16);
+        const map = L.map(el, { zoomControl: true, maxZoom: 21 }).setView([lat, lng], 16);
         addThemeAwareTiles(map, true);
 
         const marker = L.circleMarker([lat, lng], {
@@ -165,7 +228,7 @@ function initPickerMaps() {
         const initialLng = pairMatch ? parseFloat(pairMatch[2]) : NaN;
         const hasInitial = !Number.isNaN(initialLat) && !Number.isNaN(initialLng);
 
-        const map = L.map(el, { zoomControl: true }).setView(
+        const map = L.map(el, { zoomControl: true, maxZoom: 21 }).setView(
             hasInitial ? [initialLat, initialLng] : DEFAULT_VIEW,
             hasInitial ? 16 : 8,
         );
@@ -244,7 +307,7 @@ function initNetworkMaps() {
         const preferredBasemap = el.dataset.basemap || 'satellite';
         const rxCriticalThreshold = Number.isFinite(parsedRxCrit) ? parsedRxCrit : -27;
 
-        const map = L.map(el, { zoomControl: true }).setView([defaultLat, defaultLng], defaultZoom);
+        const map = L.map(el, { zoomControl: true, maxZoom: 21 }).setView([defaultLat, defaultLng], defaultZoom);
         addThemeAwareTiles(map, true, preferredBasemap);
 
         const bounds = [];

@@ -1,4 +1,4 @@
-<section class="space-y-6">
+<section class="space-y-3 sm:space-y-6">
     <x-page-header
         eyebrow="NOC GIS · Pemetaan Infrastruktur"
         title="Peta jaringan ODP &amp; pelanggan"
@@ -9,15 +9,15 @@
         ]"
     >
         <x-slot:actions>
-            <a href="{{ route('odps.index') }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">Daftar ODP</a>
-            <a href="{{ route('customers.index') }}" class="noc-box-emerald inline-flex min-h-10 items-center rounded-xl px-4 py-2 text-sm font-bold transition hover:brightness-110">Daftar pelanggan</a>
+            <a href="{{ route('odps.index') }}" class="inline-flex min-h-8 items-center rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">Daftar ODP</a>
+            <a href="{{ route('customers.index') }}" class="noc-box-emerald inline-flex min-h-8 items-center rounded-xl px-3 py-1.5 text-xs font-bold transition hover:brightness-110 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">Daftar pelanggan</a>
         </x-slot:actions>
     </x-page-header>
 
     {{-- Mode Tampilan Terpisah & Filter Kontekstual --}}
-    <div class="noc-card space-y-4 overflow-hidden">
+    <div x-data="{ filterOpen: false }" class="noc-card space-y-3 overflow-hidden sm:space-y-4">
         <div class="noc-stripe-mixed h-1 w-full"></div>
-        <div class="space-y-4 px-4 pb-4">
+        <div class="space-y-3 px-3 pb-3 sm:space-y-4 sm:px-4 sm:pb-4">
             {{-- 3 Pilihan Mode Tampilan yang Jelas & Terpisah --}}
             <div>
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -94,7 +94,20 @@
             </div>
 
             {{-- Filter Spesifik Sesuai Mode --}}
-            <div class="grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 dark:border-slate-800/80 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            <div class="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800/80 md:hidden">
+                <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Filter Pencarian &amp; Wilayah</span>
+                <button
+                    type="button"
+                    @click="filterOpen = !filterOpen"
+                    class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                >
+                    <span x-text="filterOpen ? 'Tutup Filter' : 'Buka Filter'"></span>
+                    <svg class="h-3.5 w-3.5 transition-transform" :class="filterOpen ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                    </svg>
+                </button>
+            </div>
+            <div :class="filterOpen ? 'grid' : 'hidden md:grid'" class="grid-cols-1 gap-2.5 md:border-t md:border-slate-100 md:pt-3 dark:md:border-slate-800/80 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                 <div>
                     <label for="map-search" class="block text-xs font-semibold text-slate-500 dark:text-slate-400">
                         {{ $layerFilter === 'odps' ? 'Cari ODP' : ($layerFilter === 'customers' ? 'Cari Pelanggan' : 'Cari ODP / Pelanggan') }}
@@ -305,7 +318,7 @@
                 data-default-lng="{{ $mapDefaults['lng'] ?? 107.6 }}"
                 data-default-zoom="{{ $mapDefaults['zoom'] ?? 8 }}"
                 data-rx-critical-threshold="{{ $rxCriticalThreshold ?? -27 }}"
-                class="h-[480px] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700/80 dark:bg-slate-950 sm:h-[580px]"
+                class="h-[340px] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700/80 dark:bg-slate-950 sm:h-[580px]"
             ></div>
         </div>
 

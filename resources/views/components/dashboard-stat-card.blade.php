@@ -49,8 +49,8 @@
     @if (! $isSolid)
         <div class="{{ $stripeClass }} h-0.5 w-full"></div>
     @endif
-    <div class="px-3.5 py-2.5">
-        <div class="flex items-center justify-between gap-2">
+    <div class="px-2.5 py-2 sm:px-3.5 sm:py-2.5">
+        <div class="flex items-center justify-between gap-1.5 sm:gap-2">
             <p class="truncate text-[10px] font-bold uppercase tracking-wider {{ $labelColor }}">
                 {{ $card['label'] }}
             </p>
@@ -58,10 +58,10 @@
                 {{ $card['tag'] }}
             </span>
         </div>
-        <p class="mt-1 font-mono text-xl font-extrabold leading-tight tracking-tight tabular-nums sm:text-2xl {{ $valueColor }}">
+        <p class="mt-0.5 font-mono text-lg font-extrabold leading-tight tracking-tight tabular-nums sm:mt-1 sm:text-2xl {{ $valueColor }}">
             {{ number_format($card['value'], 0, ',', '.') }}
         </p>
-        <p class="mt-0.5 truncate text-[11px] leading-tight {{ $hintColor }}" title="{{ $card['hint'] }}">
+        <p class="mt-0.5 truncate text-[10px] leading-tight sm:text-[11px] {{ $hintColor }}" title="{{ $card['hint'] }}">
             {{ $card['hint'] }}
         </p>
     </div>

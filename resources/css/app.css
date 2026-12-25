@@ -442,3 +442,71 @@ html.dark .leaflet-control-attribution {
 html.dark .leaflet-control-attribution a {
     color: #38bdf8;
 }
+
+/* Mobile-only (< 640px) compact scale & density for Android PWA without altering Desktop (>= 640px) */
+@media (max-width: 639px) {
+    html {
+        font-size: 13px;
+    }
+
+    main .p-6 {
+        padding: 0.75rem;
+    }
+
+    main .p-5 {
+        padding: 0.7rem;
+    }
+
+    main .p-4 {
+        padding: 0.6rem;
+    }
+
+    main .px-6,
+    main .px-5 {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+
+    main .py-6,
+    main .py-5 {
+        padding-top: 0.65rem;
+        padding-bottom: 0.65rem;
+    }
+
+    main .gap-6 {
+        gap: 0.65rem;
+    }
+
+    main .gap-5,
+    main .gap-4 {
+        gap: 0.5rem;
+    }
+
+    main .mt-6,
+    main .mt-5 {
+        margin-top: 0.65rem;
+    }
+
+    main .mb-6 {
+        margin-bottom: 0.65rem;
+    }
+
+    main .space-y-6 > :not(:last-child) {
+        margin-block-end: 0.65rem;
+    }
+
+    main .space-y-5 > :not(:last-child),
+    main .space-y-4 > :not(:last-child) {
+        margin-block-end: 0.5rem;
+    }
+}
+
+/* Lock Leaflet z-index stacking context so maps NEVER float over sidebars, headers, dropdowns, or modals */
+.leaflet-container,
+[data-odp-detail-map],
+[data-odp-map-picker],
+[data-odp-network-map] {
+    position: relative;
+    z-index: 0 !important;
+    isolation: isolate;
+}

@@ -217,7 +217,7 @@
     $pollSeconds = max(30, (int) ($refreshSeconds ?? 60));
 @endphp
 
-<section class="space-y-6" @if ($autoRefresh) wire:poll.{{ $pollSeconds }}s="refreshDashboard" @endif>
+<section class="space-y-3 sm:space-y-6" @if ($autoRefresh) wire:poll.{{ $pollSeconds }}s="refreshDashboard" @endif>
     <x-page-header
         :eyebrow="$roleMeta['eyebrow']"
         title="Dashboard"
@@ -228,7 +228,7 @@
             <button
                 type="button"
                 wire:click="toggleAutoRefresh"
-                class="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition {{ $autoRefresh ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300' : 'border-slate-300 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400' }}"
+                class="inline-flex min-h-8 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11px] font-bold transition sm:min-h-10 sm:gap-2 sm:px-3 sm:py-2 sm:text-xs {{ $autoRefresh ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300' : 'border-slate-300 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400' }}"
                 title="Aktifkan atau jeda pembaruan otomatis tiap {{ $pollSeconds }} detik"
             >
                 <span class="h-2 w-2 rounded-full {{ $autoRefresh ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400' }}"></span>
@@ -241,9 +241,9 @@
                 type="button"
                 wire:click="refreshDashboard"
                 wire:loading.attr="disabled"
-                class="noc-box-blue inline-flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition hover:brightness-110 disabled:opacity-60"
+                class="noc-box-blue inline-flex min-h-8 items-center gap-1.5 rounded-xl px-3 py-1.5 text-[11px] font-bold transition hover:brightness-110 disabled:opacity-60 sm:min-h-10 sm:gap-2 sm:px-4 sm:py-2 sm:text-xs"
             >
-                <svg class="h-4 w-4" wire:loading.class="animate-spin" wire:target="refreshDashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <svg class="h-3.5 w-3.5 sm:h-4 sm:w-4" wire:loading.class="animate-spin" wire:target="refreshDashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.6 18.4A9 9 0 0 0 20 12M18.4 5.6A9 9 0 0 0 4 12" />
                 </svg>
                 <span>Muat ulang</span>
@@ -265,27 +265,27 @@
     </div>
 
     {{-- Hero Role Context Banner --}}
-    <div class="noc-card relative overflow-hidden p-5 sm:p-6">
+    <div class="noc-card relative overflow-hidden p-3.5 sm:p-6">
         <div class="noc-stripe-mixed pointer-events-none absolute inset-x-0 top-0 h-1"></div>
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <span class="noc-box-amber inline-flex items-center rounded-full px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wide">
+                <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                    <span class="noc-box-amber inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide sm:px-3 sm:text-[11px]">
                         {{ $primaryRole }}
                     </span>
-                    <h2 class="text-base font-bold text-slate-900 dark:text-white">{{ $roleMeta['bannerTitle'] }}</h2>
+                    <h2 class="text-sm font-bold text-slate-900 dark:text-white sm:text-base">{{ $roleMeta['bannerTitle'] }}</h2>
                 </div>
-                <p class="mt-1.5 max-w-3xl text-sm text-slate-600 dark:text-slate-300">{{ $roleMeta['bannerText'] }}</p>
+                <p class="mt-1.5 hidden max-w-3xl text-sm text-slate-600 dark:text-slate-300 sm:block">{{ $roleMeta['bannerText'] }}</p>
             </div>
             @if ($capabilities['manageUsers'] && $userSummary !== null)
-                <div class="noc-box-blue flex shrink-0 items-center gap-4 rounded-2xl px-4 py-3">
+                <div class="noc-box-blue flex shrink-0 items-center justify-between gap-3 rounded-xl px-3.5 py-2 sm:gap-4 sm:rounded-2xl sm:px-4 sm:py-3">
                     <div>
                         <p class="text-[10px] font-bold uppercase tracking-wider text-sky-100">Pengguna aktif</p>
-                        <p class="mt-0.5 font-mono text-xl font-extrabold tabular-nums">
+                        <p class="mt-0.5 font-mono text-base font-extrabold tabular-nums sm:text-xl">
                             {{ $userSummary['active'] }}<span class="text-xs font-semibold text-sky-100"> / {{ $userSummary['total'] }}</span>
                         </p>
                     </div>
-                    <a href="{{ route('users.index') }}" class="inline-flex min-h-9 items-center rounded-xl bg-white/20 px-3 py-1.5 text-xs font-bold text-white backdrop-blur transition hover:bg-white/30">
+                    <a href="{{ route('users.index') }}" class="inline-flex min-h-8 items-center rounded-lg bg-white/20 px-2.5 py-1 text-xs font-bold text-white backdrop-blur transition hover:bg-white/30 sm:min-h-9 sm:rounded-xl sm:px-3 sm:py-1.5">
                         Kelola pengguna
                     </a>
                 </div>

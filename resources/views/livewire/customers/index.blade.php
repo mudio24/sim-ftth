@@ -1,4 +1,4 @@
-<section class="space-y-6">
+<section class="space-y-3 sm:space-y-6">
     <x-page-header
         eyebrow="Manajemen Pelanggan"
         title="Manajemen pelanggan"
@@ -9,11 +9,11 @@
         ]"
     >
         <x-slot:actions>
-            <a href="{{ route('odps.map', ['layerFilter' => 'customers']) }}" class="inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+            <a href="{{ route('odps.map', ['layerFilter' => 'customers']) }}" class="inline-flex min-h-8 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
                 Peta pelanggan
             </a>
             @if ($canManage)
-                <a href="{{ route('customers.create') }}" class="noc-box-blue inline-flex min-h-10 items-center justify-center rounded-xl px-4 py-2 text-sm font-bold transition hover:brightness-110">
+                <a href="{{ route('customers.create') }}" class="noc-box-blue inline-flex min-h-8 items-center justify-center rounded-xl px-3 py-1.5 text-xs font-bold transition hover:brightness-110 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
                     + Tambah pelanggan
                 </a>
             @endif
@@ -28,21 +28,36 @@
 
     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         {{-- Search & Cascading Filters --}}
-        <div class="space-y-3 border-b border-slate-200 p-4">
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
-                <div class="sm:col-span-3">
+        @php
+            $activeCustomerFilterCount = collect([$areaId, $villageId, $popId, $oltId, $ponId, $odcId, $odpId])
+                ->filter(fn ($v) => $v !== '')
+                ->count() + ($status !== 'all' ? 1 : 0);
+        @endphp
+        <div x-data="{ filterOpen: false }" class="space-y-2.5 border-b border-slate-200 p-3 sm:space-y-3 sm:p-4">
+            <div class="flex flex-col gap-2 sm:grid sm:grid-cols-4 sm:gap-3">
+                <div class="flex items-center gap-2 sm:col-span-3">
                     <label for="customer-search" class="sr-only">Cari pelanggan</label>
                     <input
                         id="customer-search"
                         type="search"
                         wire:model.live.debounce.300ms="search"
                         placeholder="Cari nama, HP, alamat, desa, POP, OLT, PON, ODC, ODP, port..."
-                        class="block min-h-10 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100"
+                        class="block min-h-9 w-full flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100 sm:min-h-10 sm:px-3.5 sm:py-2 sm:text-sm"
                     >
+                    <button
+                        type="button"
+                        @click="filterOpen = !filterOpen"
+                        class="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition md:hidden {{ $activeCustomerFilterCount > 0 ? 'border-sky-400 bg-sky-50 text-sky-800 dark:border-sky-500/40 dark:bg-sky-500/15 dark:text-sky-300' : 'border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200' }}"
+                    >
+                        <span>Filter</span>
+                        @if ($activeCustomerFilterCount > 0)
+                            <span class="noc-box-blue rounded-full px-1.5 py-0.5 font-mono text-[10px]">{{ $activeCustomerFilterCount }}</span>
+                        @endif
+                    </button>
                 </div>
-                <div>
+                <div :class="filterOpen ? 'block' : 'hidden md:block'">
                     <label for="customer-status-filter" class="sr-only">Filter status</label>
-                    <select id="customer-status-filter" wire:model.live="status" class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
+                    <select id="customer-status-filter" wire:model.live="status" class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100 sm:min-h-10 sm:py-2 sm:text-sm">
                         <option value="all">Semua status</option>
                         @foreach ($statuses as $customerStatus)
                             <option value="{{ $customerStatus->value }}">{{ $customerStatus->label() }}</option>
@@ -51,7 +66,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-7">
+            <div :class="filterOpen ? 'grid' : 'hidden md:grid'" class="grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-7 sm:gap-2.5">
                 <div>
                     <label for="customer-area-filter" class="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">1. Wilayah</label>
                     <select id="customer-area-filter" wire:model.live="areaId" class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100">
@@ -244,23 +259,28 @@
                         ? 'Buka lokasi pelanggan di Google Maps'
                         : ($cardHasOdpCoords ? 'GPS pelanggan belum diisi — buka lokasi ODP di Google Maps' : null);
                 @endphp
-                <article wire:key="customer-card-{{ $customer->id }}" class="space-y-3 p-4">
-                    <div class="flex items-start justify-between gap-3">
+                <article wire:key="customer-card-{{ $customer->id }}" class="space-y-2 p-3">
+                    <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <a href="{{ route('customers.show', $customer) }}" class="block truncate text-sm font-bold text-slate-900 hover:text-sky-700">{{ $customer->name }}</a>
                         </div>
-                        <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">{{ $customer->status->label() }}</span>
+                        <div class="flex shrink-0 items-center gap-1.5">
+                            @if ($customer->rx_power_dbm !== null)
+                                <x-optical-badge :value="$customer->rx_power_dbm" label="RX ONU" />
+                            @endif
+                            <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">{{ $customer->status->label() }}</span>
+                        </div>
                     </div>
                     <div class="text-xs text-slate-600">
-                        <p class="leading-relaxed text-slate-700">{{ $customer->address ?: 'Alamat belum diisi' }}</p>
+                        <p class="leading-snug text-slate-700">{{ $customer->address ?: 'Alamat belum diisi' }}</p>
                         @if ($customer->odpPort && $customer->odpPort->odp)
                             <p class="mt-0.5 font-medium text-slate-800">{{ $customer->odpPort->odp->name }} · Port {{ $customer->odpPort->port_number }}</p>
                         @else
                             <p class="mt-0.5 text-slate-400">Belum terhubung port ODP</p>
                         @endif
                     </div>
-                    <div class="flex flex-wrap gap-2 pt-1">
-                        <a href="{{ route('customers.show', $customer) }}" class="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">Detail</a>
+                    <div class="flex flex-wrap gap-1.5 pt-0.5">
+                        <a href="{{ route('customers.show', $customer) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700">Detail</a>
                         <x-map-action-button
                             :latitude="$cardMapLat"
                             :longitude="$cardMapLng"
@@ -268,8 +288,8 @@
                             :title="$cardMapTitle"
                         />
                         @if ($canManage)
-                            <a href="{{ route('customers.connection', $customer) }}" class="inline-flex min-h-9 items-center rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-800">Koneksi</a>
-                            <a href="{{ route('customers.edit', $customer) }}" class="inline-flex min-h-9 items-center rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700">Edit</a>
+                            <a href="{{ route('customers.connection', $customer) }}" class="inline-flex min-h-8 items-center rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-800">Koneksi</a>
+                            <a href="{{ route('customers.edit', $customer) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700">Edit</a>
                         @endif
                     </div>
                 </article>

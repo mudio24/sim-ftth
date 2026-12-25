@@ -1,4 +1,4 @@
-<section class="space-y-6">
+<section class="space-y-3 sm:space-y-6">
     <x-page-header
         eyebrow="Manajemen Jaringan"
         title="Manajemen wilayah"
@@ -10,7 +10,7 @@
     >
         @if ($canManage)
             <x-slot:actions>
-                <a href="{{ route('areas.create') }}" class="noc-box-blue inline-flex min-h-10 items-center justify-center rounded-xl px-4 py-2 text-sm font-bold transition hover:brightness-110">
+                <a href="{{ route('areas.create') }}" class="noc-box-blue inline-flex min-h-8 items-center justify-center rounded-xl px-3 py-1.5 text-xs font-bold transition hover:brightness-110 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
                     + Tambah wilayah
                 </a>
             </x-slot:actions>
@@ -30,24 +30,31 @@
         unit="wilayah"
     >
         <x-slot:toolbar>
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div class="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-                    <div class="w-full sm:max-w-xs">
+            <div x-data="{ filterOpen: false }" class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                <div class="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+                    <div class="flex w-full items-center gap-2 sm:max-w-xs">
                         <label for="area-search" class="sr-only">Cari wilayah</label>
                         <input
                             id="area-search"
                             type="search"
                             wire:model.live.debounce.300ms="search"
                             placeholder="Cari nama, kode, desa, atau kecamatan..."
-                            class="block min-h-10 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-sky-600 focus:outline-none"
+                            class="block min-h-9 w-full flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-sky-600 focus:outline-none sm:min-h-10 sm:px-3.5 sm:py-2 sm:text-sm"
                         >
+                        <button
+                            type="button"
+                            @click="filterOpen = !filterOpen"
+                            class="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition sm:hidden {{ $status !== 'all' ? 'border-sky-400 bg-sky-50 text-sky-800 dark:border-sky-500/40 dark:bg-sky-500/15 dark:text-sky-300' : 'border-slate-300 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200' }}"
+                        >
+                            <span>Status</span>
+                        </button>
                     </div>
-                    <div class="w-full sm:w-44">
+                    <div :class="filterOpen ? 'block' : 'hidden sm:block'" class="w-full sm:w-44">
                         <label for="area-status-filter" class="sr-only">Filter status</label>
                         <select
                             id="area-status-filter"
                             wire:model.live="status"
-                            class="block min-h-10 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-sky-600 focus:outline-none"
+                            class="block min-h-9 w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-sky-600 focus:outline-none sm:min-h-10 sm:py-2 sm:text-sm"
                         >
                             <option value="all">Semua status</option>
                             <option value="active">Aktif</option>

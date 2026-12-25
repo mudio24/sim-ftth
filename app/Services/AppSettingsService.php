@@ -383,7 +383,7 @@ class AppSettingsService
     public function mapDefaults(): array
     {
         $all = $this->all();
-        $basemap = in_array($all['map_default_basemap'], ['satellite', 'street', 'dark'], true)
+        $basemap = in_array($all['map_default_basemap'], ['satellite', 'roadmap', 'esri', 'street', 'dark'], true)
             ? (string) $all['map_default_basemap']
             : 'satellite';
         $layer = in_array($all['map_default_layer'], ['all', 'odps', 'customers'], true)

@@ -1,6 +1,7 @@
 import './bootstrap';
 import './charts';
 import './map';
+import './pwa';
 import './workspace-tabs';
 
 function registerActionMenu() {

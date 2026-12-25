@@ -48,8 +48,15 @@
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
         <meta name="csrf-token" content="{{ csrf_token() }}">
+        <meta name="theme-color" content="#061024">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+        <meta name="apple-mobile-web-app-title" content="{{ $brand['app_name'] }}">
+        <link rel="manifest" href="{{ route('pwa.manifest') }}">
+        <link rel="apple-touch-icon" href="{{ route('pwa.icon', ['size' => 192]) }}">
         <title>{{ isset($title) ? $title.' | ' : '' }}{{ $brand['app_name'] }}</title>
         @if ($brand['logo_url'])
             <link rel="icon" type="{{ $brand['logo_mime'] }}" href="{{ $brand['logo_url'] }}">
@@ -555,7 +562,19 @@
                 </nav>
 
                 {{-- Sidebar Footer --}}
-                <div class="shrink-0 border-t border-slate-200/80 bg-slate-50/80 px-4 py-3.5 dark:border-slate-800/90 dark:bg-slate-900/70">
+                <div class="shrink-0 space-y-2 border-t border-slate-200/80 bg-slate-50/80 px-4 py-3 dark:border-slate-800/90 dark:bg-slate-900/70">
+                    <div x-data="simftthPwaBanner" x-show="canInstall && !installed" x-cloak class="md:hidden">
+                        <button
+                            type="button"
+                            @click="install()"
+                            class="noc-box-blue flex min-h-9 w-full items-center justify-center gap-2 rounded-xl px-3 py-1.5 text-xs font-bold transition hover:brightness-110"
+                        >
+                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                            </svg>
+                            <span>Install Aplikasi Android</span>
+                        </button>
+                    </div>
                     <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2 dark:border-slate-800 dark:bg-slate-950/60">
                         <div>
                             <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Akses aktif</p>
@@ -571,16 +590,16 @@
             {{-- Main Shell --}}
             <div class="flex min-h-screen flex-col transition-[padding] duration-200 ease-out" :class="sidebarOpen ? 'lg:pl-72' : 'lg:pl-0'">
                 {{-- Header Telemetry Bar --}}
-                <header class="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200/90 bg-white/90 px-4 backdrop-blur-md transition-colors dark:border-slate-800/90 dark:bg-slate-950/85 sm:px-6 lg:px-8">
-                    <div class="flex min-w-0 items-center gap-3">
+                <header class="sticky top-0 z-30 flex h-12 items-center justify-between gap-2 border-b border-slate-200/90 bg-white/90 px-2.5 backdrop-blur-md transition-colors dark:border-slate-800/90 dark:bg-slate-950/85 sm:px-6 md:h-16 md:gap-3 lg:px-8">
+                    <div class="flex min-w-0 items-center gap-2 md:gap-3">
                         {{-- Mobile Drawer Toggle --}}
                         <button
                             type="button"
-                            class="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
+                            class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700/80 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
                             @click="mobileMenuOpen = !mobileMenuOpen"
                             aria-label="Buka navigasi"
                         >
-                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <svg class="h-4 w-4 md:h-5 md:w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                             </svg>
                         </button>
@@ -618,7 +637,22 @@
                     </div>
 
                     {{-- Header Right Controls --}}
-                    <div class="flex shrink-0 items-center gap-2 sm:gap-2.5">
+                    <div class="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+                        {{-- Mobile PWA Install Pill --}}
+                        <div x-data="simftthPwaBanner" x-show="canInstall && !installed" x-cloak class="md:hidden">
+                            <button
+                                type="button"
+                                @click="install()"
+                                class="noc-box-blue inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold"
+                                title="Install sebagai aplikasi Android"
+                            >
+                                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                                </svg>
+                                <span>App</span>
+                            </button>
+                        </div>
+
                         {{-- Live NOC Pill --}}
                         <div class="hidden items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/90 px-3 py-1.5 dark:border-emerald-500/30 dark:bg-emerald-500/10 xl:flex">
                             <span class="relative flex h-2 w-2">
@@ -798,29 +832,116 @@
                     </div>
                 </header>
 
-                {{-- Persistent Workspace Tab Bar --}}
-                @persist('workspace-tabs')
-                    <x-workspace-tabs
-                        :user-id="$user?->id ?? 0"
-                        :dashboard-url="route('dashboard')"
-                        :max-tabs="10"
-                    />
-                @endpersist
+                {{-- Persistent Workspace Tab Bar (Desktop & Tablet) --}}
+                <div class="hidden md:block">
+                    @persist('workspace-tabs')
+                        <x-workspace-tabs
+                            :user-id="$user?->id ?? 0"
+                            :dashboard-url="route('dashboard')"
+                            :max-tabs="10"
+                        />
+                    @endpersist
+                </div>
 
                 {{-- Content Area --}}
                 <main
                     data-tab-key="{{ $tabKey }}"
                     data-tab-title="{{ $currentTitle }}"
                     data-tab-pinned="{{ $tabPinned ? 'true' : 'false' }}"
-                    class="mx-auto w-full max-w-[1560px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8"
+                    class="mx-auto w-full max-w-[1560px] flex-1 px-2.5 py-3 pb-20 sm:px-6 md:py-8 md:pb-8 lg:px-8"
                 >
                     @if (session('status'))
-                        <div role="status" class="mb-6 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                        <div role="status" class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 sm:mb-6 sm:px-4 sm:py-3 sm:text-sm">
                             {{ session('status') }}
                         </div>
                     @endif
                     {{ $slot }}
                 </main>
+
+                {{-- Mobile Android-Style Bottom Navigation Bar --}}
+                <nav
+                    class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/90 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-slate-800/90 dark:bg-[#071022]/95 md:hidden"
+                    aria-label="Navigasi cepat mobile"
+                >
+                    <div class="grid h-14 grid-cols-5 items-center text-[10px] font-semibold">
+                        <a
+                            href="{{ route('dashboard') }}"
+                            wire:navigate
+                            @class([
+                                'flex flex-col items-center justify-center gap-0.5 py-1 transition',
+                                'text-sky-700 dark:text-cyan-400' => request()->routeIs('dashboard'),
+                                'text-slate-500 dark:text-slate-400' => ! request()->routeIs('dashboard'),
+                            ])
+                        >
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13h8V3H3v10zm10 8h8V11h-8v10zM3 21h8v-6H3v6zm10-18v6h8V3h-8z" />
+                            </svg>
+                            <span>Dashboard</span>
+                        </a>
+
+                        @can('view-network')
+                            <a
+                                href="{{ route('customers.index') }}"
+                                wire:navigate
+                                @class([
+                                    'flex flex-col items-center justify-center gap-0.5 py-1 transition',
+                                    'text-emerald-600 dark:text-emerald-400' => request()->routeIs('customers.*'),
+                                    'text-slate-500 dark:text-slate-400' => ! request()->routeIs('customers.*'),
+                                ])
+                            >
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1m18 0v-1a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" />
+                                </svg>
+                                <span>Pelanggan</span>
+                            </a>
+                            <a
+                                href="{{ route('odps.index') }}"
+                                wire:navigate
+                                @class([
+                                    'flex flex-col items-center justify-center gap-0.5 py-1 transition',
+                                    'text-sky-700 dark:text-cyan-400' => request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports'),
+                                    'text-slate-500 dark:text-slate-400' => ! request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports'),
+                                ])
+                            >
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <rect x="4" y="4" width="16" height="16" rx="2" />
+                                    <path stroke-linecap="round" d="M8 9h8M8 15h8" />
+                                </svg>
+                                <span>ODP</span>
+                            </a>
+                            <a
+                                href="{{ route('odps.map') }}"
+                                wire:navigate
+                                @class([
+                                    'flex flex-col items-center justify-center gap-0.5 py-1 transition',
+                                    'text-sky-700 dark:text-cyan-400' => request()->routeIs('odps.map'),
+                                    'text-slate-500 dark:text-slate-400' => ! request()->routeIs('odps.map'),
+                                ])
+                            >
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s-7-4.35-7-11a7 7 0 1 1 14 0c0 6.65-7 11-7 11z" />
+                                    <circle cx="12" cy="10" r="2.5" />
+                                </svg>
+                                <span>Peta</span>
+                            </a>
+                        @else
+                            <div></div>
+                            <div></div>
+                            <div></div>
+                        @endcan
+
+                        <button
+                            type="button"
+                            @click="mobileMenuOpen = true"
+                            class="flex flex-col items-center justify-center gap-0.5 py-1 text-slate-500 transition hover:text-sky-700 dark:text-slate-400 dark:hover:text-cyan-300"
+                        >
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                            <span>Menu</span>
+                        </button>
+                    </div>
+                </nav>
             </div>
         </div>
 

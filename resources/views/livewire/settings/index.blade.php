@@ -368,9 +368,11 @@
                     <div>
                         <label for="map-basemap" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">Tema Peta Default</label>
                         <select id="map-basemap" wire:model="mapDefaultBasemap" class="mt-1 block min-h-10 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm">
-                            <option value="satellite">Satelit (Default)</option>
-                            <option value="street">Street (OpenStreetMap)</option>
-                            <option value="dark">NOC Dark</option>
+                            <option value="satellite">Satelit + Jalan &amp; Toko (Default)</option>
+                            <option value="roadmap">Peta Jalan &amp; Toko (Google Maps)</option>
+                            <option value="esri">Satelit Esri + Label Jalan/Daerah</option>
+                            <option value="street">OpenStreetMap (POI)</option>
+                            <option value="dark">NOC Dark (+ Label)</option>
                         </select>
                         @error('mapDefaultBasemap') <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p> @enderror
                     </div>

@@ -148,7 +148,7 @@ class Index extends Component
             'defaultSfpType' => ['nullable', 'string', 'max:64'],
             'defaultCustomerStatus' => ['required', Rule::in([CustomerStatus::Pending->value, CustomerStatus::Active->value])],
             'dashboardAutoRefreshSeconds' => ['required', Rule::in(['0', '30', '60', '120'])],
-            'mapDefaultBasemap' => ['required', Rule::in(['satellite', 'street', 'dark'])],
+            'mapDefaultBasemap' => ['required', Rule::in(['satellite', 'roadmap', 'esri', 'street', 'dark'])],
             'mapDefaultLayer' => ['required', Rule::in(['all', 'odps', 'customers'])],
             'mapDefaultZoom' => ['required', 'integer', 'min:4', 'max:18'],
             'maxSafetyBackups' => ['required', 'integer', 'min:3', 'max:50'],

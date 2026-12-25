@@ -15,7 +15,7 @@ class OdpCapacityService
 {
     public function nearFullThreshold(): float
     {
-        return (float) config('ftth.capacity.near_full_threshold_percent', 70.0);
+        return app(AppSettingsService::class)->nearFullThreshold();
     }
 
     /**

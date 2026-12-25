@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Odp;
 use App\Models\Olt;
 use App\Models\Pon;
+use App\Services\AppSettingsService;
 use App\Services\OdpCapacityService;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Url;
@@ -41,6 +42,13 @@ class Map extends Component
     #[Url(except: false)]
     public bool $onlyCriticalRx = false;
 
+    public function mount(AppSettingsService $settings): void
+    {
+        if (! request()->query->has('layerFilter')) {
+            $this->layerFilter = $settings->mapDefaults()['layer'];
+        }
+    }
+
     public function updatedAreaId(): void
     {
         $this->oltId = '';
@@ -65,9 +73,12 @@ class Map extends Component
         $this->onlyCriticalRx = false;
     }
 
-    public function render(OdpCapacityService $capacityService)
+    public function render(OdpCapacityService $capacityService, AppSettingsService $settings)
     {
         Gate::authorize('viewAny', Odp::class);
+
+        $mapDefaults = $settings->mapDefaults();
+        $rxCriticalThreshold = $settings->rxCriticalThreshold();
 
         $showOdps = in_array($this->layerFilter, ['all', 'odps'], true);
         $showCustomers = in_array($this->layerFilter, ['all', 'customers'], true)
@@ -167,7 +178,7 @@ class Map extends Component
                     $query->whereHas('odpPort.odp', fn ($odpQuery) => $odpQuery->where('pon_id', $ponId));
                 })
                 ->when($this->customerStatusFilter !== 'all', fn ($query) => $query->where('customers.status', $this->customerStatusFilter))
-                ->when($this->onlyCriticalRx, fn ($query) => $query->whereNotNull('customers.rx_power_dbm')->where('customers.rx_power_dbm', '<', -27));
+                ->when($this->onlyCriticalRx, fn ($query) => $query->whereNotNull('customers.rx_power_dbm')->where('customers.rx_power_dbm', '<', $rxCriticalThreshold));
 
             $customersWithoutCoordinatesCount = (clone $customerBaseQuery)
                 ->where(function ($query): void {
@@ -243,6 +254,8 @@ class Map extends Component
             'areas' => $areas,
             'olts' => $olts,
             'pons' => $pons,
+            'mapDefaults' => $mapDefaults,
+            'rxCriticalThreshold' => $rxCriticalThreshold,
         ])->layout('components.layouts.app', [
             'title' => 'Peta Jaringan',
             'pageTitle' => 'Peta jaringan ODP & Pelanggan',

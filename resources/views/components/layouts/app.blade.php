@@ -13,6 +13,7 @@
     $isSingleTabRoute = $routeName !== null && (
         $routeName === 'dashboard'
         || $routeName === 'profile'
+        || $routeName === 'settings.index'
         || str_ends_with($routeName, '.index')
         || str_ends_with($routeName, '.map')
         || str_ends_with($routeName, '.create')
@@ -32,6 +33,15 @@
         'damaged_ports' => 0,
         'pending_customers' => 0,
         'critical_rx' => 0,
+        'near_full_threshold' => 70,
+        'rx_critical_threshold' => -27,
+    ];
+    $brand = $appBrand ?? [
+        'app_name' => (string) config('app.name', 'SIM FTTH'),
+        'app_subtitle' => 'NOC Command Center',
+        'company_name' => 'ISP FTTH Operations',
+        'logo_url' => null,
+        'logo_mime' => 'image/png',
     ];
 @endphp
 <!DOCTYPE html>
@@ -40,7 +50,10 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <title>{{ isset($title) ? $title.' | ' : '' }}{{ config('app.name') }}</title>
+        <title>{{ isset($title) ? $title.' | ' : '' }}{{ $brand['app_name'] }}</title>
+        @if ($brand['logo_url'])
+            <link rel="icon" type="{{ $brand['logo_mime'] }}" href="{{ $brand['logo_url'] }}">
+        @endif
         <script>
             window.__simftthApplyTheme = function () {
                 const stored = localStorage.getItem('simftth-theme');
@@ -141,15 +154,21 @@
                 <div class="relative flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/80 px-5 dark:border-slate-800/90">
                     <div class="noc-stripe-mixed pointer-events-none absolute inset-x-0 top-0 h-0.5"></div>
                     <a href="{{ route('dashboard') }}" wire:navigate class="flex min-w-0 items-center gap-3">
-                        <div class="noc-box-blue flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-                            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
-                                <circle cx="5" cy="12" r="2" fill="currentColor" />
-                            </svg>
-                        </div>
+                        @if ($brand['logo_url'])
+                            <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
+                                <img src="{{ $brand['logo_url'] }}" alt="{{ $brand['app_name'] }}" class="h-full w-full object-contain">
+                            </div>
+                        @else
+                            <div class="noc-box-blue flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
+                                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+                                    <circle cx="5" cy="12" r="2" fill="currentColor" />
+                                </svg>
+                            </div>
+                        @endif
                         <div class="min-w-0">
-                            <p class="truncate text-sm font-extrabold tracking-wide text-slate-900 dark:text-white">SIM FTTH</p>
-                            <p class="truncate text-[11px] font-medium text-sky-700 dark:text-cyan-400">NOC Command Center</p>
+                            <p class="truncate text-sm font-extrabold tracking-wide text-slate-900 dark:text-white">{{ $brand['app_name'] }}</p>
+                            <p class="truncate text-[11px] font-medium text-sky-700 dark:text-cyan-400">{{ $brand['app_subtitle'] }}</p>
                         </div>
                     </a>
                     <button
@@ -478,9 +497,23 @@
                                     </li>
                                 @endcan
                                 @can('manage-settings')
-                                    <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400 dark:text-slate-500" aria-disabled="true">
-                                        <span>Pengaturan</span>
-                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800/80 dark:text-slate-400">Tahap 5</span>
+                                    <li>
+                                        <a
+                                            href="{{ route('settings.index') }}"
+                                            wire:navigate
+                                            @click="mobileMenuOpen = false"
+                                            @class([
+                                                'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                                                'noc-box-blue font-semibold' => request()->routeIs('settings.*'),
+                                                'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('settings.*'),
+                                            ])
+                                        >
+                                            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                                <circle cx="12" cy="12" r="3" />
+                                            </svg>
+                                            <span>Pengaturan</span>
+                                        </a>
                                     </li>
                                 @endcan
                             </ul>
@@ -646,7 +679,7 @@
                                         @if ($alerts['near_full_odps'] > 0)
                                             <li>
                                                 <a href="{{ route('odps.index', ['capacity' => 'near_full']) }}" wire:navigate class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70">
-                                                    <span class="font-medium text-slate-700 dark:text-slate-200">ODP hampir penuh (&ge;70%)</span>
+                                                    <span class="font-medium text-slate-700 dark:text-slate-200">ODP hampir penuh (&ge;{{ $alerts['near_full_threshold'] ?? 70 }}%)</span>
                                                     <span class="noc-box-amber rounded-full px-2 py-0.5 font-mono font-bold">{{ $alerts['near_full_odps'] }}</span>
                                                 </a>
                                             </li>
@@ -654,7 +687,7 @@
                                         @if ($alerts['critical_rx'] > 0)
                                             <li>
                                                 <a href="{{ route('odps.map', ['layerFilter' => 'customers']) }}" class="flex items-center justify-between px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-slate-800/70">
-                                                    <span class="font-medium text-slate-700 dark:text-slate-200">Pelanggan redaman kritis (&lt; -27 dBm)</span>
+                                                    <span class="font-medium text-slate-700 dark:text-slate-200">Pelanggan redaman kritis (&lt; {{ $alerts['rx_critical_threshold'] ?? -27 }} dBm)</span>
                                                     <span class="rounded-full bg-rose-100 px-2 py-0.5 font-mono font-bold text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">{{ $alerts['critical_rx'] }}</span>
                                                 </a>
                                             </li>

@@ -92,7 +92,7 @@
         [
             'label' => 'ODP hampir penuh',
             'value' => $stats['nearFullOdps'],
-            'hint' => 'Pemakaian ≥ '.config('ftth.capacity.near_full_threshold_percent', 70).'%',
+            'hint' => 'Pemakaian ≥ '.($nearFullThreshold ?? 70).'%',
             'style' => 'stripe-amber',
             'url' => $capabilities['viewNetwork'] ? route('odps.index', ['capacity' => 'near_full']) : null,
             'tag' => $stats['nearFullOdps'] > 0 ? 'WARNING' : 'AMAN',
@@ -195,9 +195,12 @@
     $optOkPct = $optMeasured > 0 ? round(($opticalHealth['optimal'] / $optMeasured) * 100, 1) : 0;
     $optWarnPct = $optMeasured > 0 ? round(($opticalHealth['warning'] / $optMeasured) * 100, 1) : 0;
     $optCritPct = $optMeasured > 0 ? round(($opticalHealth['critical'] / $optMeasured) * 100, 1) : 0;
+    $rxOptMinLabel = $rxOptimalMin ?? -24;
+    $rxCritLabel = $rxCriticalThreshold ?? -27;
+    $pollSeconds = max(30, (int) ($refreshSeconds ?? 60));
 @endphp
 
-<section class="space-y-6" @if ($autoRefresh) wire:poll.60s="refreshDashboard" @endif>
+<section class="space-y-6" @if ($autoRefresh) wire:poll.{{ $pollSeconds }}s="refreshDashboard" @endif>
     <x-page-header
         :eyebrow="$roleMeta['eyebrow']"
         title="Dashboard"
@@ -209,10 +212,10 @@
                 type="button"
                 wire:click="toggleAutoRefresh"
                 class="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition {{ $autoRefresh ? 'border-emerald-300 bg-emerald-50 text-emerald-800 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300' : 'border-slate-300 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400' }}"
-                title="Aktifkan atau jeda pembaruan otomatis tiap 60 detik"
+                title="Aktifkan atau jeda pembaruan otomatis tiap {{ $pollSeconds }} detik"
             >
                 <span class="h-2 w-2 rounded-full {{ $autoRefresh ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400' }}"></span>
-                <span>{{ $autoRefresh ? 'Auto-Live 60d' : 'Jeda Live' }}</span>
+                <span>{{ $autoRefresh ? "Auto-Live {$pollSeconds}d" : 'Jeda Live' }}</span>
             </button>
             <span class="hidden font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400 sm:inline">
                 Sync: {{ $lastRefreshedAt }}
@@ -373,12 +376,12 @@
                         <a href="{{ route('odps.index', ['capacity' => 'available']) }}" wire:navigate class="rounded-2xl border border-cyan-200 bg-gradient-to-br from-blue-50 to-cyan-50 p-4 transition hover:border-cyan-400 dark:border-cyan-500/30 dark:from-blue-600/20 dark:to-cyan-500/15">
                             <p class="text-xs font-bold text-blue-800 dark:text-cyan-300">ODP tersedia</p>
                             <p class="mt-2 font-mono text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{{ $capacitySummary['available'] }}</p>
-                            <p class="mt-1 text-[11px] text-blue-700/80 dark:text-cyan-200/75">Pemakaian &lt; {{ config('ftth.capacity.near_full_threshold_percent', 70) }}%</p>
+                            <p class="mt-1 text-[11px] text-blue-700/80 dark:text-cyan-200/75">Pemakaian &lt; {{ $nearFullThreshold ?? 70 }}%</p>
                         </a>
                         <a href="{{ route('odps.index', ['capacity' => 'near_full']) }}" wire:navigate class="rounded-2xl border border-amber-300 bg-gradient-to-br from-orange-50 to-yellow-50 p-4 transition hover:border-orange-400 dark:border-amber-400/35 dark:from-orange-500/20 dark:to-yellow-400/15">
                             <p class="text-xs font-bold text-orange-800 dark:text-amber-300">ODP hampir penuh</p>
                             <p class="mt-2 font-mono text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{{ $capacitySummary['near_full'] }}</p>
-                            <p class="mt-1 text-[11px] text-orange-700/80 dark:text-amber-200/75">Pemakaian ≥ {{ config('ftth.capacity.near_full_threshold_percent', 70) }}%</p>
+                            <p class="mt-1 text-[11px] text-orange-700/80 dark:text-amber-200/75">Pemakaian ≥ {{ $nearFullThreshold ?? 70 }}%</p>
                         </a>
                         <a href="{{ route('odps.index', ['capacity' => 'full']) }}" wire:navigate class="noc-box-amber rounded-2xl p-4 transition hover:brightness-105">
                             <p class="text-xs font-extrabold text-slate-950">ODP penuh</p>
@@ -451,21 +454,21 @@
                     </div>
                     <div class="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                         <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
-                            <p class="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">Optimal (&ge; -24)</p>
+                            <p class="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">Optimal (&ge; {{ $rxOptMinLabel }})</p>
                             <p class="mt-0.5 font-mono text-base font-extrabold tabular-nums text-emerald-900 dark:text-emerald-200">{{ number_format($opticalHealth['optimal'], 0, ',', '.') }}</p>
                             @if ($optMeasured > 0)
                                 <p class="font-mono text-[10px] text-emerald-700/80 dark:text-emerald-300/70">{{ $optOkPct }}%</p>
                             @endif
                         </div>
                         <div class="rounded-xl border border-amber-300 bg-amber-50/80 px-3 py-2.5 dark:border-amber-400/35 dark:bg-amber-500/10">
-                            <p class="text-[11px] font-semibold text-amber-800 dark:text-amber-300">Warning (-24..-27)</p>
+                            <p class="text-[11px] font-semibold text-amber-800 dark:text-amber-300">Warning ({{ $rxOptMinLabel }}..{{ $rxCritLabel }})</p>
                             <p class="mt-0.5 font-mono text-base font-extrabold tabular-nums text-amber-900 dark:text-amber-200">{{ number_format($opticalHealth['warning'], 0, ',', '.') }}</p>
                             @if ($optMeasured > 0)
                                 <p class="font-mono text-[10px] text-amber-700/80 dark:text-amber-300/70">{{ $optWarnPct }}%</p>
                             @endif
                         </div>
                         <div class="rounded-xl border border-rose-200 bg-rose-50/80 px-3 py-2.5 dark:border-rose-500/35 dark:bg-rose-500/10">
-                            <p class="text-[11px] font-semibold text-rose-800 dark:text-rose-300">Kritis (&lt; -27 dBm)</p>
+                            <p class="text-[11px] font-semibold text-rose-800 dark:text-rose-300">Kritis (&lt; {{ $rxCritLabel }} dBm)</p>
                             <p class="mt-0.5 font-mono text-base font-extrabold tabular-nums text-rose-900 dark:text-rose-200">{{ number_format($opticalHealth['critical'], 0, ',', '.') }}</p>
                             @if ($optMeasured > 0)
                                 <p class="font-mono text-[10px] text-rose-700/80 dark:text-rose-300/70">{{ $optCritPct }}%</p>

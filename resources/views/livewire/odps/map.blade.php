@@ -63,7 +63,7 @@
                     </label>
                     <label class="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-xl border px-3 text-xs font-semibold transition {{ $onlyCriticalRx ? 'bg-gradient-to-r from-orange-600 to-rose-600 text-white border-transparent' : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-300' }}">
                         <input type="checkbox" wire:model.live="onlyCriticalRx" class="sr-only">
-                        <span>RX Kritis (&lt; -27 dBm)</span>
+                        <span>RX Kritis (&lt; {{ $rxCriticalThreshold ?? -27 }} dBm)</span>
                     </label>
                 </div>
 
@@ -194,11 +194,16 @@
             </div>
         </div>
 
-        <div class="relative" wire:key="network-map-{{ md5(json_encode([$markers, $customerMarkers])) }}">
+        <div class="relative" wire:key="network-map-{{ md5(json_encode([$markers, $customerMarkers, $mapDefaults])) }}">
             <div
                 data-odp-network-map
                 data-markers='@json($markers)'
                 data-customer-markers='@json($customerMarkers)'
+                data-basemap="{{ $mapDefaults['basemap'] ?? 'satellite' }}"
+                data-default-lat="{{ $mapDefaults['lat'] ?? -6.5 }}"
+                data-default-lng="{{ $mapDefaults['lng'] ?? 107.6 }}"
+                data-default-zoom="{{ $mapDefaults['zoom'] ?? 8 }}"
+                data-rx-critical-threshold="{{ $rxCriticalThreshold ?? -27 }}"
                 class="h-[480px] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-700/80 dark:bg-slate-950 sm:h-[580px]"
             ></div>
         </div>

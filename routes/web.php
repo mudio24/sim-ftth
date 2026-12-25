@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\BrandingController;
 use App\Http\Controllers\ImportExportController;
 use App\Http\Controllers\OdpPhotoController;
 use App\Livewire\ActivityLogs;
@@ -35,11 +36,14 @@ use App\Livewire\Pops\Index as PopIndex;
 use App\Livewire\Pops\PopForm;
 use App\Livewire\Pops\Show as PopShow;
 use App\Livewire\Profile;
+use App\Livewire\Settings\Index as SettingsIndex;
 use App\Livewire\Users\Index as UserIndex;
 use App\Livewire\Users\ResetPassword as UserResetPassword;
 use App\Livewire\Users\Show as UserShow;
 use App\Livewire\Users\UserForm;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/branding/logo', [BrandingController::class, 'logo'])->name('branding.logo');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
@@ -138,4 +142,8 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/{user}/edit', UserForm::class)->name('edit');
         Route::get('/{user}/reset-password', UserResetPassword::class)->name('reset-password');
     });
+
+    Route::get('/settings', SettingsIndex::class)
+        ->middleware('can:manage-settings')
+        ->name('settings.index');
 });

@@ -1,10 +1,22 @@
+@php
+    $brand = $appBrand ?? [
+        'app_name' => (string) config('app.name', 'SIM FTTH'),
+        'app_subtitle' => 'NOC Command Center',
+        'company_name' => 'ISP FTTH Operations',
+        'logo_url' => null,
+        'logo_mime' => 'image/png',
+    ];
+@endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <title>{{ isset($title) ? $title.' | ' : '' }}{{ config('app.name') }}</title>
+        <title>{{ isset($title) ? $title.' | ' : '' }}{{ $brand['app_name'] }}</title>
+        @if ($brand['logo_url'])
+            <link rel="icon" type="{{ $brand['logo_mime'] }}" href="{{ $brand['logo_url'] }}">
+        @endif
         <script>
             (function () {
                 const stored = localStorage.getItem('simftth-theme');

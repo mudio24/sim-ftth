@@ -14,6 +14,7 @@ use App\Models\OdpPort;
 use App\Models\Olt;
 use App\Models\Pon;
 use App\Models\User;
+use App\Services\AppSettingsService;
 use App\Services\OdpCapacityService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -33,9 +34,13 @@ class Dashboard extends Component
 
     public bool $autoRefresh = true;
 
-    public function mount(): void
+    public int $refreshSeconds = 60;
+
+    public function mount(AppSettingsService $settings): void
     {
         Gate::authorize('view-dashboard');
+        $this->refreshSeconds = $settings->dashboardAutoRefreshSeconds();
+        $this->autoRefresh = $this->refreshSeconds > 0;
         $this->lastRefreshedAt = now()->format('d M Y, H:i:s');
     }
 
@@ -49,6 +54,9 @@ class Dashboard extends Component
     public function toggleAutoRefresh(): void
     {
         Gate::authorize('view-dashboard');
+        if ($this->refreshSeconds === 0) {
+            $this->refreshSeconds = 60;
+        }
         $this->autoRefresh = ! $this->autoRefresh;
     }
 
@@ -123,17 +131,24 @@ class Dashboard extends Component
         $damagedPorts = (int) ($portCounts[OdpPortStatus::Damaged->value] ?? 0);
         $totalPorts = $availablePorts + $occupiedPorts + $reservedPorts + $damagedPorts;
 
+        $settingsService = app(AppSettingsService::class);
         $capacityService = app(OdpCapacityService::class);
         $capacitySummary = $capacityService->getDashboardSummary();
         $installationTrend = $this->loadInstallationTrend($totalCustomers);
 
+        $rxOptimalMin = $settingsService->rxOptimalMin();
+        $rxCriticalThreshold = $settingsService->rxCriticalThreshold();
+
         $opticalAgg = Customer::query()
-            ->selectRaw('
-                SUM(CASE WHEN rx_power_dbm IS NOT NULL AND rx_power_dbm >= -24 THEN 1 ELSE 0 END) as optimal,
-                SUM(CASE WHEN rx_power_dbm IS NOT NULL AND rx_power_dbm < -24 AND rx_power_dbm >= -27 THEN 1 ELSE 0 END) as warning,
-                SUM(CASE WHEN rx_power_dbm IS NOT NULL AND rx_power_dbm < -27 THEN 1 ELSE 0 END) as critical,
+            ->selectRaw(
+                '
+                SUM(CASE WHEN rx_power_dbm IS NOT NULL AND rx_power_dbm >= ? THEN 1 ELSE 0 END) as optimal,
+                SUM(CASE WHEN rx_power_dbm IS NOT NULL AND rx_power_dbm < ? AND rx_power_dbm >= ? THEN 1 ELSE 0 END) as warning,
+                SUM(CASE WHEN rx_power_dbm IS NOT NULL AND rx_power_dbm < ? THEN 1 ELSE 0 END) as critical,
                 SUM(CASE WHEN rx_power_dbm IS NULL THEN 1 ELSE 0 END) as unmeasured
-            ')
+            ',
+                [$rxOptimalMin, $rxOptimalMin, $rxCriticalThreshold, $rxCriticalThreshold]
+            )
             ->first();
 
         $opticalHealth = [
@@ -259,7 +274,10 @@ class Dashboard extends Component
                 'damaged' => $damagedPorts,
             ],
             'capacitySummary' => $capacitySummary,
+            'nearFullThreshold' => $capacityService->nearFullThreshold(),
             'opticalHealth' => $opticalHealth,
+            'rxOptimalMin' => $rxOptimalMin,
+            'rxCriticalThreshold' => $rxCriticalThreshold,
             'splitterOdpsCount' => $splitterOdpsCount,
             'priorityOdps' => $priorityOdps,
             'areaDistribution' => $areaDistribution,
@@ -426,6 +444,7 @@ class Dashboard extends Component
                 'inactive' => 0,
                 'unconfigured' => 0,
             ],
+            'nearFullThreshold' => app(AppSettingsService::class)->nearFullThreshold(),
             'opticalHealth' => [
                 'optimal' => 0,
                 'warning' => 0,
@@ -433,6 +452,8 @@ class Dashboard extends Component
                 'unmeasured' => 0,
                 'measured_total' => 0,
             ],
+            'rxOptimalMin' => app(AppSettingsService::class)->rxOptimalMin(),
+            'rxCriticalThreshold' => app(AppSettingsService::class)->rxCriticalThreshold(),
             'splitterOdpsCount' => 0,
             'priorityOdps' => new Collection,
             'areaDistribution' => [],

@@ -45,12 +45,18 @@ function createTileLayer(key) {
     });
 }
 
-function addThemeAwareTiles(map, withSwitcher = false) {
+function addThemeAwareTiles(map, withSwitcher = false, preferredBasemap = 'satellite') {
     const streetLayer = createTileLayer('street');
     const darkLayer = createTileLayer('dark');
     const satelliteLayer = createTileLayer('satellite');
 
-    satelliteLayer.addTo(map);
+    const layersByKey = {
+        satellite: satelliteLayer,
+        dark: darkLayer,
+        street: streetLayer,
+    };
+    const defaultLayer = layersByKey[preferredBasemap] ?? satelliteLayer;
+    defaultLayer.addTo(map);
 
     if (withSwitcher) {
         L.control.layers(
@@ -227,8 +233,19 @@ function initNetworkMaps() {
             customerMarkers = [];
         }
 
-        const map = L.map(el, { zoomControl: true }).setView(DEFAULT_VIEW, 8);
-        addThemeAwareTiles(map, true);
+        const parsedLat = parseFloat(el.dataset.defaultLat || '');
+        const parsedLng = parseFloat(el.dataset.defaultLng || '');
+        const parsedZoom = parseInt(el.dataset.defaultZoom || '', 10);
+        const parsedRxCrit = parseFloat(el.dataset.rxCriticalThreshold || '');
+
+        const defaultLat = Number.isFinite(parsedLat) ? parsedLat : DEFAULT_VIEW[0];
+        const defaultLng = Number.isFinite(parsedLng) ? parsedLng : DEFAULT_VIEW[1];
+        const defaultZoom = Number.isFinite(parsedZoom) ? parsedZoom : 8;
+        const preferredBasemap = el.dataset.basemap || 'satellite';
+        const rxCriticalThreshold = Number.isFinite(parsedRxCrit) ? parsedRxCrit : -27;
+
+        const map = L.map(el, { zoomControl: true }).setView([defaultLat, defaultLng], defaultZoom);
+        addThemeAwareTiles(map, true, preferredBasemap);
 
         const bounds = [];
 
@@ -258,7 +275,7 @@ function initNetworkMaps() {
                 ? `<div style="font-size:11px;margin-top:4px">ODP: <strong>${escapeHtml(item.odp_code)}</strong>${item.port_number ? ` &middot; Port ${escapeHtml(item.port_number)}` : ''}</div>`
                 : `<div style="font-size:11px;opacity:0.75;margin-top:4px">ODP: Belum terhubung</div>`;
 
-            const rxColor = item.rx_power_dbm && parseFloat(item.rx_power_dbm) < -27 ? '#f97316' : '#06b6d4';
+            const rxColor = item.rx_power_dbm && parseFloat(item.rx_power_dbm) < rxCriticalThreshold ? '#f97316' : '#06b6d4';
             const rxLine = item.rx_power_dbm
                 ? `<div style="font-size:11px;margin-top:2px">RX ONU: <strong style="color:${rxColor}">${escapeHtml(item.rx_power_dbm)} dBm</strong></div>`
                 : '';

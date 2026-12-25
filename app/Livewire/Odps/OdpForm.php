@@ -217,13 +217,14 @@ class OdpForm extends Component
 
     public function render()
     {
-        if ($this->odpId !== null) {
-            Gate::authorize('update', Odp::query()->findOrFail($this->odpId));
+        $editingOdp = $this->odpId !== null ? Odp::query()->findOrFail($this->odpId) : null;
+        if ($editingOdp) {
+            Gate::authorize('update', $editingOdp);
         } else {
             Gate::authorize('create', Odp::class);
         }
 
-        $pageTitle = $this->odpId === null ? 'Tambah ODP' : 'Edit ODP';
+        $pageTitle = $editingOdp === null ? 'Tambah ODP' : 'Edit ODP';
 
         $selectedPon = $this->ponId !== '' ? Pon::query()->with('olt:id,area_id')->find((int) $this->ponId) : null;
         $odcs = $this->ponId !== ''
@@ -234,7 +235,7 @@ class OdpForm extends Component
             : collect();
 
         return view('livewire.odps.form', [
-            'editing' => $this->odpId !== null,
+            'editing' => $editingOdp !== null,
             'pons' => Pon::query()
                 ->with(['olt:id,area_id,name,code', 'olt.area:id,name'])
                 ->orderBy('olt_id')
@@ -246,6 +247,7 @@ class OdpForm extends Component
         ])->layout('components.layouts.app', [
             'title' => $pageTitle,
             'pageTitle' => $pageTitle,
+            'tabTitle' => $editingOdp ? 'Edit: '.$editingOdp->name : $pageTitle,
             'breadcrumbs' => [
                 ['label' => 'Dashboard', 'url' => route('dashboard')],
                 ['label' => 'ODP', 'url' => route('odps.index')],

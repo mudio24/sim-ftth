@@ -91,6 +91,7 @@ class ResetPassword extends Component
             ->layout('components.layouts.app', [
                 'title' => 'Reset Kata Sandi',
                 'pageTitle' => 'Reset kata sandi',
+                'tabTitle' => 'Reset Sandi: '.$user->name,
                 'breadcrumbs' => [
                     ['label' => 'Dashboard', 'url' => route('dashboard')],
                     ['label' => 'Manajemen pengguna', 'url' => route('users.index')],

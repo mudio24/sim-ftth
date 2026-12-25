@@ -383,7 +383,7 @@ class DashboardAndLayoutTest extends TestCase
             ->assertSee('data-tab-key="dashboard"', false)
             ->assertSee('data-tab-pinned="true"', false)
             ->assertSee('wire:navigate', false)
-            ->assertSee("localStorage.removeItem('simftth-tabs-{$admin->id}')", false);
+            ->assertSee("clearWorkspaceTabs({$admin->id})", false);
 
         // Index routes share a stable route-name tab key
         $this->actingAs($admin)
@@ -402,6 +402,50 @@ class DashboardAndLayoutTest extends TestCase
             ->get(route('odps.show', $odp2))
             ->assertOk()
             ->assertSee('data-tab-key="odps/'.$odp2->id.'"', false);
+
+        // Map layers use separate tab keys so ODP & Customer maps do not overwrite each other
+        $this->actingAs($admin)
+            ->get(route('odps.map', ['layerFilter' => 'odps']))
+            ->assertOk()
+            ->assertSee('data-tab-key="odps.map:odps"', false)
+            ->assertSee('data-tab-title="Peta Khusus ODP"', false);
+
+        $this->actingAs($admin)
+            ->get(route('odps.map', ['layerFilter' => 'customers']))
+            ->assertOk()
+            ->assertSee('data-tab-key="odps.map:customers"', false)
+            ->assertSee('data-tab-title="Peta Khusus Pelanggan"', false);
+
+        // Edit and user detail pages carry entity names in data-tab-title
+        $this->actingAs($admin)
+            ->get(route('odps.edit', $odp1))
+            ->assertOk()
+            ->assertSee('data-tab-title="Edit: ODP Tab Satu"', false)
+            ->assertSee('data-tab-type="edit"', false);
+
+        $operator = $this->createUser('operator', true, ['name' => 'Budi Operator']);
+        $this->actingAs($admin)
+            ->get(route('users.show', $operator))
+            ->assertOk()
+            ->assertSee('data-tab-title="Pengguna: Budi Operator"', false)
+            ->assertSee('Detail pengguna');
+
+        // Tab UX features & non-sticky top chrome / full-page scroll
+        $this->actingAs($admin)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('reopenLastClosedTab', false)
+            ->assertSee('togglePin', false)
+            ->assertSee('openContextMenu', false)
+            ->assertSee('data-top-chrome class="sticky top-0 z-30"', false)
+            ->assertDontSee('sticky top-16 z-20', false)
+            ->assertSee('overflow-x-clip', false)
+            ->assertDontSee('overflow-x-hidden', false);
+
+        $this->actingAs($admin)
+            ->get('/odps/999999')
+            ->assertNotFound()
+            ->assertSee('data-tab-error="404"', false);
     }
 
     /**

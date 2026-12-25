@@ -152,16 +152,17 @@ class OltForm extends Component
 
     public function render()
     {
-        if ($this->oltId !== null) {
-            Gate::authorize('update', Olt::query()->findOrFail($this->oltId));
+        $editingOlt = $this->oltId !== null ? Olt::query()->findOrFail($this->oltId) : null;
+        if ($editingOlt) {
+            Gate::authorize('update', $editingOlt);
         } else {
             Gate::authorize('create', Olt::class);
         }
 
-        $pageTitle = $this->oltId === null ? 'Tambah OLT' : 'Edit OLT';
+        $pageTitle = $editingOlt === null ? 'Tambah OLT' : 'Edit OLT';
 
         return view('livewire.olts.form', [
-            'editing' => $this->oltId !== null,
+            'editing' => $editingOlt !== null,
             'areas' => Area::query()->orderBy('name')->get(['id', 'name', 'code', 'is_active']),
             'pops' => Pop::query()
                 ->when($this->areaId !== '', fn ($q) => $q->where('area_id', (int) $this->areaId))
@@ -170,6 +171,7 @@ class OltForm extends Component
         ])->layout('components.layouts.app', [
             'title' => $pageTitle,
             'pageTitle' => $pageTitle,
+            'tabTitle' => $editingOlt ? 'Edit: '.$editingOlt->name : $pageTitle,
             'breadcrumbs' => [
                 ['label' => 'Dashboard', 'url' => route('dashboard')],
                 ['label' => 'OLT', 'url' => route('olts.index')],

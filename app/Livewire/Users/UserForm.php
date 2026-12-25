@@ -328,15 +328,17 @@ class UserForm extends Component
     {
         Gate::authorize('manage-users');
 
-        $pageTitle = $this->userId === null ? 'Tambah pengguna' : 'Edit pengguna';
+        $editingUser = $this->userId !== null ? User::query()->findOrFail($this->userId) : null;
+        $pageTitle = $editingUser === null ? 'Tambah pengguna' : 'Edit pengguna';
 
         return view('livewire.users.form', [
             'roles' => Role::query()->where('guard_name', 'web')->orderBy('name')->get(),
             'permissionGroups' => User::permissionGroups(),
-            'editing' => $this->userId !== null,
+            'editing' => $editingUser !== null,
         ])->layout('components.layouts.app', [
-            'title' => $this->userId === null ? 'Tambah Pengguna' : 'Edit Pengguna',
+            'title' => $editingUser === null ? 'Tambah Pengguna' : 'Edit Pengguna',
             'pageTitle' => $pageTitle,
+            'tabTitle' => $editingUser ? 'Edit: '.$editingUser->name : $pageTitle,
             'breadcrumbs' => [
                 ['label' => 'Dashboard', 'url' => route('dashboard')],
                 ['label' => 'Manajemen pengguna', 'url' => route('users.index')],

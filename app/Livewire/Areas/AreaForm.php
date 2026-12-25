@@ -86,19 +86,21 @@ class AreaForm extends Component
 
     public function render()
     {
-        if ($this->areaId !== null) {
-            Gate::authorize('update', Area::query()->findOrFail($this->areaId));
+        $editingArea = $this->areaId !== null ? Area::query()->findOrFail($this->areaId) : null;
+        if ($editingArea) {
+            Gate::authorize('update', $editingArea);
         } else {
             Gate::authorize('create', Area::class);
         }
 
-        $pageTitle = $this->areaId === null ? 'Tambah wilayah' : 'Edit wilayah';
+        $pageTitle = $editingArea === null ? 'Tambah wilayah' : 'Edit wilayah';
 
         return view('livewire.areas.form', [
-            'editing' => $this->areaId !== null,
+            'editing' => $editingArea !== null,
         ])->layout('components.layouts.app', [
-            'title' => $this->areaId === null ? 'Tambah Wilayah' : 'Edit Wilayah',
+            'title' => $editingArea === null ? 'Tambah Wilayah' : 'Edit Wilayah',
             'pageTitle' => $pageTitle,
+            'tabTitle' => $editingArea ? 'Edit: '.$editingArea->name : $pageTitle,
             'breadcrumbs' => [
                 ['label' => 'Dashboard', 'url' => route('dashboard')],
                 ['label' => 'Wilayah', 'url' => route('areas.index')],

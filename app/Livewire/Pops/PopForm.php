@@ -107,20 +107,22 @@ class PopForm extends Component
 
     public function render()
     {
-        if ($this->popId !== null) {
-            Gate::authorize('update', Pop::query()->findOrFail($this->popId));
+        $editingPop = $this->popId !== null ? Pop::query()->findOrFail($this->popId) : null;
+        if ($editingPop) {
+            Gate::authorize('update', $editingPop);
         } else {
             Gate::authorize('create', Pop::class);
         }
 
-        $pageTitle = $this->popId === null ? 'Tambah POP' : 'Edit POP';
+        $pageTitle = $editingPop === null ? 'Tambah POP' : 'Edit POP';
 
         return view('livewire.pops.form', [
-            'editing' => $this->popId !== null,
+            'editing' => $editingPop !== null,
             'areas' => Area::query()->orderBy('name')->get(['id', 'name', 'code']),
         ])->layout('components.layouts.app', [
             'title' => $pageTitle,
             'pageTitle' => $pageTitle,
+            'tabTitle' => $editingPop ? 'Edit: '.$editingPop->name : $pageTitle,
             'breadcrumbs' => [
                 ['label' => 'Dashboard', 'url' => route('dashboard')],
                 ['label' => 'POP', 'url' => route('pops.index')],

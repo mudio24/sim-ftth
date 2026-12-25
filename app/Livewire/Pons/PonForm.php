@@ -122,20 +122,25 @@ class PonForm extends Component
 
     public function render()
     {
-        if ($this->ponId !== null) {
-            Gate::authorize('update', Pon::query()->findOrFail($this->ponId));
+        $editingPon = $this->ponId !== null ? Pon::query()->findOrFail($this->ponId) : null;
+        if ($editingPon) {
+            Gate::authorize('update', $editingPon);
         } else {
             Gate::authorize('create', Pon::class);
         }
 
-        $pageTitle = $this->ponId === null ? 'Tambah PON' : 'Edit PON';
+        $pageTitle = $editingPon === null ? 'Tambah PON' : 'Edit PON';
+        $tabTitle = $editingPon
+            ? 'Edit: PON '.$editingPon->pon_number.($editingPon->label ? ' ('.$editingPon->label.')' : '')
+            : $pageTitle;
 
         return view('livewire.pons.form', [
-            'editing' => $this->ponId !== null,
+            'editing' => $editingPon !== null,
             'olts' => Olt::query()->with('area:id,name')->orderBy('name')->get(['id', 'area_id', 'name', 'code', 'is_active']),
         ])->layout('components.layouts.app', [
             'title' => $pageTitle,
             'pageTitle' => $pageTitle,
+            'tabTitle' => $tabTitle,
             'breadcrumbs' => [
                 ['label' => 'Dashboard', 'url' => route('dashboard')],
                 ['label' => 'PON', 'url' => route('pons.index')],

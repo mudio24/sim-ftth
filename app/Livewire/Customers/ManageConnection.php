@@ -199,6 +199,7 @@ class ManageConnection extends Component
         ])->layout('components.layouts.app', [
             'title' => $pageTitle,
             'pageTitle' => $pageTitle,
+            'tabTitle' => ($isMoving ? 'Pindah Port: ' : 'Port: ').$customer->name,
             'breadcrumbs' => [
                 ['label' => 'Dashboard', 'url' => route('dashboard')],
                 ['label' => 'Pelanggan', 'url' => route('customers.index')],

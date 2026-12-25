@@ -9,6 +9,7 @@
         ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
         ->implode('') ?: 'U';
     $currentTitle = $pageTitle ?? $title ?? 'Dashboard';
+    $resolvedTabTitle = $tabTitle ?? $currentTitle;
     $routeName = request()->route()?->getName();
     $isSingleTabRoute = $routeName !== null && (
         $routeName === 'dashboard'
@@ -18,9 +19,24 @@
         || str_ends_with($routeName, '.map')
         || str_ends_with($routeName, '.create')
     );
-    $tabKey = $routeName === 'dashboard'
+    $defaultTabKey = $routeName === 'dashboard'
         ? 'dashboard'
         : ($isSingleTabRoute ? $routeName : (trim(request()->path(), '/') ?: 'dashboard'));
+    $tabKey = $tabKey ?? $defaultTabKey;
+    $resolvedTabType = $tabType ?? match (true) {
+        $tabKey === 'dashboard' => 'dashboard',
+        $routeName === 'odps.map' => 'map',
+        $routeName === 'profile' || $routeName === 'settings.index' => 'settings',
+        $routeName !== null && str_ends_with($routeName, '.index') => 'list',
+        $routeName !== null && str_ends_with($routeName, '.create') => 'create',
+        $routeName !== null && (
+            str_ends_with($routeName, '.edit')
+            || str_ends_with($routeName, '.connection')
+            || str_ends_with($routeName, '.reset-password')
+            || str_ends_with($routeName, '.ports')
+        ) => 'edit',
+        default => 'detail',
+    };
     $tabPinned = $tabKey === 'dashboard';
     $headerBreadcrumbs = $breadcrumbs ?? [
         ['label' => 'Dashboard', 'url' => route('dashboard')],
@@ -87,7 +103,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>
-    <body class="noc-grid-canvas min-h-screen overflow-x-hidden bg-slate-50 font-sans text-slate-900 antialiased transition-colors dark:bg-[#061024] dark:text-slate-100">
+    <body class="noc-grid-canvas min-h-screen overflow-x-clip bg-slate-50 font-sans text-slate-900 antialiased transition-colors dark:bg-[#061024] dark:text-slate-100">
         <div
             x-data="{
                 mobileMenuOpen: false,
@@ -129,12 +145,18 @@
                     document.documentElement.classList.toggle('dark', this.dark);
                     localStorage.setItem('simftth-theme', this.dark ? 'dark' : 'light');
                     window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: this.dark ? 'dark' : 'light' } }));
+                },
+                clearWorkspaceTabs(userId) {
+                    try {
+                        localStorage.removeItem(`simftth-tabs-${userId}`);
+                        localStorage.removeItem(`simftth-tabs-${userId}:closed`);
+                    } catch {}
                 }
             }"
             @keydown.escape.window="mobileMenuOpen = false"
             @theme-synced.window="dark = ($event.detail?.theme === 'dark')"
             @theme-changed.window="dark = ($event.detail?.theme === 'dark')"
-            class="min-h-screen overflow-x-hidden"
+            class="min-h-screen overflow-x-clip"
         >
             {{-- Mobile Backdrop --}}
             <div
@@ -592,8 +614,10 @@
 
             {{-- Main Shell --}}
             <div class="flex min-h-screen flex-col transition-[padding] duration-200 ease-out" :class="sidebarOpen ? 'lg:pl-72' : 'lg:pl-0'">
+                {{-- Sticky Top Chrome: header + tab bar tetap di atas saat halaman di-scroll --}}
+                <div data-top-chrome class="sticky top-0 z-30">
                 {{-- Header Telemetry Bar --}}
-                <header class="sticky top-0 z-30 flex h-12 items-center justify-between gap-2 border-b border-slate-200/90 bg-white/90 px-2.5 backdrop-blur-md transition-colors dark:border-slate-800/90 dark:bg-slate-950/85 sm:px-6 md:h-16 md:gap-3 lg:px-8">
+                <header class="relative z-30 flex h-12 items-center justify-between gap-2 border-b border-slate-200/90 bg-white/90 px-2.5 backdrop-blur-md transition-colors dark:border-slate-800/90 dark:bg-slate-950/85 sm:px-6 md:h-16 md:gap-3 lg:px-8">
                     <div class="flex min-w-0 items-center gap-2 md:gap-3">
                         {{-- Mobile Drawer Toggle --}}
                         <button
@@ -821,7 +845,7 @@
                                 >
                                     Profil
                                 </a>
-                                <form method="POST" action="{{ route('logout') }}" @submit="try { localStorage.removeItem('simftth-tabs-{{ $user?->id ?? 0 }}'); } catch {}">
+                                <form method="POST" action="{{ route('logout') }}" @submit="clearWorkspaceTabs({{ $user?->id ?? 0 }})">
                                     @csrf
                                     <button
                                         type="submit"
@@ -837,7 +861,7 @@
 
                 {{-- Persistent Workspace Tab Bar (Desktop & Tablet) --}}
                 <div class="hidden md:block">
-                    @persist('workspace-tabs')
+                    @persist('workspace-tabs-v2')
                         <x-workspace-tabs
                             :user-id="$user?->id ?? 0"
                             :dashboard-url="route('dashboard')"
@@ -845,11 +869,13 @@
                         />
                     @endpersist
                 </div>
+                </div>
 
                 {{-- Content Area --}}
                 <main
                     data-tab-key="{{ $tabKey }}"
-                    data-tab-title="{{ $currentTitle }}"
+                    data-tab-title="{{ $resolvedTabTitle }}"
+                    data-tab-type="{{ $resolvedTabType }}"
                     data-tab-pinned="{{ $tabPinned ? 'true' : 'false' }}"
                     class="mx-auto w-full max-w-[1560px] flex-1 px-2.5 py-3 pb-20 sm:px-6 md:py-8 md:pb-8 lg:px-8"
                 >

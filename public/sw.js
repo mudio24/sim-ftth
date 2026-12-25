@@ -1,4 +1,4 @@
-const CACHE_NAME = 'simftth-static-v2';
+const CACHE_NAME = 'simftth-static-v4';
 const OFFLINE_URL = '/offline';
 
 const PRECACHE_URLS = [

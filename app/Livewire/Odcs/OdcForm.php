@@ -172,13 +172,14 @@ class OdcForm extends Component
 
     public function render()
     {
-        if ($this->odcId !== null) {
-            Gate::authorize('update', Odc::query()->findOrFail($this->odcId));
+        $editingOdc = $this->odcId !== null ? Odc::query()->findOrFail($this->odcId) : null;
+        if ($editingOdc) {
+            Gate::authorize('update', $editingOdc);
         } else {
             Gate::authorize('create', Odc::class);
         }
 
-        $pageTitle = $this->odcId === null ? 'Tambah ODC' : 'Edit ODC';
+        $pageTitle = $editingOdc === null ? 'Tambah ODC' : 'Edit ODC';
 
         $areas = Area::query()->orderBy('name')->get(['id', 'name', 'code']);
         $pops = Pop::query()
@@ -201,7 +202,7 @@ class OdcForm extends Component
             : collect();
 
         return view('livewire.odcs.form', [
-            'editing' => $this->odcId !== null,
+            'editing' => $editingOdc !== null,
             'areas' => $areas,
             'pops' => $pops,
             'olts' => $olts,
@@ -211,6 +212,7 @@ class OdcForm extends Component
         ])->layout('components.layouts.app', [
             'title' => $pageTitle,
             'pageTitle' => $pageTitle,
+            'tabTitle' => $editingOdc ? 'Edit: '.$editingOdc->name : $pageTitle,
             'breadcrumbs' => [
                 ['label' => 'Dashboard', 'url' => route('dashboard')],
                 ['label' => 'ODC', 'url' => route('odcs.index')],

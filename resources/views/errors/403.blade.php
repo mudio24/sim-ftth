@@ -12,7 +12,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="noc-grid-canvas flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 font-sans text-slate-900 dark:text-slate-100">
-        <main class="noc-card w-full max-w-lg overflow-hidden text-center">
+        <main data-tab-error="403" class="noc-card w-full max-w-lg overflow-hidden text-center">
             <div class="noc-box-amber h-1.5 w-full"></div>
             <div class="p-8">
                 <p class="font-mono text-sm font-extrabold uppercase tracking-widest text-orange-600 dark:text-amber-400">ERROR 403</p>

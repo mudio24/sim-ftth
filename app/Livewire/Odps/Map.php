@@ -267,6 +267,8 @@ class Map extends Component
         ])->layout('components.layouts.app', [
             'title' => $pageTitle,
             'pageTitle' => $pageTitle,
+            'tabKey' => 'odps.map:'.$this->layerFilter,
+            'tabType' => 'map',
             'breadcrumbs' => [
                 ['label' => 'Dashboard', 'url' => route('dashboard')],
                 ['label' => 'Peta Jaringan'],

@@ -186,26 +186,28 @@ class CustomerForm extends Component
 
     public function render()
     {
-        if ($this->customerId !== null) {
-            Gate::authorize('update', Customer::query()->findOrFail($this->customerId));
+        $editingCustomer = $this->customerId !== null ? Customer::query()->findOrFail($this->customerId) : null;
+        if ($editingCustomer) {
+            Gate::authorize('update', $editingCustomer);
         } else {
             Gate::authorize('create', Customer::class);
         }
 
-        $pageTitle = $this->customerId === null ? 'Tambah pelanggan' : 'Edit pelanggan';
+        $pageTitle = $editingCustomer === null ? 'Tambah pelanggan' : 'Edit pelanggan';
 
         $villages = $this->areaId !== ''
             ? AreaVillage::query()->where('area_id', (int) $this->areaId)->orderBy('name')->get(['id', 'name', 'district'])
             : collect();
 
         return view('livewire.customers.form', [
-            'editing' => $this->customerId !== null,
+            'editing' => $editingCustomer !== null,
             'areas' => Area::query()->orderBy('name')->get(['id', 'name', 'code', 'is_active']),
             'villages' => $villages,
             'statuses' => CustomerStatus::cases(),
         ])->layout('components.layouts.app', [
             'title' => $pageTitle,
             'pageTitle' => $pageTitle,
+            'tabTitle' => $editingCustomer ? 'Edit: '.$editingCustomer->name : $pageTitle,
             'breadcrumbs' => [
                 ['label' => 'Dashboard', 'url' => route('dashboard')],
                 ['label' => 'Pelanggan', 'url' => route('customers.index')],

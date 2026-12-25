@@ -30,6 +30,7 @@ class Show extends Component
         ])->layout('components.layouts.app', [
             'title' => 'Detail Pengguna',
             'pageTitle' => 'Detail pengguna',
+            'tabTitle' => 'Pengguna: '.$user->name,
             'breadcrumbs' => [
                 ['label' => 'Dashboard', 'url' => route('dashboard')],
                 ['label' => 'Manajemen pengguna', 'url' => route('users.index')],

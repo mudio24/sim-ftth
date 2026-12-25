@@ -185,6 +185,7 @@ class AppSettingsService
                 $disk->delete($previousPath);
             }
         }
+        $this->clearPwaIconCache();
 
         if ($actor) {
             ActivityLog::create([
@@ -210,6 +211,7 @@ class AppSettingsService
                 $disk->delete($previousPath);
             }
         }
+        $this->clearPwaIconCache();
 
         $this->updateMany([
             'logo_path' => '',
@@ -223,6 +225,15 @@ class AppSettingsService
                 'action' => 'settings.logo_removed',
                 'description' => 'Menghapus logo kustom dan mengembalikan ikon bawaan.',
             ]);
+        }
+    }
+
+    private function clearPwaIconCache(): void
+    {
+        try {
+            Storage::disk(self::LOGO_DISK)->deleteDirectory(self::LOGO_DIR.'/pwa-cache');
+        } catch (Throwable) {
+            // Safe ignore if cache directory is unavailable.
         }
     }
 

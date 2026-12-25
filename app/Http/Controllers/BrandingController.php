@@ -105,14 +105,37 @@ class BrandingController extends Controller
         $targetSize = $size === '192' ? 192 : 512;
 
         $logoPath = trim((string) $settings->get('logo_path', ''));
-        if ($logoPath !== '' && extension_loaded('gd')) {
-            $rendered = $this->renderResizedLogoPng($logoPath, $targetSize, $isMaskable);
-            if ($rendered !== null) {
-                return response($rendered, 200, [
-                    'Content-Type' => 'image/png',
-                    'Cache-Control' => 'public, max-age=86400',
-                    'X-Content-Type-Options' => 'nosniff',
-                ]);
+        $version = trim((string) $settings->get('logo_updated_at', ''));
+        if ($logoPath !== '') {
+            $cachePath = $this->pwaIconCachePath($size, $logoPath, $version);
+            $disk = Storage::disk(AppSettingsService::LOGO_DISK);
+
+            if ($disk->exists($cachePath)) {
+                $cached = $disk->get($cachePath);
+                if (is_string($cached) && $cached !== '') {
+                    return response($cached, 200, [
+                        'Content-Type' => 'image/png',
+                        'Cache-Control' => 'public, max-age=86400',
+                        'X-Content-Type-Options' => 'nosniff',
+                    ]);
+                }
+            }
+
+            if (extension_loaded('gd')) {
+                $rendered = $this->renderResizedLogoPng($logoPath, $targetSize, $isMaskable);
+                if ($rendered !== null) {
+                    try {
+                        $disk->put($cachePath, $rendered);
+                    } catch (Throwable) {
+                        // Ignore cache write failure and still serve the rendered PNG.
+                    }
+
+                    return response($rendered, 200, [
+                        'Content-Type' => 'image/png',
+                        'Cache-Control' => 'public, max-age=86400',
+                        'X-Content-Type-Options' => 'nosniff',
+                    ]);
+                }
             }
         }
 
@@ -124,15 +147,28 @@ class BrandingController extends Controller
 
         abort_unless(is_file($fallbackFile), 404);
 
-        return response()->file($fallbackFile, [
+        $fallbackBytes = @file_get_contents($fallbackFile);
+        abort_unless(is_string($fallbackBytes) && $fallbackBytes !== '', 404);
+
+        return response($fallbackBytes, 200, [
             'Content-Type' => 'image/png',
             'Cache-Control' => 'public, max-age=86400',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
+    private function pwaIconCachePath(string $size, string $logoPath, string $version): string
+    {
+        $hash = substr(sha1($logoPath.'|'.$version), 0, 16);
+
+        return AppSettingsService::LOGO_DIR.'/pwa-cache/'.$size.'-'.$hash.'.png';
+    }
+
     private function renderResizedLogoPng(string $logoPath, int $targetSize, bool $isMaskable): ?string
     {
+        $previousLimit = ini_get('memory_limit');
+        $raisedLimit = false;
+
         try {
             $disk = Storage::disk(AppSettingsService::LOGO_DISK);
             if (! $disk->exists($logoPath)) {
@@ -142,6 +178,38 @@ class BrandingController extends Controller
             $bytes = $disk->get($logoPath);
             if (! is_string($bytes) || $bytes === '') {
                 return null;
+            }
+
+            // Read dimensions from image header without decoding full pixel buffer into RAM.
+            $imageSize = @getimagesizefromstring($bytes);
+            if (! is_array($imageSize) || ! isset($imageSize[0], $imageSize[1])) {
+                return null;
+            }
+
+            $srcW = (int) $imageSize[0];
+            $srcH = (int) $imageSize[1];
+            if ($srcW <= 0 || $srcH <= 0 || $srcW > 8192 || $srcH > 8192 || ($srcW * $srcH) > 40_000_000) {
+                return null;
+            }
+
+            // Estimate uncompressed RGBA buffer + target canvas + headroom before calling GD.
+            $estimatedBytes = (int) (($srcW * $srcH * 4) + ($targetSize * $targetSize * 4) + (24 * 1024 * 1024));
+            $currentLimitBytes = $this->parseMemoryLimitBytes(is_string($previousLimit) ? $previousLimit : '-1');
+            if ($currentLimitBytes !== -1 && (memory_get_usage(true) + $estimatedBytes) >= $currentLimitBytes) {
+                $neededMb = (int) ceil((memory_get_usage(true) + $estimatedBytes) / (1024 * 1024));
+                if ($neededMb > 384) {
+                    return null;
+                }
+
+                $targetMb = max(256, $neededMb);
+                @ini_set('memory_limit', $targetMb.'M');
+                $raisedLimit = true;
+
+                $updatedLimit = ini_get('memory_limit');
+                $updatedLimitBytes = $this->parseMemoryLimitBytes(is_string($updatedLimit) ? $updatedLimit : '-1');
+                if ($updatedLimitBytes !== -1 && (memory_get_usage(true) + $estimatedBytes) >= $updatedLimitBytes) {
+                    return null;
+                }
             }
 
             $source = @imagecreatefromstring($bytes);
@@ -184,6 +252,28 @@ class BrandingController extends Controller
             return is_string($png) && $png !== '' ? $png : null;
         } catch (Throwable) {
             return null;
+        } finally {
+            if ($raisedLimit && is_string($previousLimit) && $previousLimit !== '') {
+                @ini_set('memory_limit', $previousLimit);
+            }
         }
+    }
+
+    private function parseMemoryLimitBytes(string $limit): int
+    {
+        $limit = trim($limit);
+        if ($limit === '' || $limit === '-1') {
+            return -1;
+        }
+
+        $unit = strtolower(substr($limit, -1));
+        $value = (int) $limit;
+
+        return match ($unit) {
+            'g' => $value * 1024 * 1024 * 1024,
+            'm' => $value * 1024 * 1024,
+            'k' => $value * 1024,
+            default => $value,
+        };
     }
 }

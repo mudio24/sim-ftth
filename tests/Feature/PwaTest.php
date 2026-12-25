@@ -71,5 +71,35 @@ class PwaTest extends TestCase
         $this->assertStringContainsString('/branding/pwa-icon/192?v=', $manifest['icons'][0]['src']);
 
         $this->get(route('pwa.icon', ['size' => '192']))->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->get(route('pwa.icon', ['size' => '512']))->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->get(route('pwa.icon', ['size' => 'maskable-512']))->assertOk()->assertHeader('Content-Type', 'image/png');
+
+        $cachedFiles = Storage::disk('local')->files(AppSettingsService::LOGO_DIR.'/pwa-cache');
+        $this->assertCount(3, $cachedFiles);
+
+        app(AppSettingsService::class)->removeLogo($admin);
+        $this->assertSame([], Storage::disk('local')->files(AppSettingsService::LOGO_DIR.'/pwa-cache'));
+    }
+
+    public function test_pwa_icon_falls_back_cleanly_for_oversized_logo_dimensions(): void
+    {
+        Storage::fake('local');
+        // Craft a minimal valid PNG header declaring 9000x9000 dimensions (exceeds safe GD decode cap).
+        $pngHeader = "\x89PNG\r\n\x1a\n"
+            .pack('N', 13).'IHDR'
+            .pack('NNCCCCC', 9000, 9000, 8, 2, 0, 0, 0)
+            .pack('N', 0)
+            .pack('N', 0).'IEND'.pack('N', 0);
+
+        Storage::disk('local')->put(AppSettingsService::LOGO_DIR.'/huge.png', $pngHeader);
+        app(AppSettingsService::class)->updateMany([
+            'logo_path' => AppSettingsService::LOGO_DIR.'/huge.png',
+            'logo_mime' => 'image/png',
+            'logo_updated_at' => '123456',
+        ]);
+
+        $response = $this->get(route('pwa.icon', ['size' => '192']));
+        $response->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->assertSame(file_get_contents(public_path('icons/icon-192.png')), $response->getContent());
     }
 }

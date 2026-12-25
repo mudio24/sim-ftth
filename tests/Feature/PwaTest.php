@@ -43,7 +43,10 @@ class PwaTest extends TestCase
         $this->get(route('pwa.icon', ['size' => 'maskable-512']))->assertOk()->assertHeader('Content-Type', 'image/png');
 
         $this->get(route('pwa.offline'))->assertOk()->assertSee('Tidak Ada Koneksi Internet');
-        $this->get(route('login'))->assertOk()->assertSee('/pwa/manifest');
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('/pwa/manifest')
+            ->assertSee('icons/icon-192.png');
     }
 
     public function test_manifest_and_pwa_icons_reflect_custom_branding_and_logo(): void

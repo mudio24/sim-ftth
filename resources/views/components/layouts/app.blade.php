@@ -76,6 +76,8 @@
         <title>{{ isset($title) ? $title.' | ' : '' }}{{ $brand['app_name'] }}</title>
         @if ($brand['logo_url'])
             <link rel="icon" type="{{ $brand['logo_mime'] }}" href="{{ $brand['logo_url'] }}">
+        @else
+            <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('icons/icon-192.png') }}">
         @endif
         <script>
             window.__simftthApplyTheme = function () {

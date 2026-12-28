@@ -6,24 +6,29 @@
     @endif
 
     {{-- Pemilih Metode: Excel dan SQL dipisah dalam dua tab --}}
+    @php
+        $canUseExcel = $canImportData || $canExportData;
+    @endphp
     <div class="grid gap-3 md:grid-cols-2" role="tablist" aria-label="Pilih metode import dan export">
-        <button
-            type="button"
-            role="tab"
-            aria-selected="{{ $method === 'excel' ? 'true' : 'false' }}"
-            wire:click="setMethod('excel')"
-            @class([
-                'noc-card flex items-start gap-3 overflow-hidden p-4 text-left transition',
-                'ring-2 ring-sky-400/70' => $method === 'excel',
-                'opacity-80 hover:opacity-100' => $method !== 'excel',
-            ])
-        >
-            <span class="mt-0.5 rounded-lg bg-sky-50 px-2 py-1 font-mono text-xs font-bold text-sky-700">.xlsx</span>
-            <span>
-                <span class="block text-sm font-bold text-slate-900">Metode Excel (.xlsx / .csv)</span>
-                <span class="mt-0.5 block text-xs leading-relaxed text-slate-500">Untuk menambah atau menggabung data baru tanpa menghapus data lama. Ada preview dan cek data dobel.</span>
-            </span>
-        </button>
+        @if ($canUseExcel)
+            <button
+                type="button"
+                role="tab"
+                aria-selected="{{ $method === 'excel' ? 'true' : 'false' }}"
+                wire:click="setMethod('excel')"
+                @class([
+                    'noc-card flex items-start gap-3 overflow-hidden p-4 text-left transition',
+                    'ring-2 ring-sky-400/70' => $method === 'excel',
+                    'opacity-80 hover:opacity-100' => $method !== 'excel',
+                ])
+            >
+                <span class="mt-0.5 rounded-lg bg-sky-50 px-2 py-1 font-mono text-xs font-bold text-sky-700">.xlsx</span>
+                <span>
+                    <span class="block text-sm font-bold text-slate-900">Metode Excel (.xlsx / .csv)</span>
+                    <span class="mt-0.5 block text-xs leading-relaxed text-slate-500">Untuk menambah atau menggabung data baru tanpa menghapus data lama. Ada preview dan cek data dobel.</span>
+                </span>
+            </button>
+        @endif
 
         @if ($canManageSql)
             <button
@@ -46,7 +51,7 @@
         @endif
     </div>
 
-    @if ($method === 'excel')
+    @if ($canUseExcel && $method === 'excel')
 
     {{-- ===================================================================== --}}
     {{-- KELOMPOK 1: METODE EXCEL (.xlsx / .csv)                               --}}
@@ -66,6 +71,7 @@
 
         <div class="space-y-6 p-6">
             {{-- 1A. Import Wizard & 1B. Download Template --}}
+            @if ($canImportData)
             <div class="grid gap-5 lg:grid-cols-3">
                 <div class="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/70 p-5 lg:col-span-1">
                     <div>
@@ -115,9 +121,11 @@
                     </div>
                 </div>
             </div>
+            @endif
 
             {{-- 1C. Export Data Excel --}}
-            <div class="border-t border-slate-200/80 pt-6">
+            @if ($canExportData)
+            <div class="{{ $canImportData ? 'border-t border-slate-200/80 pt-6' : '' }}">
                 <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">1C · Export Data</p>
                 <h3 class="mt-1 text-base font-semibold text-slate-900">Export Data SIM FTTH (.xlsx)</h3>
                 <p class="mt-0.5 text-xs text-slate-500">Unduh data infrastruktur jaringan, status port ODP, dan pelanggan ke format spreadsheet Excel.</p>
@@ -141,6 +149,7 @@
                     @endforeach
                 </div>
             </div>
+            @endif
         </div>
 
         {{-- 1D. Riwayat Import Excel --}}
@@ -231,7 +240,7 @@
                                     </td>
                                     <td class="px-5 py-3.5 text-right">
                                         <div class="inline-flex items-center gap-2">
-                                            @if ($hasErrors)
+                                            @if ($canImportData && $hasErrors)
                                                 <a
                                                     href="{{ route('import-export.batches.errors', $batch) }}"
                                                     class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100"
@@ -268,7 +277,7 @@
                                 <a href="{{ route('import-export.batches.show', $batch) }}" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700">
                                     Detail
                                 </a>
-                                @if (($batch->skipped_rows + $batch->failed_rows) > 0)
+                                @if ($canImportData && ($batch->skipped_rows + $batch->failed_rows) > 0)
                                     <a href="{{ route('import-export.batches.errors', $batch) }}" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700">
                                         Unduh Error (.xlsx)
                                     </a>

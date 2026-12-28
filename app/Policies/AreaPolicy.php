@@ -9,7 +9,7 @@ class AreaPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->is_active && $user->hasPermissionTo('view-network');
+        return $user->is_active && $user->hasPermissionTo('areas.view');
     }
 
     public function view(User $user, Area $area): bool
@@ -19,16 +19,16 @@ class AreaPolicy
 
     public function create(User $user): bool
     {
-        return $user->is_active && $user->hasPermissionTo('manage-network');
+        return $user->is_active && $user->hasPermissionTo('areas.create');
     }
 
     public function update(User $user, Area $area): bool
     {
-        return $this->create($user);
+        return $user->is_active && $user->hasPermissionTo('areas.edit');
     }
 
     public function delete(User $user, Area $area): bool
     {
-        return $this->create($user);
+        return $user->is_active && $user->hasPermissionTo('areas.delete');
     }
 }

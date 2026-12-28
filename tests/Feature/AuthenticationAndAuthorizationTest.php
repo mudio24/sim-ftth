@@ -154,7 +154,10 @@ class AuthenticationAndAuthorizationTest extends TestCase
         $technician = $this->createUser('teknisi');
 
         $this->assertFalse(Gate::forUser($technician)->allows('manage-customers'));
+        $this->assertFalse($technician->hasPermissionTo('customers.create'));
         $this->assertTrue(Gate::forUser($technician)->allows('view-network'));
+        $this->assertTrue($technician->hasPermissionTo('areas.view'));
+        $this->assertFalse($technician->hasPermissionTo('areas.edit'));
     }
 
     public function test_inactive_user_cannot_login(): void
@@ -190,7 +193,13 @@ class AuthenticationAndAuthorizationTest extends TestCase
         $manager = $this->createUser('operator');
         $manager->givePermissionTo('manage-users');
 
-        Livewire::actingAs($manager)
+        // Non-admin with manage-users cannot edit an admin account at all
+        $this->actingAs($manager)
+            ->get(route('users.edit', $lastAdmin))
+            ->assertForbidden();
+
+        // The last active admin also cannot demote themselves from the admin role
+        Livewire::actingAs($lastAdmin)
             ->test(UserForm::class, ['user' => $lastAdmin])
             ->set('role', 'operator')
             ->call('save')
@@ -387,7 +396,7 @@ class AuthenticationAndAuthorizationTest extends TestCase
     {
         $admin = $this->createUser('admin');
 
-        // 1. Create NOC (Operator) with custom credentials: grant import-export, revoke manage-network
+        // 1. Create NOC (Operator) with custom granular credentials: grant Excel import/export, revoke OLT create/edit/delete
         Livewire::actingAs($admin)
             ->test(UserForm::class)
             ->assertSee('NOC (Operator)')
@@ -396,9 +405,9 @@ class AuthenticationAndAuthorizationTest extends TestCase
             ->set('username', 'Noc.Custom')
             ->set('phone', '+62811-2233-4455')
             ->set('role', 'operator')
-            ->assertSet('selectedPermissions', fn (array $perms): bool => in_array('manage-network', $perms, true) && in_array('manage-customers', $perms, true))
+            ->assertSet('selectedPermissions', fn (array $perms): bool => in_array('olts.create', $perms, true) && in_array('customers.create', $perms, true))
             ->set('useCustomPermissions', true)
-            ->set('selectedPermissions', ['view-dashboard', 'view-network', 'manage-customers', 'import-export'])
+            ->set('selectedPermissions', ['view-dashboard', 'areas.view', 'olts.view', 'customers.view', 'customers.create', 'import-data', 'export-data'])
             ->set('password', 'admin123')
             ->set('passwordConfirmation', 'admin123')
             ->call('save')
@@ -410,17 +419,18 @@ class AuthenticationAndAuthorizationTest extends TestCase
         $this->assertTrue($customUser->use_custom_permissions);
         $this->assertTrue($customUser->hasRole('operator'));
 
-        // Custom user HAS import-export (beyond operator template) and manage-customers
-        $this->assertTrue($customUser->hasPermissionTo('import-export'));
-        $this->assertTrue($customUser->hasPermissionTo('manage-customers'));
-        // Custom user DOES NOT have manage-network (revoked from operator template)
-        $this->assertFalse($customUser->hasPermissionTo('manage-network'));
+        // Custom user HAS import-data, export-data, and customers.create
+        $this->assertTrue($customUser->hasPermissionTo('import-data'));
+        $this->assertTrue($customUser->hasPermissionTo('export-data'));
+        $this->assertTrue($customUser->hasPermissionTo('customers.create'));
+        // Custom user DOES NOT have olts.create (revoked from operator template)
+        $this->assertFalse($customUser->hasPermissionTo('olts.create'));
 
         $this->actingAs($customUser)->get(route('import-export.index'))->assertOk();
         $this->actingAs($customUser)->get(route('customers.create'))->assertOk();
         $this->actingAs($customUser)->get(route('olts.create'))->assertForbidden();
 
-        // 2. Switching back to Role Template restores operator defaults (manage-network enabled, import-export disabled)
+        // 2. Switching back to Role Template restores operator defaults (olts.create enabled, import-data/export-data disabled)
         Livewire::actingAs($admin)
             ->test(UserForm::class, ['user' => $customUser])
             ->set('useCustomPermissions', false)
@@ -429,8 +439,9 @@ class AuthenticationAndAuthorizationTest extends TestCase
 
         $customUser->refresh();
         $this->assertFalse($customUser->use_custom_permissions);
-        $this->assertTrue($customUser->hasPermissionTo('manage-network'));
-        $this->assertFalse($customUser->hasPermissionTo('import-export'));
+        $this->assertTrue($customUser->hasPermissionTo('olts.create'));
+        $this->assertFalse($customUser->hasPermissionTo('import-data'));
+        $this->assertFalse($customUser->hasPermissionTo('export-data'));
 
         // 3. Anti-lockout: admin cannot strip manage-users from themselves
         Livewire::actingAs($admin)
@@ -454,6 +465,164 @@ class AuthenticationAndAuthorizationTest extends TestCase
 
         $this->assertSame('teknisi_lapangan', $user->fresh()->username);
         $this->assertSame('085566778899', $user->fresh()->phone);
+    }
+
+    public function test_manage_users_without_manage_roles_cannot_change_roles_or_touch_admin(): void
+    {
+        $admin = $this->createUser('admin');
+        $operator = $this->createUser('operator');
+        $hrUser = $this->createUser('operator');
+        $hrUser->use_custom_permissions = true;
+        $hrUser->save();
+        $hrUser->syncPermissions(['view-dashboard', 'manage-users']);
+
+        // Cannot edit or reset password of an admin account
+        $this->actingAs($hrUser)->get(route('users.edit', $admin))->assertForbidden();
+        $this->actingAs($hrUser)->get(route('users.reset-password', $admin))->assertForbidden();
+
+        // Can update identity of non-admin user without changing role/permissions
+        Livewire::actingAs($hrUser)
+            ->test(UserForm::class, ['user' => $operator])
+            ->set('name', 'Operator Updated')
+            ->call('save')
+            ->assertHasNoErrors();
+        $this->assertSame('Operator Updated', $operator->fresh()->name);
+
+        // Cannot change role or switch custom permissions mode
+        Livewire::actingAs($hrUser)
+            ->test(UserForm::class, ['user' => $operator])
+            ->set('role', 'admin')
+            ->call('save')
+            ->assertHasErrors('role');
+
+        Livewire::actingAs($hrUser)
+            ->test(UserForm::class, ['user' => $operator])
+            ->set('useCustomPermissions', true)
+            ->call('save')
+            ->assertHasErrors('role');
+    }
+
+    public function test_non_admin_with_manage_roles_cannot_promote_to_admin_or_grant_sql_backup(): void
+    {
+        $admin = $this->createUser('admin');
+        $teknisi = $this->createUser('teknisi');
+        $manager = $this->createUser('operator');
+        $manager->use_custom_permissions = true;
+        $manager->save();
+        $manager->syncPermissions(['view-dashboard', 'manage-users', 'manage-roles']);
+
+        $this->actingAs($manager)->get(route('users.edit', $admin))->assertForbidden();
+        $this->actingAs($manager)->get(route('users.reset-password', $admin))->assertForbidden();
+
+        Livewire::actingAs($manager)
+            ->test(UserForm::class, ['user' => $teknisi])
+            ->set('role', 'admin')
+            ->call('save')
+            ->assertHasErrors('role');
+
+        Livewire::actingAs($manager)
+            ->test(UserForm::class, ['user' => $teknisi])
+            ->set('useCustomPermissions', true)
+            ->set('selectedPermissions', ['view-dashboard', 'import-data', 'export-data', 'manage-sql-backup'])
+            ->call('save')
+            ->assertHasErrors('permissions');
+    }
+
+    public function test_manage_sql_backup_respects_custom_permissions(): void
+    {
+        $admin = $this->createUser('admin');
+        $this->assertTrue(Gate::forUser($admin)->allows('manage-sql-backup'));
+
+        $admin->use_custom_permissions = true;
+        $admin->save();
+        $admin->syncPermissions(['view-dashboard', 'import-data', 'export-data', 'manage-users', 'manage-roles']);
+        $this->assertFalse(Gate::forUser($admin->fresh())->allows('manage-sql-backup'));
+        $this->actingAs($admin->fresh())->get(route('import-export.sql.import'))->assertForbidden();
+    }
+
+    public function test_user_form_helpers_users_index_filters_and_profile_access_summary(): void
+    {
+        $admin = $this->createUser('admin');
+        $customTech = $this->createUser('teknisi', false);
+        $customTech->use_custom_permissions = true;
+        $customTech->save();
+        $customTech->syncPermissions(['view-dashboard', 'areas.view']);
+
+        // Dependency helper, full-access module toggle, and group toggle
+        Livewire::actingAs($admin)
+            ->test(UserForm::class)
+            ->set('useCustomPermissions', true)
+            ->set('selectedPermissions', ['areas.edit'])
+            ->call('addMissingDependencies')
+            ->assertSet('selectedPermissions', fn (array $perms): bool => in_array('areas.view', $perms, true))
+            ->call('toggleModuleFullAccess', 'areas', true)
+            ->assertSet('selectedPermissions', fn (array $perms): bool => in_array('areas.view', $perms, true) && in_array('areas.create', $perms, true) && in_array('areas.edit', $perms, true) && in_array('areas.delete', $perms, true))
+            ->call('toggleModuleFullAccess', 'areas', false)
+            ->assertSet('selectedPermissions', fn (array $perms): bool => ! in_array('areas.create', $perms, true) && ! in_array('areas.delete', $perms, true))
+            ->call('togglePermissionGroup', 'Pelanggan & Lapangan', true)
+            ->assertSet('selectedPermissions', fn (array $perms): bool => in_array('manage-odp-notes', $perms, true) && in_array('manage-odp-photos', $perms, true) && in_array('customers.connection', $perms, true));
+
+        // Users index filters & status toggle
+        Livewire::actingAs($admin)
+            ->test(\App\Livewire\Users\Index::class)
+            ->set('roleFilter', 'teknisi')
+            ->set('statusFilter', 'inactive')
+            ->set('modeFilter', 'custom')
+            ->assertSee($customTech->name)
+            ->assertDontSee($admin->name)
+            ->call('toggleStatus', $customTech->id);
+        $this->assertTrue($customTech->fresh()->is_active);
+
+        // Profile shows read-only access summary
+        $this->actingAs($customTech->fresh())
+            ->get(route('profile'))
+            ->assertOk()
+            ->assertSee('Hak Akses Akun Anda')
+            ->assertSee('2 izin aktif');
+    }
+
+    public function test_granular_module_permissions_enforce_buttons_and_routes(): void
+    {
+        $area = \App\Models\Area::factory()->create(['name' => 'Wilayah Granular']);
+
+        $editor = $this->createUser('operator');
+        $editor->use_custom_permissions = true;
+        $editor->save();
+        $editor->syncPermissions(['areas.view', 'areas.edit']);
+
+        // Index shows Edit but hides Tambah & Hapus
+        $this->actingAs($editor)
+            ->get(route('areas.index'))
+            ->assertOk()
+            ->assertSee('Edit')
+            ->assertDontSee('+ Tambah wilayah')
+            ->assertDontSee('wire:click="confirmDelete('.$area->id.')"', false);
+
+        // Show allows edit link, blocks delete button
+        $this->actingAs($editor)
+            ->get(route('areas.show', $area))
+            ->assertOk()
+            ->assertSee(route('areas.edit', $area), false)
+            ->assertDontSee('wire:click="confirmDelete"', false);
+
+        $this->actingAs($editor)->get(route('areas.edit', $area))->assertOk();
+        $this->actingAs($editor)->get(route('areas.create'))->assertForbidden();
+
+        // Export-only user sees Export section, hides Import wizard/template, blocked on import routes
+        $exporter = $this->createUser('operator');
+        $exporter->use_custom_permissions = true;
+        $exporter->save();
+        $exporter->syncPermissions(['export-data']);
+
+        $this->actingAs($exporter)
+            ->get(route('import-export.index'))
+            ->assertOk()
+            ->assertSee('Export Data SIM FTTH (.xlsx)')
+            ->assertDontSee('Buka Wizard Import Excel')
+            ->assertDontSee('Download Template Excel (.xlsx)');
+
+        $this->actingAs($exporter)->get(route('import-export.import'))->assertForbidden();
+        $this->actingAs($exporter)->get(route('import-export.template', 'areas'))->assertForbidden();
     }
 
     private function createUser(string $role, bool $isActive = true): User

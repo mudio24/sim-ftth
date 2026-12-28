@@ -11,17 +11,21 @@
     >
         <x-slot:actions>
             <a href="{{ route('customers.index') }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">&larr; Daftar pelanggan</a>
-            @if ($canManage)
+            @can('customers.connection')
                 <a href="{{ route('customers.connection', $customer) }}" class="inline-flex min-h-10 items-center rounded-xl bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800">
                     {{ $customer->odp_port_id ? 'Pindah / kelola koneksi' : 'Hubungkan ke ODP' }}
                 </a>
+            @endcan
+            @can('customers.edit')
                 <a href="{{ route('customers.edit', $customer) }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Edit</a>
+            @endcan
+            @can('customers.delete')
                 @if ($customer->odp_port_id || $customer->status === \App\Enums\CustomerStatus::Active)
                     <button type="button" wire:click="openDisconnectModal('inactive')" class="inline-flex min-h-10 items-center rounded-xl bg-rose-700 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-800">
                         Putus koneksi
                     </button>
                 @endif
-            @endif
+            @endcan
         </x-slot:actions>
     </x-page-header>
 
@@ -78,9 +82,11 @@
                         <a href="https://www.google.com/maps?q={{ $customer->latitude }},{{ $customer->longitude }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-sky-700 hover:text-sky-900">
                             Buka di Google Maps &nearr;
                         </a>
-                        <a href="{{ route('odps.map', ['search' => $customer->name]) }}" class="font-semibold text-slate-600 hover:text-slate-900">
-                            Lihat di Peta Jaringan &rarr;
-                        </a>
+                        @can('map.view')
+                            <a href="{{ route('odps.map', ['search' => $customer->name]) }}" class="font-semibold text-slate-600 hover:text-slate-900">
+                                Lihat di Peta Jaringan &rarr;
+                            </a>
+                        @endcan
                     </dd>
                     <dd class="mt-3">
                         <div
@@ -225,6 +231,105 @@
         </article>
     </div>
 
+    {{-- Dokumen & Foto Pelanggan (KTP, Rumah, Regis) --}}
+    @php
+        $uploadedPhotoCount = collect(array_keys($photoFields))
+            ->filter(fn (string $type): bool => $customer->photoPath($type) !== null)
+            ->count();
+    @endphp
+    <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-6 py-4">
+            <div>
+                <h2 class="text-base font-semibold text-slate-900">Dokumen &amp; Foto Pelanggan</h2>
+                <p class="mt-0.5 text-xs text-slate-500">Foto KTP, Foto Rumah, dan Foto Regis pelanggan (maksimal 5 MB per foto).</p>
+            </div>
+            <span class="rounded-full bg-slate-100 px-3 py-1 font-mono text-xs font-semibold text-slate-700">
+                {{ $uploadedPhotoCount }} / {{ count($photoFields) }} foto
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3">
+            @foreach ($photoFields as $type => $meta)
+                @php
+                    $prop = $meta['property'];
+                    $photoUrl = $customer->photoUrl($type);
+                    $stagedFile = $this->{$prop};
+                    $stagedPreviewUrl = null;
+                    if ($stagedFile && (! method_exists($stagedFile, 'isPreviewable') || $stagedFile->isPreviewable())) {
+                        try {
+                            $stagedPreviewUrl = $stagedFile->temporaryUrl();
+                        } catch (\Throwable) {
+                            $stagedPreviewUrl = null;
+                        }
+                    }
+                @endphp
+                <div wire:key="customer-show-photo-{{ $type }}" class="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+                    <div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900">{{ $meta['label'] }}</h3>
+                                <p class="text-[11px] text-slate-500">{{ $meta['hint'] }}</p>
+                            </div>
+                            <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $photoUrl ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200/70 text-slate-600' }}">
+                                {{ $photoUrl ? 'Tersedia' : 'Kosong' }}
+                            </span>
+                        </div>
+
+                        <div class="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                            @if ($stagedPreviewUrl)
+                                <img src="{{ $stagedPreviewUrl }}" alt="Preview {{ $meta['label'] }}" class="h-44 w-full object-cover">
+                            @elseif ($photoUrl)
+                                <a href="{{ $photoUrl }}" target="_blank" rel="noopener noreferrer" class="group block">
+                                    <img src="{{ $photoUrl }}" alt="{{ $meta['label'] }} - {{ $customer->name }}" class="h-44 w-full object-cover transition group-hover:opacity-95">
+                                </a>
+                            @else
+                                <div class="flex h-44 items-center justify-center px-4 text-center text-xs text-slate-400">
+                                    Belum ada {{ $meta['label'] }}
+                                </div>
+                            @endif
+                        </div>
+
+                        @if ($photoUrl)
+                            <div class="mt-2 flex items-center justify-between gap-2">
+                                <a href="{{ $photoUrl }}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-sky-700 hover:text-sky-900">
+                                    Buka ukuran penuh &nearr;
+                                </a>
+                                @can('update', $customer)
+                                    <button type="button" wire:click="deletePhoto('{{ $type }}')" class="text-xs font-semibold text-rose-700 hover:text-rose-900">
+                                        Hapus foto
+                                    </button>
+                                @endcan
+                            </div>
+                        @endif
+                    </div>
+
+                    @can('update', $customer)
+                        <form wire:submit="uploadPhoto('{{ $type }}')" class="space-y-2 border-t border-slate-200/80 pt-3">
+                            <label for="detail-photo-{{ $type }}" class="sr-only">Pilih {{ $meta['label'] }}</label>
+                            <input
+                                id="detail-photo-{{ $type }}"
+                                type="file"
+                                wire:model="{{ $prop }}"
+                                accept="image/jpeg,image/png,image/webp"
+                                class="block w-full text-xs text-slate-600 file:mr-2.5 file:rounded-lg file:border-0 file:bg-sky-700 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-sky-800"
+                            >
+                            <div wire:loading wire:target="{{ $prop }}" class="text-[11px] font-medium text-sky-700">Memuat preview...</div>
+                            @error($prop) <p class="text-xs text-rose-700">{{ $message }}</p> @enderror
+                            <button
+                                type="submit"
+                                wire:loading.attr="disabled"
+                                wire:target="uploadPhoto('{{ $type }}'),{{ $prop }}"
+                                class="inline-flex min-h-9 w-full items-center justify-center rounded-xl bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-sky-800 disabled:opacity-60"
+                            >
+                                {{ $photoUrl ? 'Ganti '.$meta['label'] : 'Unggah '.$meta['label'] }}
+                            </button>
+                        </form>
+                    @endcan
+                </div>
+            @endforeach
+        </div>
+    </article>
+
     {{-- Riwayat Koneksi Pelanggan --}}
     <article class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
         <div class="border-b border-slate-200 px-6 py-4">
@@ -301,11 +406,11 @@
                 <h2 class="text-base font-semibold text-slate-900">Riwayat Redaman Optik (Out SFP OLT &rarr; Pelanggan)</h2>
                 <p class="mt-0.5 text-xs text-slate-500">Jejak pengukuran daya optik mulai dari modul SFP OLT, input/output ODP, hingga RX pelanggan.</p>
             </div>
-            @if ($canManage)
+            @can('customers.edit')
                 <button type="button" wire:click="openOpticalModal" class="inline-flex min-h-9 items-center rounded-xl border border-sky-200 bg-sky-50 px-3.5 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-100">
                     + Catat Redaman
                 </button>
-            @endif
+            @endcan
         </div>
 
         <div class="overflow-x-auto">

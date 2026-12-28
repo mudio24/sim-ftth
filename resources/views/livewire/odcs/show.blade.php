@@ -11,10 +11,12 @@
     >
         <x-slot:actions>
             <a href="{{ route('odcs.index') }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">&larr; Daftar ODC</a>
-            @if ($canManage)
+            @can('odcs.edit')
                 <a href="{{ route('odcs.edit', $odc) }}" class="noc-box-blue inline-flex min-h-10 items-center rounded-xl px-4 py-2 text-sm font-bold">Edit</a>
+            @endcan
+            @can('odcs.delete')
                 <button type="button" wire:click="confirmDelete" class="inline-flex min-h-10 items-center rounded-xl bg-rose-700 px-4 py-2 text-sm font-semibold text-white">Hapus</button>
-            @endif
+            @endcan
         </x-slot:actions>
     </x-page-header>
 
@@ -60,9 +62,9 @@
     <article class="noc-card overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
             <h2 class="text-base font-bold text-slate-900">Daftar ODP di bawah ODC ini ({{ $odc->odps_count }})</h2>
-            @if ($canManage)
+            @can('odps.create')
                 <a href="{{ route('odps.create', ['pon_id' => $odc->pon_id, 'odc_id' => $odc->id]) }}" class="noc-box-blue inline-flex min-h-9 items-center rounded-xl px-3.5 py-1.5 text-xs font-bold">+ Tambah ODP</a>
-            @endif
+            @endcan
         </div>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200 text-left text-sm">

@@ -9,7 +9,7 @@ class PopPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->is_active && $user->hasPermissionTo('view-network');
+        return $user->is_active && $user->hasPermissionTo('pops.view');
     }
 
     public function view(User $user, Pop $pop): bool
@@ -19,16 +19,16 @@ class PopPolicy
 
     public function create(User $user): bool
     {
-        return $user->is_active && $user->hasPermissionTo('manage-network');
+        return $user->is_active && $user->hasPermissionTo('pops.create');
     }
 
     public function update(User $user, Pop $pop): bool
     {
-        return $this->create($user);
+        return $user->is_active && $user->hasPermissionTo('pops.edit');
     }
 
     public function delete(User $user, Pop $pop): bool
     {
-        return $this->create($user);
+        return $user->is_active && $user->hasPermissionTo('pops.delete');
     }
 }

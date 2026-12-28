@@ -9,7 +9,7 @@ class OdpPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->is_active && $user->hasPermissionTo('view-network');
+        return $user->is_active && $user->hasPermissionTo('odps.view');
     }
 
     public function view(User $user, Odp $odp): bool
@@ -19,29 +19,29 @@ class OdpPolicy
 
     public function create(User $user): bool
     {
-        return $user->is_active && $user->hasPermissionTo('manage-network');
+        return $user->is_active && $user->hasPermissionTo('odps.create');
     }
 
     public function update(User $user, Odp $odp): bool
     {
-        return $this->create($user);
+        return $user->is_active && $user->hasPermissionTo('odps.edit');
     }
 
     public function delete(User $user, Odp $odp): bool
     {
-        return $this->create($user);
+        return $user->is_active && $user->hasPermissionTo('odps.delete');
     }
 
     public function managePorts(User $user, Odp $odp): bool
     {
-        return $this->create($user);
+        return $user->is_active && $user->hasPermissionTo('odps.ports');
     }
 
     public function reportDamagedPort(User $user, Odp $odp): bool
     {
         return $user->is_active && (
-            $user->hasPermissionTo('manage-network')
-            || ($user->hasPermissionTo('view-network') && $user->hasPermissionTo('manage-odp-notes'))
+            $user->hasPermissionTo('odps.ports')
+            || ($user->hasPermissionTo('odps.view') && $user->hasPermissionTo('manage-odp-notes'))
         );
     }
 }

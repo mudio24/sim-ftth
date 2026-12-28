@@ -75,13 +75,14 @@ class Map extends Component
 
     public function render(OdpCapacityService $capacityService, AppSettingsService $settings)
     {
-        Gate::authorize('viewAny', Odp::class);
+        Gate::authorize('map.view');
 
         $mapDefaults = $settings->mapDefaults();
         $rxCriticalThreshold = $settings->rxCriticalThreshold();
         $nearFullThreshold = $settings->nearFullThreshold();
 
-        $showOdps = in_array($this->layerFilter, ['all', 'odps'], true);
+        $showOdps = in_array($this->layerFilter, ['all', 'odps'], true)
+            && Gate::allows('viewAny', Odp::class);
         $showCustomers = in_array($this->layerFilter, ['all', 'customers'], true)
             && Gate::allows('viewAny', Customer::class);
 

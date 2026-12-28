@@ -1,4 +1,4 @@
-const CACHE_NAME = 'simftth-static-v4';
+const CACHE_NAME = 'simftth-static-v5';
 const OFFLINE_URL = '/offline';
 
 const PRECACHE_URLS = [
@@ -35,8 +35,7 @@ self.addEventListener('activate', (event) => {
 function isStaticAsset(pathname) {
     return (
         pathname.startsWith('/build/') ||
-        pathname.startsWith('/icons/') ||
-        pathname.startsWith('/branding/pwa-icon/')
+        pathname.startsWith('/icons/')
     );
 }
 

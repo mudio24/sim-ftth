@@ -62,9 +62,26 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Customer::class, CustomerPolicy::class);
         Gate::policy(ImportBatch::class, ImportBatchPolicy::class);
 
+        Gate::define('view-network', fn (User $user): bool => $user->is_active && collect(User::networkViewPermissions())->contains(fn (string $p): bool => $user->hasPermissionTo($p)));
+        Gate::define('manage-network', fn (User $user): bool => $user->is_active && collect([
+            'areas.create', 'areas.edit', 'areas.delete',
+            'pops.create', 'pops.edit', 'pops.delete',
+            'olts.create', 'olts.edit', 'olts.delete',
+            'pons.create', 'pons.edit', 'pons.delete',
+            'odcs.create', 'odcs.edit', 'odcs.delete',
+            'odps.create', 'odps.edit', 'odps.delete', 'odps.ports',
+        ])->contains(fn (string $p): bool => $user->hasPermissionTo($p)));
+        Gate::define('manage-customers', fn (User $user): bool => $user->is_active && collect([
+            'customers.create', 'customers.edit', 'customers.delete', 'customers.connection',
+        ])->contains(fn (string $p): bool => $user->hasPermissionTo($p)));
+        Gate::define('import-export', fn (User $user): bool => $user->is_active && (
+            $user->hasPermissionTo('import-data')
+            || $user->hasPermissionTo('export-data')
+            || $user->hasPermissionTo('manage-sql-backup')
+        ));
         Gate::define('manage-users', fn (User $user): bool => $user->is_active && $user->hasPermissionTo('manage-users'));
         Gate::define('manage-roles', fn (User $user): bool => $user->is_active && $user->hasPermissionTo('manage-roles'));
-        Gate::define('manage-sql-backup', fn (User $user): bool => $user->is_active && $user->hasRole('admin'));
+        Gate::define('manage-sql-backup', fn (User $user): bool => $user->is_active && $user->hasPermissionTo('manage-sql-backup'));
 
         Livewire::addPersistentMiddleware([
             EnsureUserIsActive::class,

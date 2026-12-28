@@ -25,7 +25,7 @@ class ImportExportController extends Controller
 {
     public function downloadTemplate(Request $request, string $entity, ImportSchemaRegistry $registry): BinaryFileResponse
     {
-        abort_unless($request->user()?->can('import-export'), 403);
+        abort_unless($request->user()?->can('import-data'), 403);
 
         $entityType = ImportEntityType::tryFrom($entity);
         abort_if($entityType === null, 404);
@@ -40,7 +40,7 @@ class ImportExportController extends Controller
 
     public function export(Request $request, string $entity, OdpCapacityService $capacityService): BinaryFileResponse
     {
-        abort_unless($request->user()?->can('import-export'), 403);
+        abort_unless($request->user()?->can('export-data'), 403);
 
         $export = match ($entity) {
             'areas' => new AreaExport,
@@ -102,7 +102,7 @@ class ImportExportController extends Controller
 
     public function downloadErrors(Request $request, ImportBatch $batch): BinaryFileResponse
     {
-        abort_unless($request->user()?->can('import-export'), 403);
+        abort_unless($request->user()?->can('import-data'), 403);
         abort_if($batch->errors()->count() === 0, 404);
 
         $filename = sprintf('laporan-error-import-%d-%s.xlsx', $batch->id, $batch->entity_type->value);

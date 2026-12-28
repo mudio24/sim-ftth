@@ -9,7 +9,7 @@ class OdcPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->is_active && $user->hasPermissionTo('view-network');
+        return $user->is_active && $user->hasPermissionTo('odcs.view');
     }
 
     public function view(User $user, Odc $odc): bool
@@ -19,16 +19,16 @@ class OdcPolicy
 
     public function create(User $user): bool
     {
-        return $user->is_active && $user->hasPermissionTo('manage-network');
+        return $user->is_active && $user->hasPermissionTo('odcs.create');
     }
 
     public function update(User $user, Odc $odc): bool
     {
-        return $this->create($user);
+        return $user->is_active && $user->hasPermissionTo('odcs.edit');
     }
 
     public function delete(User $user, Odc $odc): bool
     {
-        return $this->create($user);
+        return $user->is_active && $user->hasPermissionTo('odcs.delete');
     }
 }

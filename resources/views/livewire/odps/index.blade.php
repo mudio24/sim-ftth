@@ -9,14 +9,16 @@
         ]"
     >
         <x-slot:actions>
-            <a href="{{ route('odps.map') }}" class="inline-flex min-h-8 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
-                Peta ODP
-            </a>
-            @if ($canManage)
+            @can('map.view')
+                <a href="{{ route('odps.map') }}" class="inline-flex min-h-8 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
+                    Peta ODP
+                </a>
+            @endcan
+            @can('odps.create')
                 <a href="{{ route('odps.create') }}" class="noc-box-blue inline-flex min-h-8 items-center justify-center rounded-xl px-3 py-1.5 text-xs font-bold transition hover:brightness-110 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
                     + Tambah ODP
                 </a>
-            @endif
+            @endcan
         </x-slot:actions>
     </x-page-header>
 
@@ -75,13 +77,15 @@
                     </div>
 
                     @if ($capacity !== 'all')
-                        <a
-                            href="{{ route('odps.map', ['layerFilter' => 'odps', 'capacityFilter' => $capacity]) }}"
-                            wire:navigate
-                            class="inline-flex min-h-8 items-center text-xs font-semibold text-sky-700 hover:underline"
-                        >
-                            Lihat di Peta &rarr;
-                        </a>
+                        @can('map.view')
+                            <a
+                                href="{{ route('odps.map', ['layerFilter' => 'odps', 'capacityFilter' => $capacity]) }}"
+                                wire:navigate
+                                class="inline-flex min-h-8 items-center text-xs font-semibold text-sky-700 hover:underline"
+                            >
+                                Lihat di Peta &rarr;
+                            </a>
+                        @endcan
                     @endif
                 </div>
 
@@ -238,18 +242,22 @@
                                     <x-action-dropdown width="w-52">
                                         <a href="{{ route('odps.show', $odp) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail ODP</a>
                                         @if ($odp->latitude !== null && $odp->longitude !== null)
-                                            <a href="{{ route('odps.map', ['layerFilter' => 'odps', 'search' => $odp->code]) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-sky-700 hover:bg-sky-50">Lihat di Peta Jaringan</a>
+                                            @can('map.view')
+                                                <a href="{{ route('odps.map', ['layerFilter' => 'odps', 'search' => $odp->code]) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-sky-700 hover:bg-sky-50">Lihat di Peta Jaringan</a>
+                                            @endcan
                                         @endif
                                         <a href="{{ route('odps.ports', $odp) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Manajemen port</a>
-                                        @if ($canManage)
+                                        @can('odps.edit')
                                             <a href="{{ route('odps.edit', $odp) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit ODP</a>
                                             <button type="button" wire:click="toggleActive({{ $odp->id }})" class="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100">
                                                 {{ $odp->status === \App\Enums\OdpStatus::Active ? 'Nonaktifkan' : 'Aktifkan' }}
                                             </button>
+                                        @endcan
+                                        @can('odps.delete')
                                             <button type="button" wire:click="confirmDelete({{ $odp->id }})" class="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">
                                                 Hapus
                                             </button>
-                                        @endif
+                                        @endcan
                                     </x-action-dropdown>
                                 </div>
                             </td>
@@ -313,9 +321,9 @@
                                     :compact="true"
                                 />
                                 <a href="{{ route('odps.ports', $odp) }}" class="inline-flex min-h-8 items-center rounded-lg border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-800">Port</a>
-                                @if ($canManage)
+                                @can('odps.edit')
                                     <a href="{{ route('odps.edit', $odp) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Edit</a>
-                                @endif
+                                @endcan
                             </div>
                         </div>
                     </article>

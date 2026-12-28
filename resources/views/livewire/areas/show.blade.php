@@ -11,13 +11,15 @@
     >
         <x-slot:actions>
             <a href="{{ route('areas.index') }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">&larr; Daftar wilayah</a>
-            @if ($canManage)
+            @can('areas.edit')
                 <a href="{{ route('areas.edit', $area) }}" class="noc-box-blue inline-flex min-h-10 items-center rounded-xl px-4 py-2 text-sm font-bold">Edit</a>
                 <button type="button" wire:click="toggleStatus" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">
                     {{ $area->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                 </button>
+            @endcan
+            @can('areas.delete')
                 <button type="button" wire:click="confirmDelete" class="inline-flex min-h-10 items-center rounded-xl bg-rose-700 px-4 py-2 text-sm font-semibold text-white">Hapus</button>
-            @endif
+            @endcan
         </x-slot:actions>
     </x-page-header>
 
@@ -79,7 +81,7 @@
             <div class="mx-6 mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-semibold text-rose-700">{{ $villageError }}</div>
         @endif
 
-        @if ($canManage)
+        @can('areas.edit')
             <div class="grid grid-cols-1 items-start gap-4 border-b border-slate-200 bg-slate-50/70 p-5 lg:grid-cols-2">
                 <form wire:submit="addVillage" class="space-y-3">
                     <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Tambah 1 desa</p>
@@ -106,7 +108,7 @@
                     </div>
                 </form>
             </div>
-        @endif
+        @endcan
 
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200 text-left text-xs">
@@ -117,7 +119,7 @@
                         <th class="px-5 py-3 font-semibold">Kabupaten</th>
                         <th class="px-5 py-3 font-semibold">Pelanggan</th>
                         <th class="px-5 py-3 font-semibold">Cakupan</th>
-                        @if ($canManage)<th class="px-5 py-3 text-right font-semibold">Aksi</th>@endif
+                        @can('areas.edit')<th class="px-5 py-3 text-right font-semibold">Aksi</th>@endcan
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -138,15 +140,15 @@
                                     {{ $village->is_covered ? 'Tercover' : 'Rencana' }}
                                 </span>
                             </td>
-                            @if ($canManage)
+                            @can('areas.edit')
                                 <td class="whitespace-nowrap px-5 py-3 text-right">
                                     <button type="button" wire:click="toggleVillageCoverage({{ $village->id }})" class="mr-2 font-semibold text-sky-700 hover:underline">Toggle</button>
                                     <button type="button" wire:click="deleteVillage({{ $village->id }})" class="font-semibold text-rose-700 hover:underline">Hapus</button>
                                 </td>
-                            @endif
+                            @endcan
                         </tr>
                     @empty
-                        <tr><td colspan="{{ $canManage ? 6 : 5 }}" class="px-5 py-8 text-center text-slate-500">Belum ada data desa untuk wilayah ini.</td></tr>
+                        <tr><td colspan="{{ auth()->user()?->can('areas.edit') ? 6 : 5 }}" class="px-5 py-8 text-center text-slate-500">Belum ada data desa untuk wilayah ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -157,9 +159,9 @@
     <article class="noc-card overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
             <h2 class="text-base font-bold text-slate-900">Daftar POP di wilayah ini ({{ $pops->count() }})</h2>
-            @if ($canManage)
+            @can('pops.create')
                 <a href="{{ route('pops.create', ['area_id' => $area->id]) }}" class="noc-box-blue inline-flex min-h-9 items-center rounded-xl px-3.5 py-1.5 text-xs font-bold">+ Tambah POP</a>
-            @endif
+            @endcan
         </div>
         <div class="grid grid-cols-1 gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
             @forelse ($pops as $pop)
@@ -183,9 +185,9 @@
                 <h2 class="text-base font-bold text-slate-900">Daftar OLT di wilayah ini</h2>
                 <p class="mt-0.5 text-xs text-slate-500">Perangkat OLT yang terdaftar pada wilayah {{ $area->name }}.</p>
             </div>
-            @if ($canManage)
+            @can('olts.create')
                 <a href="{{ route('olts.create', ['area_id' => $area->id]) }}" class="noc-box-blue inline-flex min-h-9 items-center rounded-xl px-3.5 py-1.5 text-xs font-bold">+ Tambah OLT</a>
-            @endif
+            @endcan
         </div>
 
         <div class="overflow-x-auto">

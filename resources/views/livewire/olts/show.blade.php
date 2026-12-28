@@ -11,13 +11,15 @@
     >
         <x-slot:actions>
             <a href="{{ route('olts.index') }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">&larr; Daftar OLT</a>
-            @if ($canManage)
+            @can('olts.edit')
                 <a href="{{ route('olts.edit', $olt) }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Edit</a>
                 <button type="button" wire:click="toggleStatus" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                     {{ $olt->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                 </button>
+            @endcan
+            @can('olts.delete')
                 <button type="button" wire:click="confirmDelete" class="inline-flex min-h-10 items-center rounded-xl bg-rose-700 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-800">Hapus</button>
-            @endif
+            @endcan
         </x-slot:actions>
     </x-page-header>
 
@@ -103,7 +105,7 @@
                 <p class="mt-0.5 text-sm text-slate-500">Port PON yang terhubung ke {{ $olt->name }}.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-                @if ($canManageCustomers)
+                @can('customers.create')
                     <button
                         type="button"
                         @click="$dispatch('open-quick-add-customer')"
@@ -111,12 +113,12 @@
                     >
                         + Tambah Pelanggan
                     </button>
-                @endif
-                @if ($canManage)
+                @endcan
+                @can('pons.create')
                     <a href="{{ route('pons.create', ['olt_id' => $olt->id]) }}" wire:navigate class="inline-flex min-h-9 items-center rounded-xl bg-sky-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-800">
                         + Tambah PON
                     </a>
-                @endif
+                @endcan
             </div>
         </div>
 
@@ -163,7 +165,7 @@
         :modalError="$deleteModalError"
     />
 
-    @if ($canManageCustomers)
+    @can('customers.create')
         <livewire:components.quick-add-customer-modal :olt-id="$olt->id" :key="'quick-add-olt-'.$olt->id" />
-    @endif
+    @endcan
 </section>

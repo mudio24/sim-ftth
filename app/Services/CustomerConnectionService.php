@@ -16,7 +16,11 @@ use DateTimeInterface;
 use DomainException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Throwable;
 
 class CustomerConnectionService
 {
@@ -115,6 +119,91 @@ class CustomerConnectionService
 
             return $target->fresh();
         });
+    }
+
+    /**
+     * Simpan, ganti, atau hapus 3 entri foto dokumen pelanggan (KTP, rumah, regis).
+     *
+     * @param  array<string, UploadedFile|null>  $uploadedFiles
+     * @param  list<string>  $removeTypes
+     */
+    public function syncPhotos(Customer $customer, array $uploadedFiles, array $removeTypes, User $actor): Customer
+    {
+        $uploads = [];
+        foreach (Customer::photoTypes() as $type) {
+            if (($uploadedFiles[$type] ?? null) instanceof UploadedFile) {
+                $uploads[$type] = $uploadedFiles[$type];
+            }
+        }
+
+        $removals = array_values(array_intersect(Customer::photoTypes(), $removeTypes));
+        if ($uploads === [] && $removals === []) {
+            return $customer;
+        }
+
+        $disk = Storage::disk('local');
+        $writtenPaths = [];
+
+        foreach ($uploads as $type => $file) {
+            $extension = $file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'jpg';
+            $filename = $type.'-'.Str::uuid()->toString().'.'.strtolower($extension);
+            $writtenPaths[$type] = $file->storeAs('customer-photos/'.$customer->id, $filename, 'local');
+        }
+
+        $oldPathsToDelete = [];
+
+        try {
+            $updated = DB::transaction(function () use ($customer, $writtenPaths, $removals, $actor, &$oldPathsToDelete): Customer {
+                $locked = Customer::query()->lockForUpdate()->findOrFail($customer->id);
+                $updatedTypes = [];
+                $removedTypes = [];
+
+                foreach (Customer::PHOTO_FIELDS as $type => $meta) {
+                    $column = $meta['column'];
+                    $currentPath = $locked->{$column};
+
+                    if (isset($writtenPaths[$type])) {
+                        if (is_string($currentPath) && $currentPath !== '' && $currentPath !== $writtenPaths[$type]) {
+                            $oldPathsToDelete[] = $currentPath;
+                        }
+                        $locked->{$column} = $writtenPaths[$type];
+                        $updatedTypes[] = $type;
+                    } elseif (in_array($type, $removals, true) && is_string($currentPath) && $currentPath !== '') {
+                        $oldPathsToDelete[] = $currentPath;
+                        $locked->{$column} = null;
+                        $removedTypes[] = $type;
+                    }
+                }
+
+                if ($updatedTypes !== [] || $removedTypes !== []) {
+                    $locked->save();
+
+                    $this->recordActivity($actor, 'customer.photos_updated', $locked, [
+                        'name' => $locked->name,
+                        'updated_types' => $updatedTypes,
+                        'removed_types' => $removedTypes,
+                    ]);
+                }
+
+                return $locked->fresh();
+            });
+        } catch (Throwable $exception) {
+            foreach ($writtenPaths as $path) {
+                if (is_string($path) && $path !== '') {
+                    $disk->delete($path);
+                }
+            }
+
+            throw $exception;
+        }
+
+        foreach (array_unique($oldPathsToDelete) as $oldPath) {
+            if (! in_array($oldPath, $writtenPaths, true)) {
+                $disk->delete($oldPath);
+            }
+        }
+
+        return $updated;
     }
 
     /**

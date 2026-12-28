@@ -18,8 +18,12 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
         <meta name="apple-mobile-web-app-title" content="{{ $brand['app_name'] }}">
+        @php
+            $pwaIconQuery = $brand['logo_url'] ? parse_url($brand['logo_url'], PHP_URL_QUERY) : null;
+            $appleTouchIconUrl = route('pwa.icon', ['size' => 192]).($pwaIconQuery ? '?'.$pwaIconQuery : '');
+        @endphp
         <link rel="manifest" href="{{ route('pwa.manifest') }}">
-        <link rel="apple-touch-icon" href="{{ route('pwa.icon', ['size' => 192]) }}">
+        <link rel="apple-touch-icon" href="{{ $appleTouchIconUrl }}">
         <title>{{ isset($title) ? $title.' | ' : '' }}{{ $brand['app_name'] }}</title>
         @if ($brand['logo_url'])
             <link rel="icon" type="{{ $brand['logo_mime'] }}" href="{{ $brand['logo_url'] }}">

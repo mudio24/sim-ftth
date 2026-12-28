@@ -127,6 +127,11 @@ class Profile extends Component
 
         return view('livewire.profile', [
             'roles' => $user->getRoleNames(),
+            'permissionGroups' => User::permissionGroups(),
+            'permissionMatrix' => User::permissionMatrix(),
+            'permissionExtras' => User::permissionExtras(),
+            'effectivePermissions' => $user->getAllPermissions()->pluck('name')->all(),
+            'useCustomPermissions' => (bool) $user->use_custom_permissions,
         ])->layout('components.layouts.app', [
             'title' => 'Profil',
             'pageTitle' => 'Profil pengguna',

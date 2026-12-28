@@ -11,7 +11,7 @@ class OdpNotePolicy
     {
         return $user->is_active && (
             $user->hasPermissionTo('manage-odp-notes')
-            || $user->hasPermissionTo('manage-network')
+            || $user->hasPermissionTo('odps.edit')
         );
     }
 
@@ -21,7 +21,7 @@ class OdpNotePolicy
             return false;
         }
 
-        if ($user->hasPermissionTo('manage-network')) {
+        if ($user->hasPermissionTo('odps.edit')) {
             return true;
         }
 

@@ -25,6 +25,7 @@ class ResetPassword extends Component
     {
         Gate::authorize('manage-users');
         abort_if($user->is(Auth::user()), 403);
+        abort_if($user->hasRole('admin') && ! Auth::user()?->hasRole('admin'), 403);
         $this->userId = $user->id;
     }
 
@@ -56,6 +57,7 @@ class ResetPassword extends Component
         $target = DB::transaction(function () use ($validated): User {
             $target = User::query()->lockForUpdate()->findOrFail($this->userId);
             abort_if($target->is(Auth::user()), 403);
+            abort_if($target->hasRole('admin') && ! Auth::user()?->hasRole('admin'), 403);
 
             $target->password = $validated['password'];
             $target->save();
@@ -86,6 +88,7 @@ class ResetPassword extends Component
         Gate::authorize('manage-users');
         $user = User::query()->findOrFail($this->userId);
         abort_if($user->is(Auth::user()), 403);
+        abort_if($user->hasRole('admin') && ! Auth::user()?->hasRole('admin'), 403);
 
         return view('livewire.users.reset-password', compact('user'))
             ->layout('components.layouts.app', [

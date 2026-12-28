@@ -48,8 +48,13 @@ class Index extends Component
     {
         Gate::authorize('viewAny', ImportBatch::class);
 
+        $canImportData = Gate::allows('import-data');
+        $canExportData = Gate::allows('export-data');
         $canManageSql = Gate::allows('manage-sql-backup');
-        $method = $this->method === 'sql' && $canManageSql ? 'sql' : 'excel';
+        $canUseExcel = $canImportData || $canExportData;
+        $method = $this->method === 'sql' && $canManageSql
+            ? 'sql'
+            : ($canUseExcel ? 'excel' : ($canManageSql ? 'sql' : 'excel'));
         $this->method = $method;
 
         $batches = ImportBatch::query()
@@ -77,6 +82,8 @@ class Index extends Component
                 ['key' => 'ports', 'label' => 'Export Port ODP', 'desc' => 'Detail seluruh port ODP, status, dan pelanggan aktif'],
                 ['key' => 'customers', 'label' => 'Export Pelanggan', 'desc' => 'Data pelanggan, paket, status, ODP, port, dan SN ONU'],
             ],
+            'canImportData' => $canImportData,
+            'canExportData' => $canExportData,
             'canManageSql' => $canManageSql,
             'method' => $method,
             'safetyBackups' => $method === 'sql' ? $sqlBackup->listSafetyBackups() : [],

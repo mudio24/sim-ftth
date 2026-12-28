@@ -71,8 +71,12 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
         <meta name="apple-mobile-web-app-title" content="{{ $brand['app_name'] }}">
+        @php
+            $pwaIconQuery = $brand['logo_url'] ? parse_url($brand['logo_url'], PHP_URL_QUERY) : null;
+            $appleTouchIconUrl = route('pwa.icon', ['size' => 192]).($pwaIconQuery ? '?'.$pwaIconQuery : '');
+        @endphp
         <link rel="manifest" href="{{ route('pwa.manifest') }}">
-        <link rel="apple-touch-icon" href="{{ route('pwa.icon', ['size' => 192]) }}">
+        <link rel="apple-touch-icon" href="{{ $appleTouchIconUrl }}">
         <title>{{ isset($title) ? $title.' | ' : '' }}{{ $brand['app_name'] }}</title>
         @if ($brand['logo_url'])
             <link rel="icon" type="{{ $brand['logo_mime'] }}" href="{{ $brand['logo_url'] }}">
@@ -239,7 +243,7 @@
                                     </a>
                                 </li>
                             @endcan
-                            @can('view-network')
+                            @can('customers.view')
                                 <li>
                                     <a
                                         href="{{ route('customers.index') }}"
@@ -262,119 +266,131 @@
                     </div>
 
                     {{-- Manajemen Jaringan --}}
-                    @can('view-network')
+                    @canany(['areas.view', 'pops.view', 'olts.view', 'pons.view', 'odcs.view', 'odps.view'])
                         <div>
                             <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Manajemen Jaringan</p>
                             <ul class="mt-2.5 space-y-1">
-                                <li>
-                                    <a
-                                        href="{{ route('areas.index') }}"
-                                        wire:navigate
-                                        @click="mobileMenuOpen = false"
-                                        @class([
-                                            'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                            'noc-box-blue font-semibold' => request()->routeIs('areas.*'),
-                                            'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('areas.*'),
-                                        ])
-                                    >
-                                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('areas.*') ? 'bg-yellow-300' : 'bg-sky-500/70' }}"></span>
-                                        <span>Wilayah</span>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a
-                                        href="{{ route('pops.index') }}"
-                                        wire:navigate
-                                        @click="mobileMenuOpen = false"
-                                        @class([
-                                            'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                            'noc-box-blue font-semibold' => request()->routeIs('pops.*'),
-                                            'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('pops.*'),
-                                        ])
-                                    >
-                                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('pops.*') ? 'bg-yellow-300' : 'bg-blue-500/70' }}"></span>
-                                        <span>POP</span>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a
-                                        href="{{ route('olts.index') }}"
-                                        wire:navigate
-                                        @click="mobileMenuOpen = false"
-                                        @class([
-                                            'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                            'noc-box-blue font-semibold' => request()->routeIs('olts.*'),
-                                            'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('olts.*'),
-                                        ])
-                                    >
-                                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('olts.*') ? 'bg-yellow-300' : 'bg-sky-500/70' }}"></span>
-                                        <span>OLT</span>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a
-                                        href="{{ route('pons.index') }}"
-                                        wire:navigate
-                                        @click="mobileMenuOpen = false"
-                                        @class([
-                                            'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                            'noc-box-blue font-semibold' => request()->routeIs('pons.*'),
-                                            'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('pons.*'),
-                                        ])
-                                    >
-                                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('pons.*') ? 'bg-yellow-300' : 'bg-cyan-500/70' }}"></span>
-                                        <span>PON</span>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a
-                                        href="{{ route('odcs.index') }}"
-                                        wire:navigate
-                                        @click="mobileMenuOpen = false"
-                                        @class([
-                                            'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
-                                            'noc-box-blue font-semibold' => request()->routeIs('odcs.*'),
-                                            'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('odcs.*'),
-                                        ])
-                                    >
-                                        <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('odcs.*') ? 'bg-yellow-300' : 'bg-orange-500/80' }}"></span>
-                                        <span>ODC</span>
-                                    </a>
-                                </li>
-                                <li>
-                                    <a
-                                        href="{{ route('odps.index') }}"
-                                        wire:navigate
-                                        @click="mobileMenuOpen = false"
-                                        @class([
-                                            'flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition',
-                                            'noc-box-blue font-semibold' => request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports'),
-                                            'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports'),
-                                        ])
-                                    >
-                                        <span class="flex items-center gap-3">
-                                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports') ? 'bg-yellow-300' : 'bg-amber-500/80' }}"></span>
-                                            <span>ODP</span>
-                                        </span>
-                                        @if ($alerts['full_odps'] > 0)
-                                            <span class="noc-box-amber rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums">{{ $alerts['full_odps'] }}</span>
-                                        @endif
-                                    </a>
-                                </li>
-                                <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400 dark:text-slate-500" aria-disabled="true">
-                                    <span>Port ODP</span>
-                                    <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800/80 dark:text-slate-400">Via ODP</span>
-                                </li>
+                                @can('areas.view')
+                                    <li>
+                                        <a
+                                            href="{{ route('areas.index') }}"
+                                            wire:navigate
+                                            @click="mobileMenuOpen = false"
+                                            @class([
+                                                'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                                                'noc-box-blue font-semibold' => request()->routeIs('areas.*'),
+                                                'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('areas.*'),
+                                            ])
+                                        >
+                                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('areas.*') ? 'bg-yellow-300' : 'bg-sky-500/70' }}"></span>
+                                            <span>Wilayah</span>
+                                        </a>
+                                    </li>
+                                @endcan
+                                @can('pops.view')
+                                    <li>
+                                        <a
+                                            href="{{ route('pops.index') }}"
+                                            wire:navigate
+                                            @click="mobileMenuOpen = false"
+                                            @class([
+                                                'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                                                'noc-box-blue font-semibold' => request()->routeIs('pops.*'),
+                                                'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('pops.*'),
+                                            ])
+                                        >
+                                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('pops.*') ? 'bg-yellow-300' : 'bg-blue-500/70' }}"></span>
+                                            <span>POP</span>
+                                        </a>
+                                    </li>
+                                @endcan
+                                @can('olts.view')
+                                    <li>
+                                        <a
+                                            href="{{ route('olts.index') }}"
+                                            wire:navigate
+                                            @click="mobileMenuOpen = false"
+                                            @class([
+                                                'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                                                'noc-box-blue font-semibold' => request()->routeIs('olts.*'),
+                                                'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('olts.*'),
+                                            ])
+                                        >
+                                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('olts.*') ? 'bg-yellow-300' : 'bg-sky-500/70' }}"></span>
+                                            <span>OLT</span>
+                                        </a>
+                                    </li>
+                                @endcan
+                                @can('pons.view')
+                                    <li>
+                                        <a
+                                            href="{{ route('pons.index') }}"
+                                            wire:navigate
+                                            @click="mobileMenuOpen = false"
+                                            @class([
+                                                'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                                                'noc-box-blue font-semibold' => request()->routeIs('pons.*'),
+                                                'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('pons.*'),
+                                            ])
+                                        >
+                                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('pons.*') ? 'bg-yellow-300' : 'bg-cyan-500/70' }}"></span>
+                                            <span>PON</span>
+                                        </a>
+                                    </li>
+                                @endcan
+                                @can('odcs.view')
+                                    <li>
+                                        <a
+                                            href="{{ route('odcs.index') }}"
+                                            wire:navigate
+                                            @click="mobileMenuOpen = false"
+                                            @class([
+                                                'flex min-h-10 items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition',
+                                                'noc-box-blue font-semibold' => request()->routeIs('odcs.*'),
+                                                'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('odcs.*'),
+                                            ])
+                                        >
+                                            <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('odcs.*') ? 'bg-yellow-300' : 'bg-orange-500/80' }}"></span>
+                                            <span>ODC</span>
+                                        </a>
+                                    </li>
+                                @endcan
+                                @can('odps.view')
+                                    <li>
+                                        <a
+                                            href="{{ route('odps.index') }}"
+                                            wire:navigate
+                                            @click="mobileMenuOpen = false"
+                                            @class([
+                                                'flex min-h-10 items-center justify-between rounded-xl px-3 py-2 text-sm font-medium transition',
+                                                'noc-box-blue font-semibold' => request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports'),
+                                                'text-slate-700 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80 dark:hover:text-white' => ! request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports'),
+                                            ])
+                                        >
+                                            <span class="flex items-center gap-3">
+                                                <span class="h-1.5 w-1.5 rounded-full {{ request()->routeIs('odps.index', 'odps.create', 'odps.show', 'odps.edit', 'odps.ports') ? 'bg-yellow-300' : 'bg-amber-500/80' }}"></span>
+                                                <span>ODP</span>
+                                            </span>
+                                            @if ($alerts['full_odps'] > 0)
+                                                <span class="noc-box-amber rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tabular-nums">{{ $alerts['full_odps'] }}</span>
+                                            @endif
+                                        </a>
+                                    </li>
+                                    <li class="flex min-h-9 items-center justify-between rounded-xl px-3 py-2 text-sm text-slate-400 dark:text-slate-500" aria-disabled="true">
+                                        <span>Port ODP</span>
+                                        <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800/80 dark:text-slate-400">Via ODP</span>
+                                    </li>
+                                @endcan
                             </ul>
                         </div>
-                    @endcan
+                    @endcanany
 
                     {{-- Pelanggan & Koneksi --}}
-                    @canany(['manage-customers', 'view-network', 'view-connection-history'])
+                    @canany(['customers.view', 'view-connection-history'])
                         <div>
                             <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Pelanggan</p>
                             <ul class="mt-2.5 space-y-1">
-                                @canany(['manage-customers', 'view-network'])
+                                @can('customers.view')
                                     <li>
                                         <a
                                             href="{{ route('customers.index') }}"
@@ -392,7 +408,7 @@
                                             <span>Data pelanggan</span>
                                         </a>
                                     </li>
-                                @endcanany
+                                @endcan
                                 @can('view-connection-history')
                                     <li>
                                         <a
@@ -417,7 +433,7 @@
                     @endcanany
 
                     {{-- Monitoring & Lapangan --}}
-                    @canany(['view-capacity', 'view-network', 'manage-odp-notes', 'manage-odp-photos'])
+                    @canany(['view-capacity', 'map.view', 'manage-odp-notes', 'manage-odp-photos'])
                         <div>
                             <p class="px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Monitoring</p>
                             <ul class="mt-2.5 space-y-1">
@@ -436,7 +452,7 @@
                                         </a>
                                     </li>
                                 @endcan
-                                @can('view-network')
+                                @can('map.view')
                                     @php
                                         $activeMapLayer = request()->routeIs('odps.map') ? request()->query('layerFilter', 'all') : null;
                                     @endphp

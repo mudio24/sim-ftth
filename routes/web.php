@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\BrandingController;
+use App\Http\Controllers\CustomerPhotoController;
 use App\Http\Controllers\ImportExportController;
 use App\Http\Controllers\OdpPhotoController;
 use App\Livewire\ActivityLogs;
@@ -70,56 +71,60 @@ Route::middleware(['auth', 'active'])->group(function () {
         ->name('activity-logs.index');
 
     Route::prefix('areas')->name('areas.')->group(function () {
-        Route::get('/', AreaIndex::class)->middleware('can:view-network')->name('index');
-        Route::get('/create', AreaForm::class)->middleware('can:manage-network')->name('create');
-        Route::get('/{area}', AreaShow::class)->middleware('can:view-network')->name('show');
-        Route::get('/{area}/edit', AreaForm::class)->middleware('can:manage-network')->name('edit');
+        Route::get('/', AreaIndex::class)->middleware('can:areas.view')->name('index');
+        Route::get('/create', AreaForm::class)->middleware('can:areas.create')->name('create');
+        Route::get('/{area}', AreaShow::class)->middleware('can:areas.view')->name('show');
+        Route::get('/{area}/edit', AreaForm::class)->middleware('can:areas.edit')->name('edit');
     });
 
     Route::prefix('pops')->name('pops.')->group(function () {
-        Route::get('/', PopIndex::class)->middleware('can:view-network')->name('index');
-        Route::get('/create', PopForm::class)->middleware('can:manage-network')->name('create');
-        Route::get('/{pop}', PopShow::class)->middleware('can:view-network')->name('show');
-        Route::get('/{pop}/edit', PopForm::class)->middleware('can:manage-network')->name('edit');
+        Route::get('/', PopIndex::class)->middleware('can:pops.view')->name('index');
+        Route::get('/create', PopForm::class)->middleware('can:pops.create')->name('create');
+        Route::get('/{pop}', PopShow::class)->middleware('can:pops.view')->name('show');
+        Route::get('/{pop}/edit', PopForm::class)->middleware('can:pops.edit')->name('edit');
     });
 
     Route::prefix('olts')->name('olts.')->group(function () {
-        Route::get('/', OltIndex::class)->middleware('can:view-network')->name('index');
-        Route::get('/create', OltForm::class)->middleware('can:manage-network')->name('create');
-        Route::get('/{olt}', OltShow::class)->middleware('can:view-network')->name('show');
-        Route::get('/{olt}/edit', OltForm::class)->middleware('can:manage-network')->name('edit');
+        Route::get('/', OltIndex::class)->middleware('can:olts.view')->name('index');
+        Route::get('/create', OltForm::class)->middleware('can:olts.create')->name('create');
+        Route::get('/{olt}', OltShow::class)->middleware('can:olts.view')->name('show');
+        Route::get('/{olt}/edit', OltForm::class)->middleware('can:olts.edit')->name('edit');
     });
 
     Route::prefix('pons')->name('pons.')->group(function () {
-        Route::get('/', PonIndex::class)->middleware('can:view-network')->name('index');
-        Route::get('/create', PonForm::class)->middleware('can:manage-network')->name('create');
-        Route::get('/{pon}', PonShow::class)->middleware('can:view-network')->name('show');
-        Route::get('/{pon}/edit', PonForm::class)->middleware('can:manage-network')->name('edit');
+        Route::get('/', PonIndex::class)->middleware('can:pons.view')->name('index');
+        Route::get('/create', PonForm::class)->middleware('can:pons.create')->name('create');
+        Route::get('/{pon}', PonShow::class)->middleware('can:pons.view')->name('show');
+        Route::get('/{pon}/edit', PonForm::class)->middleware('can:pons.edit')->name('edit');
     });
 
     Route::prefix('odcs')->name('odcs.')->group(function () {
-        Route::get('/', OdcIndex::class)->middleware('can:view-network')->name('index');
-        Route::get('/create', OdcForm::class)->middleware('can:manage-network')->name('create');
-        Route::get('/{odc}', OdcShow::class)->middleware('can:view-network')->name('show');
-        Route::get('/{odc}/edit', OdcForm::class)->middleware('can:manage-network')->name('edit');
+        Route::get('/', OdcIndex::class)->middleware('can:odcs.view')->name('index');
+        Route::get('/create', OdcForm::class)->middleware('can:odcs.create')->name('create');
+        Route::get('/{odc}', OdcShow::class)->middleware('can:odcs.view')->name('show');
+        Route::get('/{odc}/edit', OdcForm::class)->middleware('can:odcs.edit')->name('edit');
     });
 
     Route::prefix('odps')->name('odps.')->group(function () {
-        Route::get('/', OdpIndex::class)->middleware('can:view-network')->name('index');
-        Route::get('/create', OdpForm::class)->middleware('can:manage-network')->name('create');
-        Route::get('/map', OdpMap::class)->middleware('can:view-network')->name('map');
-        Route::get('/{odp}', OdpShow::class)->middleware('can:view-network')->name('show');
-        Route::get('/{odp}/edit', OdpForm::class)->middleware('can:manage-network')->name('edit');
-        Route::get('/{odp}/ports', OdpManagePorts::class)->middleware('can:view-network')->name('ports');
-        Route::get('/{odp}/photos/{photo}', [OdpPhotoController::class, 'show'])->middleware('can:view-network')->name('photos.show');
+        Route::get('/', OdpIndex::class)->middleware('can:odps.view')->name('index');
+        Route::get('/create', OdpForm::class)->middleware('can:odps.create')->name('create');
+        Route::get('/map', OdpMap::class)->middleware('can:map.view')->name('map');
+        Route::get('/{odp}', OdpShow::class)->middleware('can:odps.view')->name('show');
+        Route::get('/{odp}/edit', OdpForm::class)->middleware('can:odps.edit')->name('edit');
+        Route::get('/{odp}/ports', OdpManagePorts::class)->middleware('can:odps.view')->name('ports');
+        Route::get('/{odp}/photos/{photo}', [OdpPhotoController::class, 'show'])->middleware('can:odps.view')->name('photos.show');
     });
 
     Route::prefix('customers')->name('customers.')->group(function () {
-        Route::get('/', CustomerIndex::class)->middleware('can:view-network')->name('index');
-        Route::get('/create', CustomerForm::class)->middleware('can:manage-customers')->name('create');
-        Route::get('/{customer}', CustomerShow::class)->middleware('can:view-network')->name('show');
-        Route::get('/{customer}/edit', CustomerForm::class)->middleware('can:manage-customers')->name('edit');
-        Route::get('/{customer}/connection', CustomerManageConnection::class)->middleware('can:manage-customers')->name('connection');
+        Route::get('/', CustomerIndex::class)->middleware('can:customers.view')->name('index');
+        Route::get('/create', CustomerForm::class)->middleware('can:customers.create')->name('create');
+        Route::get('/{customer}', CustomerShow::class)->middleware('can:customers.view')->name('show');
+        Route::get('/{customer}/edit', CustomerForm::class)->middleware('can:customers.edit')->name('edit');
+        Route::get('/{customer}/connection', CustomerManageConnection::class)->middleware('can:customers.connection')->name('connection');
+        Route::get('/{customer}/photos/{type}', [CustomerPhotoController::class, 'show'])
+            ->whereIn('type', \App\Models\Customer::photoTypes())
+            ->middleware('can:customers.view')
+            ->name('photos.show');
     });
 
     Route::get('/connection-histories', ConnectionHistories::class)
@@ -128,11 +133,11 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::middleware('can:import-export')->prefix('import-export')->name('import-export.')->group(function () {
         Route::get('/', ImportExportIndex::class)->name('index');
-        Route::get('/import', ImportWizard::class)->name('import');
-        Route::get('/templates/{entity}', [ImportExportController::class, 'downloadTemplate'])->name('template');
-        Route::get('/export/{entity}', [ImportExportController::class, 'export'])->name('export');
+        Route::get('/import', ImportWizard::class)->middleware('can:import-data')->name('import');
+        Route::get('/templates/{entity}', [ImportExportController::class, 'downloadTemplate'])->middleware('can:import-data')->name('template');
+        Route::get('/export/{entity}', [ImportExportController::class, 'export'])->middleware('can:export-data')->name('export');
         Route::get('/batches/{batch}', ImportExportShowBatch::class)->name('batches.show');
-        Route::get('/batches/{batch}/errors', [ImportExportController::class, 'downloadErrors'])->name('batches.errors');
+        Route::get('/batches/{batch}/errors', [ImportExportController::class, 'downloadErrors'])->middleware('can:import-data')->name('batches.errors');
 
         Route::middleware('can:manage-sql-backup')->prefix('sql')->name('sql.')->group(function () {
             Route::get('/export', [ImportExportController::class, 'exportSql'])->name('export');

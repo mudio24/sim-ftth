@@ -14,6 +14,32 @@ class Customer extends Model
 {
     use HasFactory, SoftDeletes;
 
+    /**
+     * Definisi 3 entri foto dokumen & lokasi pelanggan.
+     *
+     * @var array<string, array{column: string, property: string, label: string, hint: string}>
+     */
+    public const PHOTO_FIELDS = [
+        'ktp' => [
+            'column' => 'ktp_photo_path',
+            'property' => 'ktpPhoto',
+            'label' => 'Foto KTP',
+            'hint' => 'Identitas KTP pelanggan',
+        ],
+        'house' => [
+            'column' => 'house_photo_path',
+            'property' => 'housePhoto',
+            'label' => 'Foto Rumah',
+            'hint' => 'Tampak depan rumah / lokasi pasang',
+        ],
+        'registration' => [
+            'column' => 'registration_photo_path',
+            'property' => 'registrationPhoto',
+            'label' => 'Foto Regis',
+            'hint' => 'Formulir / bukti registrasi pemasangan',
+        ],
+    ];
+
     protected $fillable = [
         'area_id',
         'area_village_id',
@@ -32,6 +58,9 @@ class Customer extends Model
         'rx_power_dbm',
         'mac_address',
         'notes',
+        'ktp_photo_path',
+        'house_photo_path',
+        'registration_photo_path',
     ];
 
     protected function casts(): array
@@ -69,6 +98,40 @@ class Customer extends Model
     public function opticalPowerHistories(): HasMany
     {
         return $this->hasMany(OpticalPowerHistory::class)->latest('measured_at')->latest('id');
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function photoTypes(): array
+    {
+        return array_keys(self::PHOTO_FIELDS);
+    }
+
+    public function photoPath(string $type): ?string
+    {
+        $meta = self::PHOTO_FIELDS[$type] ?? null;
+        if ($meta === null) {
+            return null;
+        }
+
+        $value = $this->{$meta['column']} ?? null;
+
+        return is_string($value) && $value !== '' ? $value : null;
+    }
+
+    public function photoUrl(string $type): ?string
+    {
+        $path = $this->photoPath($type);
+        if ($path === null) {
+            return null;
+        }
+
+        return route('customers.photos.show', [
+            'customer' => $this->id,
+            'type' => $type,
+            'v' => substr(md5($path), 0, 10),
+        ]);
     }
 
     /**

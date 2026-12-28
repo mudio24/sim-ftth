@@ -26,7 +26,9 @@ use Database\Seeders\RoleSeeder;
 use DomainException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -425,6 +427,125 @@ class CustomerAndConnectionTest extends TestCase
         Livewire::actingAs($admin)
             ->test(ConnectionHistories::class)
             ->assertOk();
+    }
+
+    public function test_customer_can_upload_view_replace_and_delete_ktp_house_and_registration_photos(): void
+    {
+        Storage::fake('local');
+
+        $admin = $this->createUser('admin');
+        $teknisi = $this->createUser('teknisi');
+        Role::findOrCreate('tanpa-akses-foto', 'web');
+        $noAccess = $this->createUser('tanpa-akses-foto');
+        $area = Area::factory()->create();
+
+        // 1. Create customer via CustomerForm with all 3 photos
+        Livewire::actingAs($admin)
+            ->test(CustomerForm::class)
+            ->set('areaId', (string) $area->id)
+            ->set('name', 'Pelanggan Foto Lengkap')
+            ->set('address', 'Jl. Kenanga No. 10')
+            ->set('status', 'pending')
+            ->set('ktpPhoto', UploadedFile::fake()->image('ktp.jpg', 320, 200))
+            ->set('housePhoto', UploadedFile::fake()->image('rumah.png', 320, 200))
+            ->set('registrationPhoto', UploadedFile::fake()->image('regis.webp', 320, 200))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $customer = Customer::query()->where('name', 'Pelanggan Foto Lengkap')->firstOrFail();
+        $this->assertNotNull($customer->ktp_photo_path);
+        $this->assertNotNull($customer->house_photo_path);
+        $this->assertNotNull($customer->registration_photo_path);
+
+        Storage::disk('local')->assertExists($customer->ktp_photo_path);
+        Storage::disk('local')->assertExists($customer->house_photo_path);
+        Storage::disk('local')->assertExists($customer->registration_photo_path);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'action' => 'customer.photos_updated',
+            'subject_type' => Customer::class,
+            'subject_id' => $customer->id,
+        ]);
+
+        // 2. Private streaming endpoint authorizes viewers and blocks unauthorized users/guests
+        auth()->logout();
+        $this->get(route('customers.photos.show', [$customer, 'ktp']))->assertRedirect(route('login'));
+
+        $this->actingAs($noAccess)
+            ->get(route('customers.photos.show', [$customer, 'ktp']))
+            ->assertForbidden();
+
+        foreach (['ktp', 'house', 'registration'] as $type) {
+            $this->actingAs($teknisi)
+                ->get(route('customers.photos.show', [$customer, $type]))
+                ->assertOk()
+                ->assertHeader('X-Content-Type-Options', 'nosniff');
+        }
+
+        // Teknisi cannot upload or delete customer photos without customers.edit
+        Livewire::actingAs($teknisi)
+            ->test(CustomerShow::class, ['customer' => $customer])
+            ->set('ktpPhoto', UploadedFile::fake()->image('hack.jpg', 100, 100))
+            ->call('uploadPhoto', 'ktp')
+            ->assertForbidden();
+
+        Livewire::actingAs($teknisi)
+            ->test(CustomerShow::class, ['customer' => $customer])
+            ->call('deletePhoto', 'ktp')
+            ->assertForbidden();
+
+        // 3. Edit form validates non-image uploads, replaces one photo and removes another
+        Livewire::actingAs($admin)
+            ->test(CustomerForm::class, ['customer' => $customer])
+            ->set('ktpPhoto', UploadedFile::fake()->create('bukan-gambar.pdf', 50, 'application/pdf'))
+            ->call('save')
+            ->assertHasErrors('ktp_photo');
+
+        $oldKtpPath = $customer->ktp_photo_path;
+        $oldHousePath = $customer->house_photo_path;
+
+        Livewire::actingAs($admin)
+            ->test(CustomerForm::class, ['customer' => $customer])
+            ->set('ktpPhoto', UploadedFile::fake()->image('ktp-baru.jpg', 320, 200))
+            ->call('clearPhoto', 'house')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $customer->refresh();
+        $this->assertNotNull($customer->ktp_photo_path);
+        $this->assertNotSame($oldKtpPath, $customer->ktp_photo_path);
+        Storage::disk('local')->assertMissing($oldKtpPath);
+        Storage::disk('local')->assertExists($customer->ktp_photo_path);
+
+        $this->assertNull($customer->house_photo_path);
+        Storage::disk('local')->assertMissing($oldHousePath);
+
+        // 4. CustomerShow inline upload & delete
+        Livewire::actingAs($admin)
+            ->test(CustomerShow::class, ['customer' => $customer])
+            ->assertSee('Dokumen &amp; Foto Pelanggan', false)
+            ->assertSee('Foto KTP')
+            ->assertSee('Foto Rumah')
+            ->assertSee('Foto Regis')
+            ->set('housePhoto', UploadedFile::fake()->image('rumah-detail.jpg', 300, 200))
+            ->call('uploadPhoto', 'house')
+            ->assertHasNoErrors();
+
+        $customer->refresh();
+        $this->assertNotNull($customer->house_photo_path);
+        Storage::disk('local')->assertExists($customer->house_photo_path);
+
+        $regPath = $customer->registration_photo_path;
+        Livewire::actingAs($admin)
+            ->test(CustomerShow::class, ['customer' => $customer])
+            ->call('deletePhoto', 'registration')
+            ->assertHasNoErrors();
+
+        $this->assertNull($customer->fresh()->registration_photo_path);
+        Storage::disk('local')->assertMissing($regPath);
+        $this->actingAs($admin)
+            ->get(route('customers.photos.show', [$customer, 'registration']))
+            ->assertNotFound();
     }
 
     private function createUser(string $role): User

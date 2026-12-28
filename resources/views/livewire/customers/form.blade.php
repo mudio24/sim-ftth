@@ -120,6 +120,96 @@
             </div>
         </div>
 
+        <div class="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5">
+            <div>
+                <h2 class="text-sm font-semibold text-slate-900">Dokumen &amp; Foto Pelanggan (opsional)</h2>
+                <p class="mt-0.5 text-xs text-slate-500">Unggah Foto KTP, Foto Rumah, dan Foto Regis (JPG, PNG, WEBP maksimal 5 MB per file).</p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                @foreach ($photoFields as $type => $meta)
+                    @php
+                        $prop = $meta['property'];
+                        $stagedFile = $this->{$prop};
+                        $existingUrl = $existingPhotos[$type] ?? null;
+                        $markedRemoved = (bool) ($removePhotos[$type] ?? false);
+                        $errorKey = match ($type) {
+                            'ktp' => 'ktp_photo',
+                            'house' => 'house_photo',
+                            'registration' => 'registration_photo',
+                        };
+                        $stagedPreviewUrl = null;
+                        if ($stagedFile && (! method_exists($stagedFile, 'isPreviewable') || $stagedFile->isPreviewable())) {
+                            try {
+                                $stagedPreviewUrl = $stagedFile->temporaryUrl();
+                            } catch (\Throwable) {
+                                $stagedPreviewUrl = null;
+                            }
+                        }
+                    @endphp
+                    <div wire:key="customer-form-photo-{{ $type }}" class="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <label for="customer-photo-{{ $type }}" class="block text-xs font-bold text-slate-900">{{ $meta['label'] }}</label>
+                                    <p class="text-[11px] text-slate-500">{{ $meta['hint'] }}</p>
+                                </div>
+                                @if ($stagedFile)
+                                    <span class="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700">Baru dipilih</span>
+                                @elseif ($markedRemoved)
+                                    <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">Akan dihapus</span>
+                                @elseif ($existingUrl)
+                                    <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Tersedia</span>
+                                @endif
+                            </div>
+
+                            <div class="mt-2.5 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                                @if ($stagedPreviewUrl)
+                                    <img src="{{ $stagedPreviewUrl }}" alt="Preview {{ $meta['label'] }}" class="h-36 w-full object-cover">
+                                @elseif ($existingUrl && ! $markedRemoved)
+                                    <a href="{{ $existingUrl }}" target="_blank" rel="noopener noreferrer" class="block">
+                                        <img src="{{ $existingUrl }}" alt="{{ $meta['label'] }}" class="h-36 w-full object-cover">
+                                    </a>
+                                @else
+                                    <div class="flex h-36 items-center justify-center px-3 text-center text-xs text-slate-400">
+                                        {{ $markedRemoved ? 'Foto akan dihapus saat disimpan' : 'Belum ada '.$meta['label'] }}
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="space-y-2">
+                            <input
+                                id="customer-photo-{{ $type }}"
+                                type="file"
+                                wire:model="{{ $prop }}"
+                                accept="image/jpeg,image/png,image/webp"
+                                class="block w-full text-xs text-slate-600 file:mr-2.5 file:rounded-lg file:border-0 file:bg-sky-700 file:px-2.5 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-sky-800"
+                            >
+                            <div wire:loading wire:target="{{ $prop }}" class="text-[11px] font-medium text-sky-700">Mengunggah preview...</div>
+                            @error($errorKey) <p class="text-xs text-rose-700">{{ $message }}</p> @enderror
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                @if ($stagedFile)
+                                    <button type="button" wire:click="clearPhoto('{{ $type }}')" class="text-xs font-semibold text-slate-600 hover:text-slate-900">
+                                        Batal pilih
+                                    </button>
+                                @elseif ($markedRemoved)
+                                    <button type="button" wire:click="undoRemovePhoto('{{ $type }}')" class="text-xs font-semibold text-sky-700 hover:text-sky-900">
+                                        Batalkan hapus
+                                    </button>
+                                @elseif ($existingUrl)
+                                    <button type="button" wire:click="clearPhoto('{{ $type }}')" class="text-xs font-semibold text-rose-700 hover:text-rose-900">
+                                        Hapus foto
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+
         <div>
             <label for="customer-notes" class="block text-sm font-medium text-slate-700">Catatan</label>
             <textarea id="customer-notes" rows="2" wire:model="notes" placeholder="Catatan teknis atau keterangan tambahan..." class="mt-2 block w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-100"></textarea>

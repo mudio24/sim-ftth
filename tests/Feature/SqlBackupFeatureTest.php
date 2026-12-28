@@ -250,8 +250,8 @@ class SqlBackupFeatureTest extends TestCase
             ->get(route('import-export.sql.import'))
             ->assertForbidden();
 
-        // Even an operator with custom import-export permission cannot access SQL backup
-        $this->operator->givePermissionTo('import-export');
+        // Even an operator with custom Excel import/export permissions cannot access SQL backup
+        $this->operator->givePermissionTo(['import-data', 'export-data']);
         $this->actingAs($this->operator->fresh())
             ->get(route('import-export.index'))
             ->assertOk()

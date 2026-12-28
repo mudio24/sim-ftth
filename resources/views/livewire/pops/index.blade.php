@@ -8,13 +8,13 @@
             ['label' => 'POP'],
         ]"
     >
-        @if ($canManage)
+        @can('pops.create')
             <x-slot:actions>
                 <a href="{{ route('pops.create') }}" class="noc-box-blue inline-flex min-h-8 items-center justify-center rounded-xl px-3 py-1.5 text-xs font-bold transition hover:brightness-110 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
                     + Tambah POP
                 </a>
             </x-slot:actions>
-        @endif
+        @endcan
     </x-page-header>
 
     @if ($errorMessage)
@@ -107,13 +107,15 @@
                                     />
                                     <x-action-dropdown>
                                         <a href="{{ route('pops.show', $pop) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
-                                        @if ($canManage)
+                                        @can('pops.edit')
                                             <a href="{{ route('pops.edit', $pop) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
                                             <button type="button" wire:click="toggleStatus({{ $pop->id }})" class="block w-full rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-100">
                                                 {{ $pop->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                             </button>
+                                        @endcan
+                                        @can('pops.delete')
                                             <button type="button" wire:click="confirmDelete({{ $pop->id }})" class="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">Hapus</button>
-                                        @endif
+                                        @endcan
                                     </x-action-dropdown>
                                 </div>
                             </td>
@@ -147,9 +149,9 @@
                                     title="Buka lokasi POP di Google Maps"
                                     :compact="true"
                                 />
-                                @if ($canManage)
+                                @can('pops.edit')
                                     <a href="{{ route('pops.edit', $pop) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Edit</a>
-                                @endif
+                                @endcan
                             </div>
                         </div>
                     </article>

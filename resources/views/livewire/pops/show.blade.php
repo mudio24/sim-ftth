@@ -11,13 +11,15 @@
     >
         <x-slot:actions>
             <a href="{{ route('pops.index') }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">&larr; Daftar POP</a>
-            @if ($canManage)
+            @can('pops.edit')
                 <a href="{{ route('pops.edit', $pop) }}" class="noc-box-blue inline-flex min-h-10 items-center rounded-xl px-4 py-2 text-sm font-bold">Edit</a>
                 <button type="button" wire:click="toggleStatus" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700">
                     {{ $pop->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                 </button>
+            @endcan
+            @can('pops.delete')
                 <button type="button" wire:click="confirmDelete" class="inline-flex min-h-10 items-center rounded-xl bg-rose-700 px-4 py-2 text-sm font-semibold text-white">Hapus</button>
-            @endif
+            @endcan
         </x-slot:actions>
     </x-page-header>
 
@@ -62,9 +64,9 @@
     <article class="noc-card overflow-hidden">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-6 py-4">
             <h2 class="text-base font-bold text-slate-900">Daftar OLT di POP ini</h2>
-            @if ($canManage)
+            @can('olts.create')
                 <a href="{{ route('olts.create', ['area_id' => $pop->area_id, 'pop_id' => $pop->id]) }}" class="noc-box-blue inline-flex min-h-9 items-center rounded-xl px-3.5 py-1.5 text-xs font-bold">+ Tambah OLT</a>
-            @endif
+            @endcan
         </div>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-slate-200 text-left text-sm">

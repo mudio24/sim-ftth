@@ -9,14 +9,16 @@
         ]"
     >
         <x-slot:actions>
-            <a href="{{ route('odps.map', ['layerFilter' => 'customers']) }}" class="inline-flex min-h-8 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
-                Peta pelanggan
-            </a>
-            @if ($canManage)
+            @can('map.view')
+                <a href="{{ route('odps.map', ['layerFilter' => 'customers']) }}" class="inline-flex min-h-8 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
+                    Peta pelanggan
+                </a>
+            @endcan
+            @can('customers.create')
                 <a href="{{ route('customers.create') }}" class="noc-box-blue inline-flex min-h-8 items-center justify-center rounded-xl px-3 py-1.5 text-xs font-bold transition hover:brightness-110 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
                     + Tambah pelanggan
                 </a>
-            @endif
+            @endcan
         </x-slot:actions>
     </x-page-header>
 
@@ -216,19 +218,25 @@
                                     <x-action-dropdown width="w-52" buttonClass="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
                                         <a href="{{ route('customers.show', $customer) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
                                         @if ($internalMapUrl)
-                                            <a href="{{ $internalMapUrl }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-sky-700 hover:bg-sky-50">
-                                                {{ $hasOdpCoords ? 'Lihat ODP di Peta Jaringan' : 'Lihat di Peta Jaringan' }}
-                                            </a>
+                                            @can('map.view')
+                                                <a href="{{ $internalMapUrl }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-sky-700 hover:bg-sky-50">
+                                                    {{ $hasOdpCoords ? 'Lihat ODP di Peta Jaringan' : 'Lihat di Peta Jaringan' }}
+                                                </a>
+                                            @endcan
                                         @endif
-                                        @if ($canManage)
+                                        @can('customers.connection')
                                             <a href="{{ route('customers.connection', $customer) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-sky-700 hover:bg-sky-50">Kelola koneksi</a>
+                                        @endcan
+                                        @can('customers.edit')
                                             <a href="{{ route('customers.edit', $customer) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
+                                        @endcan
+                                        @can('customers.delete')
                                             @if ($customer->status !== \App\Enums\CustomerStatus::Inactive)
                                                 <button type="button" wire:click="confirmDeactivate({{ $customer->id }})" class="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">
                                                     Nonaktifkan
                                                 </button>
                                             @endif
-                                        @endif
+                                        @endcan
                                     </x-action-dropdown>
                                 </div>
                             </td>
@@ -287,10 +295,12 @@
                             :label="$cardMapLabel"
                             :title="$cardMapTitle"
                         />
-                        @if ($canManage)
+                        @can('customers.connection')
                             <a href="{{ route('customers.connection', $customer) }}" class="inline-flex min-h-8 items-center rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-800">Koneksi</a>
+                        @endcan
+                        @can('customers.edit')
                             <a href="{{ route('customers.edit', $customer) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700">Edit</a>
-                        @endif
+                        @endcan
                     </div>
                 </article>
             @empty

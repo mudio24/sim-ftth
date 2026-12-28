@@ -8,13 +8,13 @@
             ['label' => 'Wilayah'],
         ]"
     >
-        @if ($canManage)
+        @can('areas.create')
             <x-slot:actions>
                 <a href="{{ route('areas.create') }}" class="noc-box-blue inline-flex min-h-8 items-center justify-center rounded-xl px-3 py-1.5 text-xs font-bold transition hover:brightness-110 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
                     + Tambah wilayah
                 </a>
             </x-slot:actions>
-        @endif
+        @endcan
     </x-page-header>
 
     @if ($errorMessage)
@@ -107,7 +107,7 @@
                             <td class="whitespace-nowrap px-4 py-3.5 text-right">
                                 <x-action-dropdown>
                                     <a href="{{ route('areas.show', $area) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
-                                    @if ($canManage)
+                                    @can('areas.edit')
                                         <a href="{{ route('areas.edit', $area) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
                                         <button
                                             type="button"
@@ -116,6 +116,8 @@
                                         >
                                             {{ $area->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                         </button>
+                                    @endcan
+                                    @can('areas.delete')
                                         <button
                                             type="button"
                                             wire:click="confirmDelete({{ $area->id }})"
@@ -123,7 +125,7 @@
                                         >
                                             Hapus
                                         </button>
-                                    @endif
+                                    @endcan
                                 </x-action-dropdown>
                             </td>
                         </tr>
@@ -155,15 +157,17 @@
                             <p class="text-xs text-slate-600"><strong class="font-mono">{{ $area->villages_count }}</strong> Desa &middot; <strong class="font-mono">{{ $area->pops_count }}</strong> POP &middot; <strong class="font-mono">{{ $area->olts_count }}</strong> OLT &middot; <strong class="font-mono">{{ $area->odps_count }}</strong> ODP</p>
                             <div class="flex flex-wrap gap-2 pt-1">
                                 <a href="{{ route('areas.show', $area) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Detail</a>
-                                @if ($canManage)
+                                @can('areas.edit')
                                     <a href="{{ route('areas.edit', $area) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Edit</a>
                                     <button type="button" wire:click="toggleStatus({{ $area->id }})" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">
                                         {{ $area->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                     </button>
+                                @endcan
+                                @can('areas.delete')
                                     <button type="button" wire:click="confirmDelete({{ $area->id }})" class="inline-flex min-h-8 items-center rounded-lg border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
                                         Hapus
                                     </button>
-                                @endif
+                                @endcan
                             </div>
                         </div>
                     </article>

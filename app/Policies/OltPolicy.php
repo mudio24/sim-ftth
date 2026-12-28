@@ -9,7 +9,7 @@ class OltPolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->is_active && $user->hasPermissionTo('view-network');
+        return $user->is_active && $user->hasPermissionTo('olts.view');
     }
 
     public function view(User $user, Olt $olt): bool
@@ -19,16 +19,16 @@ class OltPolicy
 
     public function create(User $user): bool
     {
-        return $user->is_active && $user->hasPermissionTo('manage-network');
+        return $user->is_active && $user->hasPermissionTo('olts.create');
     }
 
     public function update(User $user, Olt $olt): bool
     {
-        return $this->create($user);
+        return $user->is_active && $user->hasPermissionTo('olts.edit');
     }
 
     public function delete(User $user, Olt $olt): bool
     {
-        return $this->create($user);
+        return $user->is_active && $user->hasPermissionTo('olts.delete');
     }
 }

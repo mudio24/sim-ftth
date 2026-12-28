@@ -13,10 +13,12 @@
             <a href="{{ route('odps.ports', $odp) }}" class="inline-flex min-h-10 items-center rounded-xl bg-sky-700 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-800">
                 Manajemen port ({{ $capacity['available_ports'] }}/{{ $capacity['total_ports'] }})
             </a>
-            @if ($canManageOdp)
+            @can('odps.edit')
                 <a href="{{ route('odps.edit', $odp) }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Edit</a>
+            @endcan
+            @can('odps.delete')
                 <button type="button" wire:click="confirmDelete" class="inline-flex min-h-10 items-center rounded-xl bg-rose-700 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-800">Hapus</button>
-            @endif
+            @endcan
         </x-slot:actions>
     </x-page-header>
 
@@ -178,7 +180,7 @@
     </div>
 
     {{-- Status Actions for Admin/Operator --}}
-    @if ($canManageOdp)
+    @can('odps.edit')
         <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-xs">
             <span class="mr-2 text-xs font-semibold uppercase tracking-wider text-slate-500">Ubah status ODP:</span>
             @foreach (\App\Enums\OdpStatus::cases() as $statusOption)
@@ -195,7 +197,7 @@
                 </button>
             @endforeach
         </div>
-    @endif
+    @endcan
 
     {{-- Notes & Photos Grid --}}
     <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
@@ -308,9 +310,9 @@
                         <th class="px-5 py-3 font-semibold">OUT ODP</th>
                         <th class="px-5 py-3 font-semibold">RX Pelanggan</th>
                         <th class="px-5 py-3 font-semibold">Total Loss</th>
-                        @if ($canManageOdp)
+                        @can('odps.edit')
                             <th class="px-5 py-3 text-right font-semibold">Aksi</th>
-                        @endif
+                        @endcan
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -329,7 +331,7 @@
                             <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->odp_out_dbm !== null ? $optical->odp_out_dbm.' dBm' : '—' }}</td>
                             <td class="whitespace-nowrap px-5 py-3 font-mono font-semibold text-slate-900">{{ $optical->customer_rx_dbm !== null ? $optical->customer_rx_dbm.' dBm' : '—' }}</td>
                             <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-600">{{ $optical->total_loss_db !== null ? $optical->total_loss_db.' dB' : '—' }}</td>
-                            @if ($canManageOdp)
+                            @can('odps.edit')
                                 <td class="whitespace-nowrap px-5 py-3 text-right">
                                     <button
                                         type="button"
@@ -339,11 +341,11 @@
                                         Perbarui
                                     </button>
                                 </td>
-                            @endif
+                            @endcan
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $canManageOdp ? 8 : 7 }}" class="px-5 py-6 text-center text-sm text-slate-500">Belum ada catatan riwayat redaman optik pada ODP ini.</td>
+                            <td colspan="{{ auth()->user()?->can('odps.edit') ? 8 : 7 }}" class="px-5 py-6 text-center text-sm text-slate-500">Belum ada catatan riwayat redaman optik pada ODP ini.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -360,7 +362,7 @@
         :modalError="$deleteModalError"
     />
 
-    @if ($canManageOdp)
+    @can('odps.edit')
         <livewire:components.optical-power-modal :odp-id="$odp->id" :key="'optical-modal-odp-'.$odp->id" />
-    @endif
+    @endcan
 </section>

@@ -8,13 +8,13 @@
             ['label' => 'PON'],
         ]"
     >
-        @if ($canManage)
+        @can('pons.create')
             <x-slot:actions>
                 <a href="{{ route('pons.create') }}" class="noc-box-blue inline-flex min-h-8 items-center justify-center rounded-xl px-3 py-1.5 text-xs font-bold transition hover:brightness-110 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
                     + Tambah PON
                 </a>
             </x-slot:actions>
-        @endif
+        @endcan
     </x-page-header>
 
     @if ($errorMessage)
@@ -126,7 +126,7 @@
                             <td class="whitespace-nowrap px-4 py-3.5 text-right">
                                 <x-action-dropdown>
                                     <a href="{{ route('pons.show', $pon) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
-                                    @if ($canManage)
+                                    @can('pons.edit')
                                         <a href="{{ route('pons.edit', $pon) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
                                         <button
                                             type="button"
@@ -135,6 +135,8 @@
                                         >
                                             {{ $pon->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                         </button>
+                                    @endcan
+                                    @can('pons.delete')
                                         <button
                                             type="button"
                                             wire:click="confirmDelete({{ $pon->id }})"
@@ -142,7 +144,7 @@
                                         >
                                             Hapus
                                         </button>
-                                    @endif
+                                    @endcan
                                 </x-action-dropdown>
                             </td>
                         </tr>
@@ -177,15 +179,17 @@
                             </div>
                             <div class="flex flex-wrap gap-2 pt-1">
                                 <a href="{{ route('pons.show', $pon) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Detail</a>
-                                @if ($canManage)
+                                @can('pons.edit')
                                     <a href="{{ route('pons.edit', $pon) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Edit</a>
                                     <button type="button" wire:click="toggleStatus({{ $pon->id }})" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">
                                         {{ $pon->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                     </button>
+                                @endcan
+                                @can('pons.delete')
                                     <button type="button" wire:click="confirmDelete({{ $pon->id }})" class="inline-flex min-h-8 items-center rounded-lg border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
                                         Hapus
                                     </button>
-                                @endif
+                                @endcan
                             </div>
                         </div>
                     </article>

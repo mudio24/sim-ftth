@@ -11,13 +11,15 @@
     >
         <x-slot:actions>
             <a href="{{ route('pons.index') }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">&larr; Daftar PON</a>
-            @if ($canManage)
+            @can('pons.edit')
                 <a href="{{ route('pons.edit', $pon) }}" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Edit</a>
                 <button type="button" wire:click="toggleStatus" class="inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
                     {{ $pon->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                 </button>
+            @endcan
+            @can('pons.delete')
                 <button type="button" wire:click="confirmDelete" class="inline-flex min-h-10 items-center rounded-xl bg-rose-700 px-4 py-2 text-sm font-semibold text-white hover:bg-rose-800">Hapus</button>
-            @endif
+            @endcan
         </x-slot:actions>
     </x-page-header>
 
@@ -76,11 +78,11 @@
                 <h2 class="text-base font-semibold text-slate-900">Daftar ODP pada PON ini</h2>
                 <p class="mt-0.5 text-sm text-slate-500">Data ODP yang terhubung ke PON {{ $pon->pon_number }}.</p>
             </div>
-            @if ($canManageOdp)
+            @can('odps.create')
                 <a href="{{ route('odps.create', ['pon_id' => $pon->id]) }}" wire:navigate class="noc-box-blue inline-flex min-h-9 items-center rounded-xl px-3.5 py-2 text-xs font-bold transition hover:brightness-110">
                     + Tambah ODP
                 </a>
-            @endif
+            @endcan
         </div>
 
         <div class="overflow-x-auto">
@@ -136,9 +138,9 @@
                         <th class="px-5 py-3 font-semibold">OUT ODP</th>
                         <th class="px-5 py-3 font-semibold">RX Pelanggan</th>
                         <th class="px-5 py-3 font-semibold">Total Loss</th>
-                        @if ($canManage)
+                        @can('pons.edit')
                             <th class="px-5 py-3 text-right font-semibold">Aksi</th>
-                        @endif
+                        @endcan
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -158,7 +160,7 @@
                             <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-700">{{ $optical->odp_out_dbm !== null ? $optical->odp_out_dbm.' dBm' : '—' }}</td>
                             <td class="whitespace-nowrap px-5 py-3 font-mono font-semibold text-slate-900">{{ $optical->customer_rx_dbm !== null ? $optical->customer_rx_dbm.' dBm' : '—' }}</td>
                             <td class="whitespace-nowrap px-5 py-3 font-mono text-slate-600">{{ $optical->total_loss_db !== null ? $optical->total_loss_db.' dB' : '—' }}</td>
-                            @if ($canManage)
+                            @can('pons.edit')
                                 <td class="whitespace-nowrap px-5 py-3 text-right">
                                     <button
                                         type="button"
@@ -168,11 +170,11 @@
                                         Perbarui
                                     </button>
                                 </td>
-                            @endif
+                            @endcan
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="{{ $canManage ? 9 : 8 }}" class="px-5 py-6 text-center text-sm text-slate-500">Belum ada riwayat pengukuran redaman pada PON ini.</td>
+                            <td colspan="{{ auth()->user()?->can('pons.edit') ? 9 : 8 }}" class="px-5 py-6 text-center text-sm text-slate-500">Belum ada riwayat pengukuran redaman pada PON ini.</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -189,7 +191,7 @@
         :modalError="$deleteModalError"
     />
 
-    @if ($canManage)
+    @can('pons.edit')
         <livewire:components.optical-power-modal :pon-id="$pon->id" :key="'optical-modal-pon-'.$pon->id" />
-    @endif
+    @endcan
 </section>

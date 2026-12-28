@@ -11,7 +11,7 @@ class OdpPhotoPolicy
     {
         return $user->is_active && (
             $user->hasPermissionTo('manage-odp-photos')
-            || $user->hasPermissionTo('manage-network')
+            || $user->hasPermissionTo('odps.edit')
         );
     }
 
@@ -21,7 +21,7 @@ class OdpPhotoPolicy
             return false;
         }
 
-        if ($user->hasPermissionTo('manage-network')) {
+        if ($user->hasPermissionTo('odps.delete')) {
             return true;
         }
 

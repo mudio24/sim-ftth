@@ -8,13 +8,13 @@
             ['label' => 'OLT'],
         ]"
     >
-        @if ($canManage)
+        @can('olts.create')
             <x-slot:actions>
                 <a href="{{ route('olts.create') }}" class="noc-box-blue inline-flex min-h-8 items-center justify-center rounded-xl px-3 py-1.5 text-xs font-bold transition hover:brightness-110 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
                     + Tambah OLT
                 </a>
             </x-slot:actions>
-        @endif
+        @endcan
     </x-page-header>
 
     @if ($errorMessage)
@@ -148,7 +148,7 @@
                                     />
                                     <x-action-dropdown>
                                         <a href="{{ route('olts.show', $olt) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
-                                        @if ($canManage)
+                                        @can('olts.edit')
                                             <a href="{{ route('olts.edit', $olt) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
                                             <button
                                                 type="button"
@@ -157,6 +157,8 @@
                                             >
                                                 {{ $olt->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                             </button>
+                                        @endcan
+                                        @can('olts.delete')
                                             <button
                                                 type="button"
                                                 wire:click="confirmDelete({{ $olt->id }})"
@@ -164,7 +166,7 @@
                                             >
                                                 Hapus
                                             </button>
-                                        @endif
+                                        @endcan
                                     </x-action-dropdown>
                                 </div>
                             </td>
@@ -209,15 +211,17 @@
                                     title="Buka lokasi OLT di Google Maps"
                                     :compact="true"
                                 />
-                                @if ($canManage)
+                                @can('olts.edit')
                                     <a href="{{ route('olts.edit', $olt) }}" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Edit</a>
                                     <button type="button" wire:click="toggleStatus({{ $olt->id }})" class="inline-flex min-h-8 items-center rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">
                                         {{ $olt->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                     </button>
+                                @endcan
+                                @can('olts.delete')
                                     <button type="button" wire:click="confirmDelete({{ $olt->id }})" class="inline-flex min-h-8 items-center rounded-lg border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
                                         Hapus
                                     </button>
-                                @endif
+                                @endcan
                             </div>
                         </div>
                     </article>

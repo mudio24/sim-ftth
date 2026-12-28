@@ -8,13 +8,13 @@
             ['label' => 'ODC'],
         ]"
     >
-        @if ($canManage)
+        @can('odcs.create')
             <x-slot:actions>
                 <a href="{{ route('odcs.create') }}" class="noc-box-blue inline-flex min-h-8 items-center justify-center rounded-xl px-3 py-1.5 text-xs font-bold transition hover:brightness-110 sm:min-h-10 sm:px-4 sm:py-2 sm:text-sm">
                     + Tambah ODC
                 </a>
             </x-slot:actions>
-        @endif
+        @endcan
     </x-page-header>
 
     @if ($errorMessage)
@@ -111,10 +111,12 @@
                                     />
                                     <x-action-dropdown width="w-40">
                                         <a href="{{ route('odcs.show', $odc) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Detail</a>
-                                        @if ($canManage)
+                                        @can('odcs.edit')
                                             <a href="{{ route('odcs.edit', $odc) }}" wire:navigate class="block rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100">Edit</a>
+                                        @endcan
+                                        @can('odcs.delete')
                                             <button type="button" wire:click="confirmDelete({{ $odc->id }})" class="block w-full rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-700 hover:bg-rose-50">Hapus</button>
-                                        @endif
+                                        @endcan
                                     </x-action-dropdown>
                                 </div>
                             </td>
@@ -148,9 +150,9 @@
                                     title="Buka lokasi ODC di Google Maps"
                                     :compact="true"
                                 />
-                                @if ($canManage)
+                                @can('odcs.edit')
                                     <a href="{{ route('odcs.edit', $odc) }}" class="rounded-lg border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-700">Edit</a>
-                                @endif
+                                @endcan
                             </div>
                         </div>
                     </article>

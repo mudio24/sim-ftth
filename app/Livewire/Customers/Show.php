@@ -11,10 +11,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 class Show extends Component
 {
+    use WithFileUploads, WithPagination;
     use WithPagination;
 
     #[Locked]
@@ -37,6 +39,12 @@ class Show extends Component
     public string $opticalNotes = '';
 
     public ?string $errorMessage = null;
+
+    public $ktpPhoto = null;
+
+    public $housePhoto = null;
+
+    public $registrationPhoto = null;
 
     public function mount(Customer $customer): void
     {
@@ -140,6 +148,47 @@ class Show extends Component
         $this->dispatch('toast', type: 'success', message: 'Riwayat redaman optik berhasil dicatat.');
     }
 
+    public function uploadPhoto(string $type, CustomerConnectionService $service): void
+    {
+        $meta = Customer::PHOTO_FIELDS[$type] ?? null;
+        if ($meta === null) {
+            return;
+        }
+
+        $customer = Customer::query()->findOrFail($this->customerId);
+        Gate::authorize('update', $customer);
+
+        $property = $meta['property'];
+        $label = $meta['label'];
+
+        $this->validate([
+            $property => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ], [
+            "{$property}.required" => "File {$label} wajib dipilih.",
+            "{$property}.image" => "{$label} harus berupa gambar yang valid.",
+            "{$property}.mimes" => "{$label} harus berformat JPG, JPEG, PNG, atau WEBP.",
+            "{$property}.max" => "Ukuran {$label} maksimal 5 MB.",
+        ]);
+
+        $service->syncPhotos($customer, [$type => $this->{$property}], [], Auth::user());
+        $this->reset($property);
+        $this->dispatch('toast', type: 'success', message: "{$label} berhasil diunggah.");
+    }
+
+    public function deletePhoto(string $type, CustomerConnectionService $service): void
+    {
+        $meta = Customer::PHOTO_FIELDS[$type] ?? null;
+        if ($meta === null) {
+            return;
+        }
+
+        $customer = Customer::query()->findOrFail($this->customerId);
+        Gate::authorize('update', $customer);
+
+        $service->syncPhotos($customer, [], [$type], Auth::user());
+        $this->dispatch('toast', type: 'success', message: "{$meta['label']} berhasil dihapus.");
+    }
+
     public function render()
     {
         $customer = Customer::query()
@@ -175,6 +224,7 @@ class Show extends Component
             'customer' => $customer,
             'histories' => $histories,
             'canManage' => Gate::allows('manageConnection', $customer),
+            'photoFields' => Customer::PHOTO_FIELDS,
         ])->layout('components.layouts.app', [
             'title' => 'Detail Pelanggan',
             'pageTitle' => $customer->name,
